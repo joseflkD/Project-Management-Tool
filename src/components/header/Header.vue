@@ -20,7 +20,7 @@ const toggleSidebar = inject('toggleSidebar')
       <button @click="toggleSidebar" class="text-white p-2 rounded hover:bg-[#292e38]">
         <span class="material-symbols-outlined text-2xl">menu</span>
       </button>
-      <h2 class="ml-3 text-lg font-bold text-white">DevFlow</h2>
+      <h2 class="ml-3 text-lg font-bold text-white">S y n t r a</h2>
     </div>
 
     <!-- Search Bar -->
