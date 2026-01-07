@@ -4,7 +4,7 @@ import { ref, inject } from 'vue'
 const searchQuery = ref('')
 
 const user = {
-  name: 'Alex Morgan',
+  name: 'Leenux, jlk',
   role: 'Product Owner',
   avatar: 'https://lh3.googleusercontent.com/aida-public/AB6AXuA2ZYjd56JxDqDzyqQF9rHD47kwwA-XDnD1naoo0CdpGFyzEWD3pRkaUpVdb0PopSL4_HyAhBIiyF30-VBsSAN4k4Vh8inCE68CpCTfkpejdQZ2UztnwMm2e_k5uW2boHftbfWF3Yma_xDMu83Pc8kn3P_367MB91KLeJFuW1mAv_qifFDBrEgPXQLfMZHAt3lvI8QT7Zu8h20ovs599NKKAkEN4TOXDTvBJ6s2d-Ut3AJ-w2_6EmXl9ubSbCOXTAyVLQ7YhOlVpZA',
 }
