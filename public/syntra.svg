@@ -1,0 +1,18 @@
+<svg width="200" height="200" viewBox="0 0 200 200" fill="none" xmlns="http://www.w3.org/2000/svg">
+  <defs>
+    <linearGradient id="grad" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#3B82F6"></stop>
+      <stop offset="100%" stop-color="#22C55E"></stop>
+    </linearGradient>
+  </defs>
+
+  <path d="M130 40H80C65 40 60 55 75 65L115 90C130 100 125 120 105 120H60" stroke="url(#grad)" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"></path>
+
+  <path d="M70 160H120C135 160 140 145 125 135L85 110C70 100 75 80 95 80H140" stroke="url(#grad)" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"></path>
+
+  <!-- Nodes -->
+  <circle cx="80" cy="40" r="4" fill="#3B82F6"></circle>
+  <circle cx="115" cy="90" r="4" fill="#22C55E"></circle>
+  <circle cx="105" cy="120" r="4" fill="#22C55E"></circle>
+  <circle cx="95" cy="80" r="4" fill="#3B82F6"></circle>
+</svg>

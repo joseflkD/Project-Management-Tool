@@ -6,7 +6,7 @@ import SidebarItem from './SidebarItem.vue'
 const project = {
   name: 'Project Manager',
   version: 'Sprint v2.4',
-  logo: 'https://lh3.googleusercontent.com/aida-public/AB6AXuAS8HNUBOvUvxHZuEfx9fwdvHzeo-4m7VrZBagLmw_Srab-_ZZF_rqWewH3i0inJWNuHCFqkanmIEBxxR6rrfvoQYuJHF_ALxy3OombnpqiGCVzsVsg0XSRha7TT9BzI3Ipchm6C7YsW3qn49H46MBc-guGgiECKpUrpDbuDPR9qczhwGs3P1As7XzHZF14GS9jx5RjtkLJX_Uv7VbWc8IGf-glCUKCY345ew00qi0mgomHcrjajSGqwTF14J71cXiy5_KUcFeg8Ro',
+  logo: '/src/assets/syntra1.svg'
 }
 
 const navItems = [
