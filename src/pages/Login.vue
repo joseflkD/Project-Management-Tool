@@ -8,7 +8,7 @@
                     <div class="flex h-10 w-10 items-center justify-center rounded-xl bg-primary text-white">
                         <span class="material-symbols-outlined text-2xl">grid_view</span>
                     </div>
-                    <span class="text-xl font-bold text-gray-900 dark:text-white">TaskFlow</span>
+                    <span class="text-xl font-bold text-gray-900 dark:text-white">Syntra</span>
                 </div>
             </div>
 
