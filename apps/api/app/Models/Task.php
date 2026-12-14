@@ -7,6 +7,7 @@ use App\Enums\TaskStatus;
 use App\Enums\TaskType;
 use Database\Factories\TaskFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Casts\Attribute;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
@@ -57,6 +58,16 @@ class Task extends Model
     protected function code(): Attribute
     {
         return Attribute::get(fn () => $this->project?->key.'-'.$this->number);
+    }
+
+    /**
+     * Tasks in projects the given user is a member of.
+     *
+     * @param  Builder<Task>  $query
+     */
+    public function scopeVisibleTo(Builder $query, User $user): void
+    {
+        $query->whereIn('project_id', Project::visibleTo($user)->select('id'));
     }
 
     /**

@@ -17,13 +17,17 @@ const project = {
 
 const route = useRoute()
 
-const navItems = [
+// Open tasks assigned to the user, for the My Tasks badge
+const { counts: taskCounts, refresh: refreshTaskCounts } = useMyTaskCounts()
+onMounted(refreshTaskCounts)
+
+const navItems = computed(() => [
   { icon: 'grid_view',    label: 'Dashboard', to: '/dashboard' },
   { icon: 'folder_open',  label: 'Projects',  to: '/projects' },
-  { icon: 'task_alt',     label: 'My Tasks',  to: '#', badge: 4 },
+  { icon: 'task_alt',     label: 'My Tasks',  to: '/my-tasks', badge: taskCounts.value?.open || null },
   { icon: 'group',        label: 'Team',      to: '#' },
   { icon: 'bar_chart',    label: 'Reports',   to: '#' },
-]
+])
 </script>
 
 <template>

@@ -7,14 +7,12 @@ use App\Enums\TaskPriority;
 use App\Enums\TaskStatus;
 use App\Enums\TaskType;
 use App\Http\Controllers\Controller;
-use App\Http\Resources\TaskResource;
 use App\Models\Project;
 use App\Models\Task;
 use App\Models\User;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
-use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
 
 /**
  * Data for the web dashboard, limited to projects the user is a member of.
@@ -73,26 +71,12 @@ class DashboardController extends Controller
     /**
      * Open tasks assigned to the user, in board order.
      */
-    public function myTasks(Request $request): AnonymousResourceCollection
-    {
-        $tasks = $this->visibleTasks($request->user())
-            ->where('assignee_id', $request->user()->id)
-            ->where('status', '!=', TaskStatus::Done)
-            ->with(['project', 'assignee'])
-            ->orderBy('position')
-            ->orderBy('id')
-            ->limit(50)
-            ->get();
-
-        return TaskResource::collection($tasks);
-    }
-
     /**
      * @return Builder<Task>
      */
     private function visibleTasks(User $user): Builder
     {
-        return Task::query()->whereIn('project_id', Project::visibleTo($user)->select('id'));
+        return Task::visibleTo($user);
     }
 
     /**

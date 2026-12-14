@@ -14,7 +14,9 @@ All under `/api`. Every route except register and login needs an `Authorization:
 | `POST /auth/logout` | ✓ | `204`, revokes the current token |
 | `GET /dashboard/stats` | ✓ | Counts for the user's projects: active projects, task counts and percentages by status, open and critical bugs, velocity and its change, the next three deadlines |
 | `GET /dashboard/activity` | ✓ | a single "No activity yet." item until there's an activity log |
-| `GET /tasks/my` | ✓ | The user's open assigned tasks (`code`, `title`, `status`, `priority`, `due_date`, `project`, `assignee`), up to 50 |
+| `GET /tasks/my?status=open\|done` | ✓ | Tasks assigned to the user in their projects. `open` (default): not done, soonest due first, undated last, up to 200. `done`: most recently completed first, up to 100. Each has `code`, `title`, `type`, `status`, `priority`, `due_date` (display text), `due_on` (`YYYY-MM-DD`), `completed_at`, `project`, `assignee` |
+| `GET /tasks/my/counts` | ✓ | `{ open, overdue, done }` for those tasks |
+| `PATCH /tasks/{id}` (status?, priority?) | member | The updated task. Setting `done` stamps `completed_at`; moving it back clears it |
 | `GET /projects` | ✓ | Projects the user is a member of, active first, each with `owner`, `members`, `tasks_total`, `tasks_done`, `progress` and `can` (`update`, `delete`) |
 | `POST /projects` (name, key?, description?, start_date?, due_date?) | ✓ | `201`, the new project; the user becomes its owner. Without a key, one is made from the name's initials (`Mobile App` → `MA`, then `MA2`…) |
 | `GET /projects/{id}` | member | The project, same shape as in the list |
@@ -74,7 +76,7 @@ Supabase exposes every table in the `public` schema through its REST API, readab
 docker compose exec api php artisan test
 ```
 
-Feature tests cover registration, login, `me`, logout, task numbering and completion, the dashboard numbers, the projects API and who may use it, and admin panel access.
+Feature tests cover registration, login, `me`, logout, task numbering and completion, the dashboard numbers, the projects and tasks APIs and who may use them, and admin panel access.
 
 ## Docker images
 

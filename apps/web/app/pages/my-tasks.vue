@@ -1,0 +1,186 @@
+<script setup>
+definePageMeta({ middleware: 'auth' })
+useHead({ title: 'My Tasks – Tasklane' })
+
+const route = useRoute()
+const router = useRouter()
+const apiBase = useRuntimeConfig().public.apiBase
+const headers = useApiHeaders()
+const { request } = useApi()
+const { counts, refresh: refreshCounts } = useMyTaskCounts()
+
+// Open or done, kept in the URL (?tab=done) so it survives a reload
+const tab = ref(route.query.tab === 'done' ? 'done' : 'open')
+watch(tab, (value) => {
+  router.replace({ query: { ...route.query, tab: value === 'done' ? 'done' : undefined } })
+})
+
+// deep: tasks are changed in place when you tick them off or pick a status
+const open = useFetch('/tasks/my', { baseURL: apiBase, headers, default: () => [], deep: true })
+const done = useFetch('/tasks/my', { baseURL: apiBase, headers, query: { status: 'done' }, default: () => [], deep: true, immediate: tab.value === 'done' })
+const current = computed(() => (tab.value === 'done' ? done : open))
+
+onMounted(refreshCounts)
+
+// Reload a list when you switch to it, so tasks changed on the other tab move over
+watch(tab, () => {
+  current.value.refresh()
+  refreshCounts()
+})
+
+// Filters
+const projectId = ref('')
+const search = ref('')
+const projects = computed(() => {
+  const byId = new Map()
+  for (const t of [...open.data.value, ...done.data.value]) byId.set(t.project.id, t.project)
+  return [...byId.values()].sort((a, b) => a.name.localeCompare(b.name))
+})
+const visible = computed(() => {
+  const q = search.value.trim().toLowerCase()
+  return current.value.data.value.filter(t =>
+    (!projectId.value || t.project.id === Number(projectId.value))
+    && (!q || t.title.toLowerCase().includes(q) || t.code.toLowerCase().includes(q)),
+  )
+})
+const filtered = computed(() => !!projectId.value || !!search.value.trim())
+
+// Open tasks grouped by when they're due. A task you just ticked off stays
+// in its group, struck through, until the list reloads, so a mis-click is
+// easy to undo.
+const groups = computed(() => DUE_GROUPS
+  .map(g => ({ ...g, tasks: visible.value.filter(t => dueGroup(t.due_on) === g.key) }))
+  .filter(g => g.tasks.length))
+
+// Changing a task
+const saving = ref(new Set())
+const error = ref('')
+async function setStatus(task, status) {
+  if (task.status === status) return
+  const previous = { status: task.status, completed_at: task.completed_at }
+  task.status = status // show it straight away
+  saving.value = new Set(saving.value).add(task.id)
+  error.value = ''
+  try {
+    Object.assign(task, await request(`/tasks/${task.id}`, { method: 'PATCH', body: { status } }))
+    refreshCounts()
+  } catch (e) {
+    Object.assign(task, previous)
+    error.value = e?.statusCode === 403
+      ? `You're no longer a member of ${task.project.name}, so ${task.code} can't be changed.`
+      : `Couldn't update ${task.code}. Please try again.`
+  } finally {
+    const next = new Set(saving.value)
+    next.delete(task.id)
+    saving.value = next
+  }
+}
+
+const tabs = computed(() => [
+  { value: 'open', label: 'Open', count: counts.value?.open },
+  { value: 'done', label: 'Done', count: counts.value?.done },
+])
+</script>
+
+<template>
+  <div class="p-6 lg:px-10 space-y-6">
+    <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
+      <div>
+        <h1 class="text-3xl font-bold text-fg tracking-tight">My Tasks</h1>
+        <p class="text-muted mt-1">
+          Assigned to you across your projects.
+          <span v-if="counts?.overdue" class="text-danger font-medium">{{ counts.overdue }} overdue.</span>
+        </p>
+      </div>
+    </div>
+
+    <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
+      <div class="flex gap-1" role="tablist" aria-label="Open or done tasks">
+        <button
+          v-for="t in tabs"
+          :key="t.value"
+          role="tab"
+          :aria-selected="tab === t.value"
+          :class="[
+            'flex items-center gap-2 rounded-lg px-3 py-1.5 text-sm font-medium transition-colors',
+            tab === t.value ? 'bg-accent/10 text-accent-fg' : 'text-muted hover:bg-surface-2 hover:text-fg',
+          ]"
+          @click="tab = t.value"
+        >
+          {{ t.label }}
+          <span v-if="t.count != null" class="rounded-full bg-surface-2 px-1.5 text-[11px] text-muted">{{ t.count }}</span>
+        </button>
+      </div>
+      <div class="flex flex-col sm:flex-row gap-3">
+        <label class="sm:w-48">
+          <span class="sr-only">Project</span>
+          <select v-model="projectId" class="field-input !py-2">
+            <option value="">All projects</option>
+            <option v-for="p in projects" :key="p.id" :value="p.id">{{ p.name }}</option>
+          </select>
+        </label>
+        <label class="relative block sm:w-64">
+          <span class="sr-only">Search tasks</span>
+          <span class="material-symbols-outlined pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-[18px] text-muted">search</span>
+          <input v-model="search" type="search" placeholder="Search by title or ID" class="field-input !py-2 pl-10" />
+        </label>
+      </div>
+    </div>
+
+    <p v-if="error" role="alert" class="flex items-center justify-between gap-3 rounded-lg border border-danger/30 bg-danger/10 px-4 py-2.5 text-sm text-danger">
+      {{ error }}
+      <button class="material-symbols-outlined text-[18px]" aria-label="Dismiss" @click="error = ''">close</button>
+    </p>
+
+    <!-- Loading -->
+    <div v-if="current.pending.value && !current.data.value.length" class="space-y-3">
+      <div v-for="n in 4" :key="n" class="h-16 animate-pulse rounded-xl border border-border bg-surface"></div>
+    </div>
+
+    <!-- Failed -->
+    <div v-else-if="current.error.value" class="flex flex-col items-center gap-3 rounded-xl border border-danger/30 bg-danger/5 p-10 text-center">
+      <span class="material-symbols-outlined text-4xl text-danger">cloud_off</span>
+      <p class="text-fg font-medium">Couldn't load your tasks.</p>
+      <button class="btn-secondary" @click="current.refresh()">Try again</button>
+    </div>
+
+    <!-- Nothing at all -->
+    <div v-else-if="!current.data.value.length" class="flex flex-col items-center gap-3 rounded-xl border border-dashed border-border p-12 text-center">
+      <span class="flex size-14 items-center justify-center rounded-2xl bg-success/10 text-success">
+        <span class="material-symbols-outlined text-3xl">{{ tab === 'open' ? 'task_alt' : 'checklist' }}</span>
+      </span>
+      <p class="text-lg font-semibold text-fg">{{ tab === 'open' ? "You're all caught up" : 'Nothing finished yet' }}</p>
+      <p class="max-w-sm text-sm text-muted">
+        {{ tab === 'open' ? 'No open tasks are assigned to you.' : 'Tasks you complete show up here.' }}
+      </p>
+      <NuxtLink to="/projects" class="btn-secondary mt-2">Go to projects</NuxtLink>
+    </div>
+
+    <!-- Filters hide everything -->
+    <div v-else-if="!visible.length" class="rounded-xl border border-dashed border-border p-10 text-center text-sm text-muted">
+      No tasks match.
+      <button class="text-accent-fg hover:underline" @click="projectId = ''; search = ''">Clear filters</button>
+    </div>
+
+    <!-- Open: grouped by due date -->
+    <div v-else-if="tab === 'open'" class="space-y-6">
+      <section v-for="g in groups" :key="g.key" :aria-labelledby="`group-${g.key}`" class="space-y-2">
+        <h2 :id="`group-${g.key}`" class="flex items-center gap-2 text-xs font-bold uppercase tracking-wide text-muted">
+          <span :class="['size-2 rounded-full', TONE_CLASSES[g.tone].dot]"></span>
+          {{ g.label }}
+          <span class="font-normal normal-case tracking-normal">{{ g.tasks.length }}</span>
+        </h2>
+        <ul class="divide-y divide-border overflow-hidden rounded-xl border border-border bg-surface">
+          <MyTaskRow v-for="task in g.tasks" :key="task.id" :task="task" :saving="saving.has(task.id)" @status="setStatus(task, $event)" />
+        </ul>
+      </section>
+    </div>
+
+    <!-- Done: newest first -->
+    <ul v-else class="divide-y divide-border overflow-hidden rounded-xl border border-border bg-surface">
+      <MyTaskRow v-for="task in visible" :key="task.id" :task="task" :saving="saving.has(task.id)" @status="setStatus(task, $event)" />
+    </ul>
+
+    <p v-if="tab === 'done' && !filtered && current.data.value.length >= 100" class="text-center text-xs text-muted">Showing your 100 most recently completed tasks.</p>
+  </div>
+</template>
