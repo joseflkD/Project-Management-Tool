@@ -1,0 +1,45 @@
+# Local development: Postgres + the Laravel API.
+#   docker compose up -d
+#   docker compose exec api php artisan migrate --seed
+# The Nuxt app runs outside Docker: npm --prefix apps/web run dev
+#
+# Host ports avoid ones other local projects already use
+# (3000, 5432, 6379, 8003, 1025, 8025).
+name: tasklane
+
+services:
+  db:
+    image: postgres:17-alpine   # match the Supabase project's major version
+    environment:
+      POSTGRES_DB: tasklane
+      POSTGRES_USER: tasklane
+      POSTGRES_PASSWORD: tasklane   # local only
+    ports:
+      - "5442:5432"
+    volumes:
+      - db-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U tasklane -d tasklane"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  api:
+    build:
+      context: ./apps/api
+      target: dev
+    ports:
+      - "8200:8000"
+    volumes:
+      - ./apps/api:/app
+    environment:
+      # Inside Docker the database is the "db" service; apps/api/.env keeps
+      # 127.0.0.1:5442 for tools running on your machine.
+      DB_HOST: db
+      DB_PORT: 5432
+    depends_on:
+      db:
+        condition: service_healthy
+
+volumes:
+  db-data:
