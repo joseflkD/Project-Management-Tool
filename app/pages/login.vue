@@ -149,7 +149,7 @@ async function login() {
   loading.value = true
   error.value = null
   try {
-    await authLogin(email.value, password.value)
+    await authLogin(email.value, password.value, rememberMe.value)
     router.push('/dashboard')
   } catch (e) {
     error.value = e.data?.message || 'Invalid email or password.'
