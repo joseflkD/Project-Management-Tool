@@ -6,6 +6,15 @@ export default defineNuxtConfig({
   // 3200 instead of Nuxt's default 3000, which other local projects use
   devServer: { port: 3200 },
 
+  vite: {
+    server: {
+      // Pin Vite's live-reload socket to its own port. Left to pick one, it
+      // took 3200 on the address family Nuxt wasn't using, so some requests
+      // to localhost:3200 got "426 Upgrade Required" instead of the app.
+      hmr: { port: 24710 },
+    },
+  },
+
   // Nuxt 4 future compatibility
   future: {
     compatibilityVersion: 4,
