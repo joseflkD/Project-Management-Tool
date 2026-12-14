@@ -12,11 +12,28 @@ All under `/api`. Authenticated routes need an `Authorization: Bearer <token>` h
 | `POST /auth/login` (email, password) | – | `{ token, user }`, or `422 { message, errors }` |
 | `GET /auth/me` | ✓ | `{ id, name, email, role }` |
 | `POST /auth/logout` | ✓ | `204`, revokes the current token |
-| `GET /dashboard/stats` | ✓ | `{}` for now |
-| `GET /dashboard/activity` | ✓ | a single "No activity yet." item for now |
-| `GET /tasks/my` | ✓ | `[]` for now |
+| `GET /dashboard/stats` | ✓ | Counts for the user's projects: active projects, task counts and percentages by status, open and critical bugs, velocity and its change, the next three deadlines |
+| `GET /dashboard/activity` | ✓ | a single "No activity yet." item until there's an activity log |
+| `GET /tasks/my` | ✓ | The user's open assigned tasks (`code`, `title`, `status`, `priority`, `due_date`, `project`, `assignee`), up to 50 |
 
-Register and login are rate-limited to 10 requests a minute. Emails are stored lowercased. The dashboard endpoints are placeholders until projects and tasks exist; the web app shows its own defaults for missing fields.
+Register and login are rate-limited to 10 requests a minute. Emails are stored lowercased. The dashboard only counts projects the user is a member of.
+
+**Velocity** is the story points of tasks completed in the last 14 days; `velocity_change` compares it with the 14 days before, in percent (`null` when there's nothing to compare). **Critical bugs** are open bugs with priority `urgent`. Deadlines show `HIGH` for urgent and high priority, `MED` for medium, `LOW` for low.
+
+## Data model
+
+| Table | Columns that matter |
+| --- | --- |
+| `projects` | `name`, `key` (unique, uppercase, e.g. `TL`), `description`, `status` (active, on_hold, completed, archived), `owner_id`, `start_date`, `due_date`, `task_counter` |
+| `project_user` | Members: `project_id`, `user_id`, `role` (`owner` or `member`). The owner is added automatically. |
+| `tasks` | `project_id`, `number`, `title`, `description`, `type` (task, bug, feature), `status` (todo, in_progress, review, done), `priority` (low, medium, high, urgent), `story_points`, `assignee_id`, `reporter_id`, `due_date`, `completed_at`, `position` |
+
+- A task's **code** is the project key plus its number, e.g. `TL-12`. Numbers are per project, handed out atomically from `projects.task_counter`, and never reused after a delete.
+- `completed_at` is set when a task moves to `done` and cleared when it moves out, so velocity uses real completion times.
+- Deleting a project deletes its tasks and memberships. Deleting a user unassigns their tasks rather than deleting them.
+- The allowed values live in PHP enums in [`app/Enums`](app/Enums), which also give the admin panel its labels and colours.
+
+**Demo data:** with `APP_ENV=local`, `php artisan db:seed` also adds three sample projects with tasks across the board and three sample teammates, and adds every existing user to those projects. It's skipped if the `TL` project already exists. To start over: `php artisan migrate:fresh --seed`.
 
 Code: [`routes/api.php`](routes/api.php), [`app/Http/Controllers/Api`](app/Http/Controllers/Api), [`app/Http/Requests/Auth`](app/Http/Requests/Auth), [`app/Http/Resources/UserResource.php`](app/Http/Resources/UserResource.php).
 
@@ -24,7 +41,7 @@ Code: [`routes/api.php`](routes/api.php), [`app/Http/Controllers/Api`](app/Http/
 
 Filament at `/admin`. Only users with `is_admin` can sign in (`User::canAccessPanel()`); others get a 403. Sign-up through the API never creates admins. `php artisan db:seed` creates or updates the admin from `ADMIN_EMAIL` / `ADMIN_PASSWORD` and skips it when they aren't set.
 
-Resources live in [`app/Filament/Resources`](app/Filament/Resources) (currently Users).
+Resources live in [`app/Filament/Resources`](app/Filament/Resources): Users, Projects (with members and a Tasks tab) and Tasks (with filters by project, status, type, priority and assignee).
 
 ## Configuration
 
@@ -49,7 +66,7 @@ Supabase exposes every table in the `public` schema through its REST API, readab
 docker compose exec api php artisan test
 ```
 
-Feature tests cover registration, login, `me`, logout, the dashboard endpoints and admin panel access.
+Feature tests cover registration, login, `me`, logout, task numbering and completion, the dashboard numbers, and admin panel access.
 
 ## Docker images
 

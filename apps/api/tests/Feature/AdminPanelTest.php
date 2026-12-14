@@ -2,8 +2,12 @@
 
 namespace Tests\Feature;
 
+use App\Filament\Resources\Projects\Pages\EditProject;
+use App\Models\Project;
+use App\Models\Task;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Livewire\Livewire;
 use Tests\TestCase;
 
 class AdminPanelTest extends TestCase
@@ -28,5 +32,36 @@ class AdminPanelTest extends TestCase
 
         $this->actingAs($admin)->get('/admin')->assertOk();
         $this->actingAs($admin)->get('/admin/users')->assertOk()->assertSee($admin->email);
+    }
+
+    public function test_admins_can_open_the_project_and_task_pages(): void
+    {
+        $admin = User::factory()->admin()->create();
+        $task = Task::factory()->create(['title' => 'Visible in admin']);
+
+        $this->actingAs($admin)->get('/admin/projects')->assertOk()->assertSee($task->project->name);
+        $this->actingAs($admin)->get("/admin/projects/{$task->project_id}/edit")->assertOk();
+        $this->actingAs($admin)->get('/admin/tasks')->assertOk()->assertSee('Visible in admin');
+        $this->actingAs($admin)->get("/admin/tasks/{$task->id}/edit")->assertOk();
+        $this->actingAs($admin)->get('/admin/tasks/create')->assertOk();
+    }
+
+    public function test_editing_members_keeps_the_owner(): void
+    {
+        $admin = User::factory()->admin()->create();
+        $project = Project::factory()->create();
+        $teammate = User::factory()->create();
+
+        $this->actingAs($admin);
+
+        Livewire::test(EditProject::class, ['record' => $project->getRouteKey()])
+            ->fillForm(['members' => [$teammate->id]])
+            ->call('save')
+            ->assertHasNoFormErrors();
+
+        $roles = $project->members()->pluck('role', 'users.id');
+        $this->assertSame('owner', $roles[$project->owner_id]);
+        $this->assertSame('member', $roles[$teammate->id]);
+        $this->assertCount(2, $roles);
     }
 }
