@@ -79,7 +79,7 @@
               <input type="checkbox" v-model="rememberMe" class="rounded text-primary" />
               <span class="text-gray-700 dark:text-[#9da6b8]">Remember me</span>
             </label>
-            <a class="text-sm font-medium text-[#306ee8] hover:text-blue-500" href="#">Forgot password?</a>
+            <a v-if="features.passwordReset" class="text-sm font-medium text-[#306ee8] hover:text-blue-500" href="#">Forgot password?</a>
           </div>
 
           <!-- Submit -->
@@ -93,6 +93,7 @@
           </button>
         </form>
 
+        <template v-if="features.socialLogin">
         <!-- Divider -->
         <div class="flex items-center gap-4 py-2">
           <div class="grow border-t dark:border-gray-700"></div>
@@ -118,6 +119,7 @@
             Continue with GitHub
           </button>
         </div>
+        </template>
       </div>
 
       <!-- Footer -->
@@ -133,6 +135,7 @@
 definePageMeta({ layout: 'auth' })
 
 const { login: authLogin } = useAuth()
+const { features } = useAppConfig()
 const router = useRouter()
 
 const email = ref('')
