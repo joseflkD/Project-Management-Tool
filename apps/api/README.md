@@ -1,0 +1,59 @@
+# Tasklane API
+
+Laravel 13 API for the Tasklane web app, with Sanctum token auth and a Filament 5 admin panel. See the [root README](../../README.md) for running it locally (Docker Compose) and deploying it (Vercel + Supabase).
+
+## Endpoints
+
+All under `/api`. Authenticated routes need an `Authorization: Bearer <token>` header.
+
+| Method and path | Auth | Returns |
+| --- | --- | --- |
+| `POST /auth/register` (name, email, password, password_confirmation) | – | `201 { token, user }` |
+| `POST /auth/login` (email, password) | – | `{ token, user }`, or `422 { message, errors }` |
+| `GET /auth/me` | ✓ | `{ id, name, email, role }` |
+| `POST /auth/logout` | ✓ | `204`, revokes the current token |
+| `GET /dashboard/stats` | ✓ | `{}` for now |
+| `GET /dashboard/activity` | ✓ | a single "No activity yet." item for now |
+| `GET /tasks/my` | ✓ | `[]` for now |
+
+Register and login are rate-limited to 10 requests a minute. Emails are stored lowercased. The dashboard endpoints are placeholders until projects and tasks exist; the web app shows its own defaults for missing fields.
+
+Code: [`routes/api.php`](routes/api.php), [`app/Http/Controllers/Api`](app/Http/Controllers/Api), [`app/Http/Requests/Auth`](app/Http/Requests/Auth), [`app/Http/Resources/UserResource.php`](app/Http/Resources/UserResource.php).
+
+## Admin panel
+
+Filament at `/admin`. Only users with `is_admin` can sign in (`User::canAccessPanel()`); others get a 403. Sign-up through the API never creates admins. `php artisan db:seed` creates or updates the admin from `ADMIN_EMAIL` / `ADMIN_PASSWORD` and skips it when they aren't set.
+
+Resources live in [`app/Filament/Resources`](app/Filament/Resources) (currently Users).
+
+## Configuration
+
+Besides Laravel's usual variables (see [`.env.example`](.env.example)):
+
+| Variable | Purpose |
+| --- | --- |
+| `DB_URL` / `DB_HOST`… | Postgres connection. Production uses Supabase's pooler URL with `sslmode=require`. |
+| `DB_EMULATE_PREPARES` | `true` with Supabase's transaction pooler (port 6543), which can't keep prepared statements |
+| `FRONTEND_URLS` | Comma-separated origins allowed by CORS (the web app) |
+| `ADMIN_NAME`, `ADMIN_EMAIL`, `ADMIN_PASSWORD` | Admin user for the seeder |
+
+Proxies are trusted (`bootstrap/app.php`) because Vercel terminates HTTPS in front of the container.
+
+## Row Level Security
+
+Supabase exposes every table in the `public` schema through its REST API, readable with the public anon key unless Row Level Security (RLS) is on. After every migration run, `AppServiceProvider` turns RLS on for any `public` table that doesn't have it, so new tables are covered automatically. Laravel connects as the tables' owner, which bypasses RLS, so the app itself is unaffected. This only runs on Postgres; the tests use SQLite.
+
+## Tests
+
+```bash
+docker compose exec api php artisan test
+```
+
+Feature tests cover registration, login, `me`, logout, the dashboard endpoints and admin panel access.
+
+## Docker images
+
+[`Dockerfile`](Dockerfile) has two targets:
+
+- `dev`: used by `compose.yaml`; the code is mounted and served with `php artisan serve`.
+- `prod` (the default, used by Vercel): installs dependencies without dev packages, publishes Filament's assets, caches routes, views and events (not config, so environment variables are read at runtime) and serves with FrankenPHP on `$PORT`.

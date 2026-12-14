@@ -1,71 +1,101 @@
 # Tasklane – Project Management
 
-Tasklane is a project management tool for developer teams: plan sprints, track work across lanes and ship on time. This repository is the **frontend**, built with [Nuxt 3](https://nuxt.com) (using the Nuxt 4 `app/` directory layout) and Tailwind CSS.
+Tasklane is a project management tool for developer teams: plan sprints, track work across lanes and ship on time.
 
-It talks to a separate **Laravel API using Sanctum** token authentication. That backend isn't in this repository and has to be running for login, signup and the dashboard to work.
+This is a monorepo with two apps:
 
-## Getting started
+| Folder | What it is | Local URL |
+| --- | --- | --- |
+| [`apps/web`](apps/web) | The UI: Nuxt 3 + Tailwind CSS | http://localhost:3200 |
+| [`apps/api`](apps/api) | The API: Laravel 13 + Sanctum, with a [Filament](https://filamentphp.com) admin panel at `/admin` | http://localhost:8200 |
 
-Requirements: Node.js 18+ and npm.
+The database is PostgreSQL: a Docker container locally, [Supabase](https://supabase.com) in production.
+
+## Running locally
+
+Requirements: [Docker Desktop](https://www.docker.com/products/docker-desktop/) (running) and Node.js 18+. PHP isn't needed on your machine; the API runs in Docker.
+
+**1. API and database** (from the repo root):
 
 ```bash
+cp apps/api/.env.example apps/api/.env
+docker compose up -d                                   # Postgres + API
+docker compose exec api composer install               # installs apps/api/vendor
+docker compose exec api php artisan key:generate
+docker compose exec api php artisan migrate --seed     # tables + the admin user
+```
+
+**2. Web app:**
+
+```bash
+cd apps/web
+cp .env.example .env
 npm install
-cp .env.example .env   # then set NUXT_PUBLIC_API_BASE if needed
-npm run dev            # http://localhost:3000
+npm run dev
 ```
 
-### Configuration
+Then open http://localhost:3200 and create an account.
 
-| Variable               | Default                     | Description                                   |
-| ---------------------- | --------------------------- | --------------------------------------------- |
-| `NUXT_PUBLIC_API_BASE` | `http://localhost:8000/api` | Base URL of the Laravel API, with the `/api` prefix |
+**Admin panel:** http://localhost:8200/admin, signing in with `ADMIN_EMAIL` / `ADMIN_PASSWORD` from `apps/api/.env` (local test values; the seeder creates or updates that user). Other users can be made admins there.
 
-## Scripts
+### Ports
 
-| Command            | What it does                     |
-| ------------------ | -------------------------------- |
-| `npm run dev`      | Start the dev server             |
-| `npm run build`    | Production build into `.output/` |
-| `npm run preview`  | Preview the production build     |
-| `npm run generate` | Static site generation           |
+Chosen so they don't clash with other local projects using the usual defaults:
 
-## Project structure
-
-```
-app/
-  pages/        login, signup, dashboard (index redirects to /login)
-  layouts/      default (sidebar + header), auth (bare)
-  components/   AppHeader, AppSidebar, AppSidebarItem, BrandLogo,
-                ThemeToggle, SocialLoginButtons
-  composables/  useAuth (Sanctum login/register/logout/me), useApi
-  middleware/   auth – redirects to /login when not signed in
-  assets/css/   design tokens (colours) and shared styles
-  app.config.ts feature flags (social login, password reset)
-public/         static files
-```
-
-## Theming
-
-Tasklane has a light and a dark theme. It follows the system setting until the user picks one with the toggle in the header (system → light → dark), handled by `@nuxtjs/color-mode`.
-
-All colours are design tokens defined once in [`app/assets/css/main.css`](app/assets/css/main.css), as `:root` (light) and `.dark` (dark) CSS variables. `tailwind.config.js` maps them to Tailwind colours:
-
-| Class colour | Used for |
+| Service | Host port |
 | --- | --- |
-| `bg`, `surface`, `surface-2` | Page background, cards and panels, inputs and hovers |
-| `border` | Borders and dividers |
-| `fg`, `muted` | Main and secondary text |
-| `accent` (`accent-hover`) | Violet fills: buttons, bars, active backgrounds |
-| `accent-fg` | Violet text and links (lighter in dark mode, so it stays readable) |
-| `success`, `warning`, `danger` | Status colours |
+| Web (Nuxt dev server) | 3200 |
+| API | 8200 |
+| Postgres | 5442 (user, password and database: `tasklane`) |
 
-Use the token classes (`bg-surface`, `text-muted`, `bg-accent/10` …) instead of hex values or `dark:` variants. Changing a colour in `main.css` updates both themes everywhere. Shared form and button styles (`field-input`, `btn-primary`, `btn-secondary`) are in the same file.
+### Everyday commands
 
-## Backend endpoints used
+```bash
+docker compose up -d / docker compose down     # start / stop (data is kept in a Docker volume)
+docker compose exec api php artisan test       # API tests
+docker compose exec api php artisan migrate    # after adding a migration
+docker compose logs -f api                     # API logs
+npm --prefix apps/web run build                # check the web build
+```
 
-All paths are relative to `NUXT_PUBLIC_API_BASE`:
+## Deploying (Vercel + Supabase)
 
-- `POST /auth/register`, `POST /auth/login`, `POST /auth/logout`, `GET /auth/me`
-- `GET /dashboard/stats`, `GET /dashboard/activity`, `GET /tasks/my`
+Both apps deploy to Vercel as **two projects connected to this repo**, each with its own Root Directory.
 
-The login token is stored in the `sanctum_token` cookie and sent as a `Bearer` header.
+### Web (`apps/web`)
+
+In the Vercel project, set **Settings → Build and Deployment → Root Directory = `apps/web`**, and the environment variable `NUXT_PUBLIC_API_BASE` to the API's URL plus `/api`.
+
+### API (`apps/api`)
+
+The API runs as a container on Vercel: Vercel builds [`apps/api/Dockerfile`](apps/api/Dockerfile) (FrankenPHP) as described in [`apps/api/vercel.json`](apps/api/vercel.json).
+
+1. Create a Supabase project (choose the region closest to your Vercel functions). In **Connect**, copy the **transaction pooler** connection string (port 6543).
+2. Create a second Vercel project from this repo with **Root Directory = `apps/api`**.
+3. Set its environment variables:
+
+   | Variable | Value |
+   | --- | --- |
+   | `APP_KEY` | `base64:…` from `php artisan key:generate --show` (keep it stable) |
+   | `APP_URL` | The API's https URL |
+   | `DB_CONNECTION` | `pgsql` |
+   | `DB_URL` | The Supabase pooler URL, ending in `?sslmode=require` |
+   | `DB_EMULATE_PREPARES` | `true` (needed with the transaction pooler) |
+   | `FRONTEND_URLS` | The web app's URL(s), comma-separated |
+
+   `APP_ENV=production`, `APP_DEBUG=false`, `LOG_CHANNEL=stderr` and the database session, cache and sync queue drivers are already set in the Dockerfile.
+4. Run the migrations against Supabase from your machine (not at container start-up):
+
+   ```bash
+   docker compose run --rm -e DB_URL="<supabase url>" -e DB_EMULATE_PREPARES=true api php artisan migrate --force
+   ```
+
+   Every table gets Row Level Security turned on automatically after migrations, so Supabase's public API can't read them.
+5. Point the web project's `NUXT_PUBLIC_API_BASE` at the API.
+
+What to keep in mind on Vercel: instances start and stop on demand, so nothing written to the container's disk is kept (store uploads in object storage such as Supabase Storage), there is no always-running queue worker or scheduler (use Vercel Cron to call an endpoint), and the first request after a quiet period is slower. Check whether containers cost extra on your Vercel plan.
+
+## More
+
+- [Web app README](apps/web/README.md): project structure, theming and design tokens
+- [API README](apps/api/README.md): endpoints, configuration and admin panel

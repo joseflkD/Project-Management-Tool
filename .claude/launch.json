@@ -4,8 +4,14 @@
     {
       "name": "nuxt-dev",
       "runtimeExecutable": "npm",
-      "runtimeArgs": ["run", "dev"],
-      "port": 3000
+      "runtimeArgs": ["--prefix", "apps/web", "run", "dev"],
+      "port": 3200
+    },
+    {
+      "name": "api",
+      "runtimeExecutable": "docker",
+      "runtimeArgs": ["compose", "up", "api"],
+      "port": 8200
     }
   ]
 }

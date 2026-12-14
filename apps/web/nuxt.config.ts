@@ -3,6 +3,9 @@ export default defineNuxtConfig({
   compatibilityDate: '2024-11-01',
   devtools: { enabled: true },
 
+  // 3200 instead of Nuxt's default 3000, which other local projects use
+  devServer: { port: 3200 },
+
   // Nuxt 4 future compatibility
   future: {
     compatibilityVersion: 4,
@@ -25,7 +28,7 @@ export default defineNuxtConfig({
   // Runtime config: NUXT_PUBLIC_API_BASE env var overrides this
   runtimeConfig: {
     public: {
-      apiBase: process.env.NUXT_PUBLIC_API_BASE || 'http://localhost:8000/api',
+      apiBase: process.env.NUXT_PUBLIC_API_BASE || 'http://localhost:8200/api',
     },
   },
 
