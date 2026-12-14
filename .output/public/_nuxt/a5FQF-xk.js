@@ -1,1 +1,0 @@
-import{U as o,V as u,n as i}from"./BLVhEPTF.js";import{u as r}from"./C5ZRAUaO.js";const l=o(async n=>{let e,t;const{isAuthenticated:a,fetchUser:s}=r();if(a.value||([e,t]=u(()=>s()),await e,t()),!a.value)return i("/login")});export{l as default};

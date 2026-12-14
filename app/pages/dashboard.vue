@@ -2,9 +2,9 @@
 definePageMeta({ middleware: 'auth' })
 
 const { user } = useAuth()
-const { data: stats, pending: statsPending } = useFetch('/api/dashboard/stats', { baseURL: useRuntimeConfig().public.apiBase, headers: useApiHeaders() })
-const { data: activity } = useFetch('/api/dashboard/activity', { baseURL: useRuntimeConfig().public.apiBase, headers: useApiHeaders() })
-const { data: tasksData } = useFetch('/api/tasks/my', { baseURL: useRuntimeConfig().public.apiBase, headers: useApiHeaders() })
+const { data: stats, pending: statsPending } = useFetch('/dashboard/stats', { baseURL: useRuntimeConfig().public.apiBase, headers: useApiHeaders() })
+const { data: activity } = useFetch('/dashboard/activity', { baseURL: useRuntimeConfig().public.apiBase, headers: useApiHeaders() })
+const { data: tasksData } = useFetch('/tasks/my', { baseURL: useRuntimeConfig().public.apiBase, headers: useApiHeaders() })
 
 // Compute greeting based on current hour
 const greeting = computed(() => {
