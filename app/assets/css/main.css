@@ -1,7 +1,74 @@
-@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap');
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
+
+/*
+ * Tasklane design tokens.
+ * Each value is "R G B" so Tailwind can add opacity (e.g. bg-accent/10).
+ * accent is for fills (buttons, bars); accent-fg is for violet text and links,
+ * so both pass WCAG AA contrast in each theme.
+ * Light is the default; .dark (set on <html> by @nuxtjs/color-mode) overrides it.
+ * Change a colour here and it updates everywhere.
+ */
+@layer base {
+  :root {
+    --bg: 247 247 251;           /* #F7F7FB page background */
+    --surface: 255 255 255;      /* #FFFFFF cards, sidebar, header */
+    --surface-2: 240 241 247;    /* #F0F1F7 inputs, hovers, columns */
+    --border: 228 230 239;       /* #E4E6EF */
+    --fg: 18 20 28;              /* #12141C main text */
+    --muted: 94 102 122;         /* #5E667A secondary text */
+    --accent: 106 76 245;        /* #6A4CF5 violet */
+    --accent-hover: 90 61 224;   /* #5A3DE0 */
+    --accent-fg: 106 76 245;     /* #6A4CF5 violet for text and links */
+    --success: 10 122 80;        /* #0A7A50 */
+    --warning: 148 96 0;         /* #946000 */
+    --danger: 207 42 49;         /* #CF2A31 */
+    color-scheme: light;
+  }
+
+  .dark {
+    --bg: 11 13 20;              /* #0B0D14 */
+    --surface: 20 24 36;         /* #141824 */
+    --surface-2: 27 32 48;       /* #1B2030 */
+    --border: 35 42 59;          /* #232A3B */
+    --fg: 230 233 242;           /* #E6E9F2 */
+    --muted: 138 147 168;        /* #8A93A8 */
+    --accent: 108 77 240;        /* #6C4DF0 fills (white text passes AA) */
+    --accent-hover: 93 63 224;   /* #5D3FE0 */
+    --accent-fg: 165 146 255;    /* #A592FF violet for text and links */
+    --success: 43 212 154;       /* #2BD49A */
+    --warning: 245 181 68;       /* #F5B544 */
+    --danger: 242 85 90;         /* #F2555A */
+    color-scheme: dark;
+  }
+
+  body {
+    @apply bg-bg text-fg font-display antialiased;
+  }
+}
+
+/* Shared form and button styles */
+@layer components {
+  .field-label {
+    @apply text-sm font-medium text-fg;
+  }
+  .field-input {
+    @apply w-full rounded-lg border border-border bg-surface-2 px-4 py-3 text-sm text-fg
+      placeholder:text-muted transition-colors
+      focus:border-accent focus:bg-surface focus:ring-2 focus:ring-accent/30;
+  }
+  .btn-primary {
+    @apply inline-flex items-center justify-center gap-2 rounded-lg bg-accent px-4 py-3 text-sm font-semibold text-white
+      shadow-lg shadow-accent/25 transition-colors hover:bg-accent-hover
+      focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 focus-visible:ring-offset-bg
+      disabled:cursor-not-allowed disabled:opacity-60;
+  }
+  .btn-secondary {
+    @apply inline-flex items-center justify-center gap-2 rounded-lg border border-border bg-surface px-4 py-2.5 text-sm font-medium text-fg
+      transition-colors hover:bg-surface-2;
+  }
+}
 
 /* Custom scrollbar */
 .custom-scrollbar::-webkit-scrollbar {
@@ -11,6 +78,6 @@
   background: transparent;
 }
 .custom-scrollbar::-webkit-scrollbar-thumb {
-  background-color: #292e38;
+  background-color: rgb(var(--border));
   border-radius: 9999px;
 }

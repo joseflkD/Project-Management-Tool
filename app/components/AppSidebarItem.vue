@@ -13,18 +13,19 @@ defineProps({
   <NuxtLink
     :to="to"
     :class="[
-      'flex items-center gap-3 px-3 py-2.5 rounded-lg transition-colors cursor-pointer group',
+      'relative flex items-center gap-3 px-3 py-2.5 rounded-lg transition-colors cursor-pointer group',
       active
-        ? 'bg-primary/10 text-primary'
-        : 'text-text-secondary hover:bg-[#1c1f26] hover:text-white',
+        ? 'bg-accent/10 text-accent-fg font-semibold'
+        : 'text-muted hover:bg-surface-2 hover:text-fg',
       !isOpen ? 'justify-center' : '',
     ]"
   >
+    <span v-if="active" class="absolute left-0 top-2 bottom-2 w-0.5 rounded-full bg-accent"></span>
     <span class="material-symbols-outlined text-[22px] shrink-0">{{ icon }}</span>
-    <span v-if="label" class="text-sm font-medium truncate flex-1">{{ label }}</span>
+    <span v-if="label" class="text-sm truncate flex-1">{{ label }}</span>
     <span
       v-if="badge && isOpen"
-      class="ml-auto bg-primary text-white text-[10px] font-bold px-1.5 py-0.5 rounded-full leading-none"
+      class="ml-auto bg-accent text-white text-[10px] font-bold px-1.5 py-0.5 rounded-full leading-none"
     >{{ badge }}</span>
   </NuxtLink>
 </template>
