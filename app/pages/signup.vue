@@ -102,6 +102,7 @@
           </button>
         </form>
 
+        <template v-if="features.socialLogin">
         <!-- Divider -->
         <div class="flex items-center gap-4 py-4">
           <div class="grow border-t dark:border-[#3c4453]"></div>
@@ -127,6 +128,7 @@
             Continue with GitHub
           </button>
         </div>
+        </template>
 
         <!-- Footer -->
         <p class="mt-8 text-center text-sm text-[#9da6b8]">
@@ -142,6 +144,7 @@
 definePageMeta({ layout: 'auth' })
 
 const { register } = useAuth()
+const { features } = useAppConfig()
 const router = useRouter()
 
 const name = ref('')
