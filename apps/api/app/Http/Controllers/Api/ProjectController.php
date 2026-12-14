@@ -1,0 +1,97 @@
+<?php
+
+namespace App\Http\Controllers\Api;
+
+use App\Http\Controllers\Controller;
+use App\Http\Requests\Projects\StoreProjectRequest;
+use App\Http\Requests\Projects\UpdateProjectRequest;
+use App\Http\Resources\ProjectResource;
+use App\Http\Resources\TaskResource;
+use App\Models\Project;
+use Illuminate\Http\Request;
+use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
+use Illuminate\Http\Response;
+use Illuminate\Support\Facades\Gate;
+
+/**
+ * Projects the signed-in user is a member of.
+ */
+class ProjectController extends Controller
+{
+    /**
+     * Active projects first, then on hold, completed and archived;
+     * most recently changed first within each.
+     */
+    public function index(Request $request): AnonymousResourceCollection
+    {
+        $projects = Project::visibleTo($request->user())
+            ->with(['owner', 'members'])
+            ->withTaskCounts()
+            ->orderByRaw("case status when 'active' then 0 when 'on_hold' then 1 when 'completed' then 2 else 3 end")
+            ->latest('updated_at')
+            ->get();
+
+        return ProjectResource::collection($projects);
+    }
+
+    public function store(StoreProjectRequest $request): ProjectResource
+    {
+        Gate::authorize('create', Project::class);
+
+        $data = $request->validated();
+        $data['key'] ??= Project::suggestKey($data['name']);
+
+        $project = Project::create([...$data, 'owner_id' => $request->user()->id]);
+
+        return $this->present($project);
+    }
+
+    public function show(Project $project): ProjectResource
+    {
+        Gate::authorize('view', $project);
+
+        return $this->present($project);
+    }
+
+    public function update(UpdateProjectRequest $request, Project $project): ProjectResource
+    {
+        Gate::authorize('update', $project);
+
+        $project->update($request->validated());
+
+        return $this->present($project);
+    }
+
+    public function destroy(Project $project): Response
+    {
+        Gate::authorize('delete', $project);
+
+        $project->delete();
+
+        return response()->noContent();
+    }
+
+    /**
+     * The project's tasks in board order (status column, then position).
+     */
+    public function tasks(Project $project): AnonymousResourceCollection
+    {
+        Gate::authorize('view', $project);
+
+        $tasks = $project->tasks()
+            ->with(['project', 'assignee'])
+            ->orderByRaw("case status when 'todo' then 0 when 'in_progress' then 1 when 'review' then 2 else 3 end")
+            ->orderBy('position')
+            ->orderBy('id')
+            ->get();
+
+        return TaskResource::collection($tasks);
+    }
+
+    private function present(Project $project): ProjectResource
+    {
+        $project->load(['owner', 'members'])->loadTaskCounts();
+
+        return new ProjectResource($project);
+    }
+}

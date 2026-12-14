@@ -15,9 +15,11 @@ const project = {
   version: 'Sprint v2.4',
 }
 
+const route = useRoute()
+
 const navItems = [
-  { icon: 'grid_view',    label: 'Dashboard', to: '/dashboard', active: true },
-  { icon: 'folder_open',  label: 'Projects',  to: '#' },
+  { icon: 'grid_view',    label: 'Dashboard', to: '/dashboard' },
+  { icon: 'folder_open',  label: 'Projects',  to: '/projects' },
   { icon: 'task_alt',     label: 'My Tasks',  to: '#', badge: 4 },
   { icon: 'group',        label: 'Team',      to: '#' },
   { icon: 'bar_chart',    label: 'Reports',   to: '#' },
@@ -73,7 +75,7 @@ const navItems = [
           :key="item.label"
           :icon="item.icon"
           :label="showLabels ? item.label : ''"
-          :active="item.active"
+          :active="item.to !== '#' && (route.path === item.to || route.path.startsWith(item.to + '/'))"
           :badge="item.badge"
           :to="item.to"
           :is-open="showLabels"
@@ -85,6 +87,8 @@ const navItems = [
     <div class="flex flex-col gap-4 mt-auto">
       <AppSidebarItem icon="settings" :label="showLabels ? 'Settings' : ''" to="#" :is-open="showLabels" />
       <button
+        type="button"
+        @click="navigateTo({ path: '/projects', query: { new: '1' } })"
         class="flex items-center gap-2 overflow-hidden rounded-lg h-10 bg-accent text-white text-sm font-semibold shadow-lg shadow-accent/25 transition-colors duration-200 hover:bg-accent-hover"
         :class="showLabels ? 'px-4 w-full justify-start' : 'w-10 px-0 justify-center self-center'"
       >
