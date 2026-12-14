@@ -1,4 +1,7 @@
 <script setup>
+defineProps({
+  menuOpen: { type: Boolean, default: false }, // phone menu state, for screen readers
+})
 const emit = defineEmits(['toggle-sidebar'])
 const { user, logout } = useAuth()
 const router = useRouter()
@@ -17,6 +20,8 @@ async function handleLogout() {
     <button
       class="inline-flex h-9 w-9 items-center justify-center rounded-lg text-muted hover:bg-surface-2 hover:text-fg transition-colors"
       aria-label="Toggle sidebar"
+      aria-controls="app-sidebar"
+      :aria-expanded="menuOpen"
       @click="emit('toggle-sidebar')"
     >
       <span class="material-symbols-outlined text-[22px]">menu</span>
