@@ -1,0 +1,100 @@
+<?php
+
+namespace App\Models;
+
+use App\Enums\TaskPriority;
+use App\Enums\TaskStatus;
+use App\Enums\TaskType;
+use Database\Factories\TaskFactory;
+use Illuminate\Database\Eloquent\Attributes\Fillable;
+use Illuminate\Database\Eloquent\Casts\Attribute;
+use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
+
+#[Fillable([
+    'project_id', 'title', 'description', 'type', 'status', 'priority',
+    'story_points', 'assignee_id', 'reporter_id', 'due_date', 'position',
+])]
+class Task extends Model
+{
+    /** @use HasFactory<TaskFactory> */
+    use HasFactory;
+
+    /**
+     * @var array<string, mixed>
+     */
+    protected $attributes = [
+        'type' => 'task',
+        'status' => 'todo',
+        'priority' => 'medium',
+        'position' => 0,
+    ];
+
+    protected static function booted(): void
+    {
+        static::creating(function (Task $task) {
+            $task->number ??= $task->project->nextTaskNumber();
+        });
+
+        // Keep completed_at in step with the status (used for velocity).
+        static::saving(function (Task $task) {
+            if (! $task->isDirty('status')) {
+                return;
+            }
+
+            $task->completed_at = $task->status === TaskStatus::Done
+                ? ($task->completed_at ?? now())
+                : null;
+        });
+    }
+
+    /**
+     * The task's code, e.g. "TL-12".
+     *
+     * @return Attribute<string, never>
+     */
+    protected function code(): Attribute
+    {
+        return Attribute::get(fn () => $this->project?->key.'-'.$this->number);
+    }
+
+    /**
+     * @return BelongsTo<Project, $this>
+     */
+    public function project(): BelongsTo
+    {
+        return $this->belongsTo(Project::class);
+    }
+
+    /**
+     * @return BelongsTo<User, $this>
+     */
+    public function assignee(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'assignee_id');
+    }
+
+    /**
+     * @return BelongsTo<User, $this>
+     */
+    public function reporter(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'reporter_id');
+    }
+
+    /**
+     * @return array<string, string>
+     */
+    protected function casts(): array
+    {
+        return [
+            'type' => TaskType::class,
+            'status' => TaskStatus::class,
+            'priority' => TaskPriority::class,
+            'due_date' => 'date',
+            'completed_at' => 'datetime',
+            'story_points' => 'integer',
+        ];
+    }
+}

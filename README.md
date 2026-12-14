@@ -34,7 +34,7 @@ npm install
 npm run dev
 ```
 
-Then open http://localhost:3200 and create an account.
+Then open http://localhost:3200 and log in as the admin below, or create an account. Locally the seeder also adds sample projects and tasks, so the dashboard has data.
 
 **Admin panel:** http://localhost:8200/admin, signing in with `ADMIN_EMAIL` / `ADMIN_PASSWORD` from `apps/api/.env` (local test values; the seeder creates or updates that user). Other users can be made admins there.
 

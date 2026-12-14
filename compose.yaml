@@ -37,6 +37,9 @@ services:
       # 127.0.0.1:5442 for tools running on your machine.
       DB_HOST: db
       DB_PORT: 5432
+      # Let `php artisan serve` handle requests in parallel; with one worker
+      # the dashboard's three requests queue up behind each other.
+      PHP_CLI_SERVER_WORKERS: 4
     depends_on:
       db:
         condition: service_healthy

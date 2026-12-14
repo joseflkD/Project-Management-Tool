@@ -70,7 +70,7 @@ const feedData = computed(() => activity.value || [
 
 // Stats fallback
 const kpiCards = computed(() => [
-  { label: 'Sprint Velocity', value: stats.value?.velocity ?? '–', unit: 'pts', change: stats.value?.velocity_change ?? null, icon: 'speed', tone: 'success' },
+  { label: 'Sprint Velocity', value: stats.value?.velocity ?? '–', unit: 'pts', change: stats.value?.velocity_change ?? null, icon: 'speed', tone: (stats.value?.velocity_change ?? 0) < 0 ? 'danger' : 'success' },
   { label: 'Open Bugs', value: stats.value?.open_bugs ?? '–', sub: stats.value?.critical_bugs ? `${stats.value.critical_bugs} Critical` : '–', icon: 'bug_report', tone: 'danger' },
   { label: 'Active Projects', value: stats.value?.active_projects ?? '–', sub: 'All on track', icon: 'rocket_launch', tone: 'accent' },
 ])
@@ -117,7 +117,7 @@ const deadlinesData = computed(() => stats.value?.deadlines || [
         <div class="flex items-end gap-3 mt-1">
           <p class="text-fg text-3xl font-bold">{{ card.value }}{{ card.unit ? ' ' + card.unit : '' }}</p>
           <span v-if="card.change" :class="['flex items-center text-xs font-semibold px-2 py-1 rounded-md mb-1 border', toneClasses[card.tone].soft]">
-            <span class="material-symbols-outlined text-[14px] mr-1">trending_up</span>+{{ card.change }}%
+            <span class="material-symbols-outlined text-[14px] mr-1">{{ card.change > 0 ? 'trending_up' : 'trending_down' }}</span>{{ card.change > 0 ? '+' : '' }}{{ card.change }}%
           </span>
           <span v-else-if="card.sub" :class="['text-sm font-medium mb-1', toneClasses[card.tone].text]">{{ card.sub }}</span>
         </div>
