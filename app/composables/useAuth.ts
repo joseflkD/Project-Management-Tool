@@ -1,12 +1,37 @@
+const TOKEN_COOKIE = 'sanctum_token'
+const REMEMBER_ME_MAX_AGE = 60 * 60 * 24 * 30 // 30 days
+
+/**
+ * Write the token cookie on the client. Without `remember` it is a session
+ * cookie, cleared when the browser closes; with it, it lasts 30 days.
+ * Pass null to remove it.
+ */
+function writeTokenCookie(value: string | null, remember = false) {
+  if (!import.meta.client) return
+  const parts = [`${TOKEN_COOKIE}=${value ? encodeURIComponent(value) : ''}`, 'path=/', 'samesite=lax']
+  if (value === null) parts.push('max-age=0')
+  else if (remember) parts.push(`max-age=${REMEMBER_ME_MAX_AGE}`)
+  if (location.protocol === 'https:') parts.push('secure')
+  document.cookie = parts.join('; ')
+}
+
 /**
  * useAuth – manages authentication state against the Laravel Sanctum API.
- * Token is stored in an HTTP cookie ('sanctum_token').
+ * The token lives in a cookie readable by JavaScript ('sanctum_token'); how long
+ * it lasts depends on "Remember me" at login.
  * User state is stored in Nuxt's useState for SSR-safe reactivity.
  */
 export function useAuth() {
   const config = useRuntimeConfig()
-  const token = useCookie('sanctum_token', { maxAge: 60 * 60 * 24 * 7 }) // 7 days
+  // watch: false – the cookie is written by writeTokenCookie so each login can
+  // choose its own lifetime. On the server, setting it to null still clears it.
+  const token = useCookie<string | null>(TOKEN_COOKIE, { watch: false })
   const user = useState('auth.user', () => null)
+
+  function setToken(value: string | null, remember = false) {
+    token.value = value
+    writeTokenCookie(value, remember)
+  }
 
   // Base fetch helper (no auth header — used for login/register)
   async function apiFetch(path, options = {}) {
@@ -35,17 +60,17 @@ export function useAuth() {
       method: 'POST',
       body: { name, email, password, password_confirmation: password },
     })
-    token.value = data.token
+    setToken(data.token, true) // new sign-ups stay logged in
     user.value = data.user
     return data
   }
 
-  async function login(email, password) {
+  async function login(email, password, remember = false) {
     const data = await apiFetch('/auth/login', {
       method: 'POST',
       body: { email, password },
     })
-    token.value = data.token
+    setToken(data.token, remember)
     user.value = data.user
     return data
   }
@@ -56,7 +81,7 @@ export function useAuth() {
         await authFetch('/auth/logout', { method: 'POST' })
       }
     } finally {
-      token.value = null
+      setToken(null)
       user.value = null
     }
   }
@@ -67,7 +92,7 @@ export function useAuth() {
       const data = await authFetch('/auth/me')
       user.value = data
     } catch {
-      token.value = null
+      setToken(null)
       user.value = null
     }
   }
