@@ -56,6 +56,8 @@ Besides Laravel's usual variables (see [`.env.example`](.env.example)):
 
 Proxies are trusted (`bootstrap/app.php`) because Vercel terminates HTTPS in front of the container.
 
+For production there are two more local settings files, `.env.supabase` (artisan commands against Supabase) and `.env.vercel` (the Vercel project's variables), each with an `.example` template here. See [Deploying](../../README.md#deploying-vercel--supabase) in the root README.
+
 ## Row Level Security
 
 Supabase exposes every table in the `public` schema through its REST API, readable with the public anon key unless Row Level Security (RLS) is on. After every migration run, `AppServiceProvider` turns RLS on for any `public` table that doesn't have it, so new tables are covered automatically. Laravel connects as the tables' owner, which bypasses RLS, so the app itself is unaffected. This only runs on Postgres; the tests use SQLite.

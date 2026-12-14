@@ -60,40 +60,59 @@ npm --prefix apps/web run build                # check the web build
 
 ## Deploying (Vercel + Supabase)
 
-Both apps deploy to Vercel as **two projects connected to this repo**, each with its own Root Directory.
+Production runs on two Vercel projects connected to this repo, plus a Supabase database. Keep all three in the same region (this project uses Singapore: Supabase `ap-southeast-1`, Vercel `sin1`).
 
-### Web (`apps/web`)
+| Piece | Where | Address |
+| --- | --- | --- |
+| Web app | Vercel project `tasklane`, Root Directory `apps/web` | https://tasklane-hq.vercel.app |
+| API + admin panel | Vercel project `tasklane-api`, Root Directory `apps/api` | https://tasklane-hq-api.vercel.app (admin at `/admin`) |
+| Database | Supabase project `tasklane` | Postgres 17 |
 
-In the Vercel project, set **Settings → Build and Deployment → Root Directory = `apps/web`**, and the environment variable `NUXT_PUBLIC_API_BASE` to the API's URL plus `/api`.
+Vercel's team addresses (`<project>-<team>.vercel.app`) sit behind Vercel's login, so each project gets a public `.vercel.app` domain under **Domains → Add Existing**.
 
-### API (`apps/api`)
+### Two local settings files
 
-The API runs as a container on Vercel: Vercel builds [`apps/api/Dockerfile`](apps/api/Dockerfile) (FrankenPHP) as described in [`apps/api/vercel.json`](apps/api/vercel.json).
+Both live in `apps/api`, are ignored by Git, and contain secrets. Copy each from its `.example` template. Write values without quotes and save with LF line endings (Docker would otherwise read a stray carriage return into every value).
 
-1. Create a Supabase project (choose the region closest to your Vercel functions). In **Connect**, copy the **transaction pooler** connection string (port 6543).
-2. Create a second Vercel project from this repo with **Root Directory = `apps/api`**.
-3. Set its environment variables:
+| File | Used for |
+| --- | --- |
+| `.env.supabase` (from [`.env.supabase.example`](apps/api/.env.supabase.example)) | Running artisan commands against Supabase from your machine: migrations and the admin seeder. Uses the **session pooler** (port 5432). |
+| `.env.vercel` (from [`.env.vercel.example`](apps/api/.env.vercel.example)) | The API project's environment variables on Vercel (import it with **Import .env**). Uses the **transaction pooler** (port 6543) with `DB_EMULATE_PREPARES=true`. |
 
-   | Variable | Value |
-   | --- | --- |
-   | `APP_KEY` | `base64:…` from `php artisan key:generate --show` (keep it stable) |
-   | `APP_URL` | The API's https URL |
-   | `DB_CONNECTION` | `pgsql` |
-   | `DB_URL` | The Supabase pooler URL, ending in `?sslmode=require` |
-   | `DB_EMULATE_PREPARES` | `true` (needed with the transaction pooler) |
-   | `FRONTEND_URLS` | The web app's URL(s), comma-separated |
+Supabase's **Connect → Direct** dialog shows the direct connection (`db.<ref>.supabase.co`) by default. That address is IPv6-only, which Docker on Windows and Vercel can't reach, so use the pooler addresses: `postgres.<ref>` as the user, `aws-<n>-<region>.pooler.supabase.com` as the host.
 
-   `APP_ENV=production`, `APP_DEBUG=false`, `LOG_CHANNEL=stderr` and the database session, cache and sync queue drivers are already set in the Dockerfile.
-4. Run the migrations against Supabase from your machine (not at container start-up):
+### Running commands against Supabase
 
-   ```bash
-   docker compose run --rm -e DB_URL="<supabase url>" -e DB_EMULATE_PREPARES=true api php artisan migrate --force
-   ```
+Start Docker Desktop and build the API image once (`docker compose up -d` does it), then from the repo root in PowerShell:
 
-   Every table gets Row Level Security turned on automatically after migrations, so Supabase's public API can't read them.
-5. Point the web project's `NUXT_PUBLIC_API_BASE` at the API.
+```powershell
+docker run --rm --env-file apps/api/.env.supabase -v "${PWD}/apps/api:/app" -w /app tasklane-api php artisan migrate --force
+```
 
-What to keep in mind on Vercel: instances start and stop on demand, so nothing written to the container's disk is kept (store uploads in object storage such as Supabase Storage), there is no always-running queue worker or scheduler (use Vercel Cron to call an endpoint), and the first request after a quiet period is slower. Check whether containers cost extra on your Vercel plan.
+Swap the last part for `php artisan db:seed --force` to create or update the admin from `ADMIN_EMAIL` / `ADMIN_PASSWORD`, or `php artisan db:show` to check the connection. `.env.supabase` sets `APP_ENV=production`, so the local demo data is never seeded there. In Git Bash, prefix the command with `MSYS_NO_PATHCONV=1`.
+
+Every table gets Row Level Security turned on after each migration run, so Supabase's own REST API can't read them.
+
+**When a PR adds a migration, run `migrate` against Supabase before or right after merging it.** Migrations never run on container start-up.
+
+### Setting it up from scratch
+
+1. **Supabase:** create the project (generate a letters-and-digits password; you can turn the Data API off, since the app connects directly). Fill in `.env.supabase`, then run `migrate --force` and `db:seed --force` as above.
+2. **API on Vercel:** fill in `.env.vercel`: a new `APP_KEY` from `php artisan key:generate --show`, the transaction pooler URL, `APP_URL` and `FRONTEND_URLS` (the web app's addresses, comma-separated). Create a Vercel project from this repo with **Root Directory = `apps/api`**, import `.env.vercel` as its environment variables, and deploy. Vercel builds [`apps/api/Dockerfile`](apps/api/Dockerfile) as described in [`apps/api/vercel.json`](apps/api/vercel.json). Then add its public domain and set **Settings → Functions → Region**, and redeploy.
+3. **Web on Vercel:** in the `tasklane` project, set **Root Directory = `apps/web`**, add the config variable `NUXT_PUBLIC_API_BASE` = the API's address plus `/api`, set the same function region, and redeploy.
+
+`APP_KEY` must stay the same once users exist: changing it logs everyone out of the admin panel and breaks anything encrypted. Keep a copy in your password manager.
+
+`APP_ENV=production`, `APP_DEBUG=false`, `LOG_CHANNEL=stderr` and the database session, cache and sync queue drivers are set in the Dockerfile, so they aren't in `.env.vercel`.
+
+### Things to know on Vercel
+
+- **CORS:** the API only answers browsers on the addresses in `FRONTEND_URLS`. Preview deployments of the web app have other addresses, so they can't log in.
+- **Previews share the database:** the API's environment variables apply to Production and Preview, so preview deployments of the API use the production database.
+- **No persistent disk:** instances start and stop on demand. Store uploads in object storage such as Supabase Storage.
+- **No background workers:** there's no always-running queue worker or scheduler; use Vercel Cron to call an endpoint when that's needed.
+- **Cold starts:** the first request after a quiet period is slower.
+- **Cost:** check whether containers cost extra on your Vercel plan.
 
 ## More
 
