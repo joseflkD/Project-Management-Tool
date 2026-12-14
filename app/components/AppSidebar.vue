@@ -2,8 +2,13 @@
 import AppSidebarItem from './AppSidebarItem.vue'
 
 const props = defineProps({
-  isOpen: { type: Boolean, default: true }
+  collapsed:  { type: Boolean, default: false }, // desktop: icons only
+  mobileOpen: { type: Boolean, default: false }, // phones: slid in over the page
 })
+defineEmits(['close'])
+
+// The phone menu always shows labels, even if the desktop sidebar is collapsed
+const showLabels = computed(() => props.mobileOpen || !props.collapsed)
 
 const project = {
   name: 'Project Manager',
@@ -20,20 +25,38 @@ const navItems = [
 </script>
 
 <template>
-  <aside :class="[
-    'flex flex-col justify-between border-r border-border bg-surface p-4 transition-all duration-300',
-    props.isOpen ? 'w-64' : 'w-[4.5rem]'
-  ]">
+  <!--
+    Phones: fixed, off-screen until mobileOpen slides it in.
+    md and up: part of the page, 16rem wide or 4.5rem when collapsed.
+  -->
+  <aside
+    id="app-sidebar"
+    :class="[
+      'fixed inset-y-0 left-0 z-40 flex w-64 flex-col justify-between overflow-y-auto border-r border-border bg-surface p-4',
+      'transition-[transform,width] duration-300 ease-out',
+      'md:static md:z-auto md:translate-x-0',
+      props.mobileOpen ? 'translate-x-0 shadow-2xl' : '-translate-x-full',
+      props.collapsed ? 'md:w-[4.5rem]' : 'md:w-64',
+    ]"
+  >
     <!-- Top -->
     <div class="flex flex-col gap-6">
-      <!-- Brand -->
-      <div class="flex items-center px-1" :class="!props.isOpen ? 'justify-center' : ''">
-        <BrandLogo :size="32" :show-name="props.isOpen" />
+      <!-- Brand (+ close button on phones) -->
+      <div class="flex items-center justify-between px-1" :class="!showLabels ? 'md:justify-center' : ''">
+        <BrandLogo :size="32" :show-name="showLabels" />
+        <button
+          type="button"
+          class="inline-flex h-9 w-9 items-center justify-center rounded-lg text-muted hover:bg-surface-2 hover:text-fg md:hidden"
+          aria-label="Close menu"
+          @click="$emit('close')"
+        >
+          <span class="material-symbols-outlined text-[22px]">close</span>
+        </button>
       </div>
 
       <!-- Current project -->
       <div
-        v-if="props.isOpen"
+        v-if="showLabels"
         class="flex items-center gap-3 rounded-xl border border-border bg-surface-2 px-3 py-2.5"
       >
         <span class="material-symbols-outlined text-[20px] text-accent-fg">view_kanban</span>
@@ -49,24 +72,24 @@ const navItems = [
           v-for="item in navItems"
           :key="item.label"
           :icon="item.icon"
-          :label="props.isOpen ? item.label : ''"
+          :label="showLabels ? item.label : ''"
           :active="item.active"
           :badge="item.badge"
           :to="item.to"
-          :is-open="props.isOpen"
+          :is-open="showLabels"
         />
       </nav>
     </div>
 
     <!-- Bottom -->
     <div class="flex flex-col gap-4 mt-auto">
-      <AppSidebarItem icon="settings" :label="props.isOpen ? 'Settings' : ''" to="#" :is-open="props.isOpen" />
+      <AppSidebarItem icon="settings" :label="showLabels ? 'Settings' : ''" to="#" :is-open="showLabels" />
       <button
         class="flex items-center gap-2 overflow-hidden rounded-lg h-10 bg-accent text-white text-sm font-semibold shadow-lg shadow-accent/25 transition-colors duration-200 hover:bg-accent-hover"
-        :class="props.isOpen ? 'px-4 w-full justify-start' : 'w-10 px-0 justify-center self-center'"
+        :class="showLabels ? 'px-4 w-full justify-start' : 'w-10 px-0 justify-center self-center'"
       >
         <span class="material-symbols-outlined text-lg">add</span>
-        <span v-if="props.isOpen" class="truncate">New Project</span>
+        <span v-if="showLabels" class="truncate">New Project</span>
       </button>
     </div>
   </aside>
