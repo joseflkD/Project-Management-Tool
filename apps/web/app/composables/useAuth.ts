@@ -83,6 +83,7 @@ export function useAuth() {
     } finally {
       setToken(null)
       user.value = null
+      useMyTaskCounts().counts.value = null
     }
   }
 

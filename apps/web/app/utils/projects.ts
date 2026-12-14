@@ -53,3 +53,39 @@ export function validationErrors(error: any): Record<string, string> {
   const errors = error?.data?.errors ?? {}
   return Object.fromEntries(Object.entries(errors).map(([k, v]) => [k, Array.isArray(v) ? String(v[0]) : String(v)]))
 }
+
+/** Today's local date as "YYYY-MM-DD", optionally shifted by some days */
+export function localDate(offsetDays = 0) {
+  const d = new Date()
+  d.setDate(d.getDate() + offsetDays)
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`
+}
+
+/** "2027-03-01" → "Mar 1", adding the year only when it isn't this year */
+export function shortDate(value?: string | null) {
+  if (!value) return null
+  const [y, m, d] = value.slice(0, 10).split('-').map(Number)
+  const date = new Date(y, m - 1, d)
+  return date.toLocaleDateString('en-US', {
+    month: 'short',
+    day: 'numeric',
+    ...(y !== new Date().getFullYear() ? { year: 'numeric' } : {}),
+  })
+}
+
+/** Where an open task's due date falls, for grouping My Tasks */
+export const DUE_GROUPS = [
+  { key: 'overdue', label: 'Overdue',     tone: 'danger' },
+  { key: 'today',   label: 'Today',       tone: 'warning' },
+  { key: 'week',    label: 'Next 7 days', tone: 'accent' },
+  { key: 'later',   label: 'Later',       tone: 'muted' },
+  { key: 'none',    label: 'No due date', tone: 'muted' },
+] as const
+
+export function dueGroup(dueOn?: string | null) {
+  if (!dueOn) return 'none'
+  if (dueOn < localDate()) return 'overdue'
+  if (dueOn === localDate()) return 'today'
+  if (dueOn <= localDate(7)) return 'week'
+  return 'later'
+}

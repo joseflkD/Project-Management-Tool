@@ -3,6 +3,7 @@
 use App\Http\Controllers\Api\AuthController;
 use App\Http\Controllers\Api\DashboardController;
 use App\Http\Controllers\Api\ProjectController;
+use App\Http\Controllers\Api\TaskController;
 use Illuminate\Support\Facades\Route;
 
 Route::prefix('auth')->group(function () {
@@ -20,7 +21,9 @@ Route::prefix('auth')->group(function () {
 Route::middleware('auth:sanctum')->group(function () {
     Route::get('dashboard/stats', [DashboardController::class, 'stats']);
     Route::get('dashboard/activity', [DashboardController::class, 'activity']);
-    Route::get('tasks/my', [DashboardController::class, 'myTasks']);
+    Route::get('tasks/my', [TaskController::class, 'mine']);
+    Route::get('tasks/my/counts', [TaskController::class, 'myCounts']);
+    Route::patch('tasks/{task}', [TaskController::class, 'update']);
 
     Route::apiResource('projects', ProjectController::class);
     Route::get('projects/{project}/tasks', [ProjectController::class, 'tasks']);
