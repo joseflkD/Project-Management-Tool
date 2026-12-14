@@ -1,6 +1,6 @@
 <!-- layouts/default.vue — wraps all pages that use the sidebar + header shell -->
 <template>
-  <div class="flex h-screen bg-background-dark text-white font-display overflow-hidden antialiased dark">
+  <div class="flex h-screen bg-bg text-fg font-display overflow-hidden antialiased">
     <AppSidebar :is-open="isSidebarOpen" />
     <div class="flex-1 flex flex-col h-full overflow-hidden relative">
       <AppHeader @toggle-sidebar="toggleSidebar" />

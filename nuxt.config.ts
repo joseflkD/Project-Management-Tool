@@ -10,7 +10,17 @@ export default defineNuxtConfig({
 
   modules: [
     '@nuxtjs/tailwindcss',
+    '@nuxtjs/color-mode',
   ],
+
+  // Light/dark theme: follows the OS setting until the user picks one.
+  // classSuffix '' puts a plain `dark` class on <html> for Tailwind.
+  colorMode: {
+    preference: 'system',
+    fallback: 'dark',
+    classSuffix: '',
+    storageKey: 'tasklane-color-mode',
+  },
 
   // Runtime config: NUXT_PUBLIC_API_BASE env var overrides this
   runtimeConfig: {
@@ -22,11 +32,12 @@ export default defineNuxtConfig({
   // Link Google Fonts + Material Symbols
   app: {
     head: {
-      title: 'Syntra – Project Management',
+      title: 'Tasklane – Project Management',
       meta: [
-        { name: 'description', content: 'Syntra is a developer-focused project management tool for teams shipping fast.' },
+        { name: 'description', content: 'Tasklane is a project management tool for developer teams: plan sprints, track work across lanes and ship on time.' },
       ],
       link: [
+        { rel: 'icon', type: 'image/svg+xml', href: '/favicon.svg' },
         {
           rel: 'stylesheet',
           href: 'https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap',
