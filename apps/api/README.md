@@ -4,9 +4,9 @@ Laravel 13 API for the Tasklane web app, with Sanctum token auth and a Filament 
 
 ## Endpoints
 
-All under `/api`. Authenticated routes need an `Authorization: Bearer <token>` header.
+All under `/api`. Every route except register and login needs an `Authorization: Bearer <token>` header. In the Who column, "member" and "owner" mean of that project; admins (`is_admin`) can do everything.
 
-| Method and path | Auth | Returns |
+| Method and path | Who | Returns |
 | --- | --- | --- |
 | `POST /auth/register` (name, email, password, password_confirmation) | – | `201 { token, user }` |
 | `POST /auth/login` (email, password) | – | `{ token, user }`, or `422 { message, errors }` |
@@ -15,6 +15,12 @@ All under `/api`. Authenticated routes need an `Authorization: Bearer <token>` h
 | `GET /dashboard/stats` | ✓ | Counts for the user's projects: active projects, task counts and percentages by status, open and critical bugs, velocity and its change, the next three deadlines |
 | `GET /dashboard/activity` | ✓ | a single "No activity yet." item until there's an activity log |
 | `GET /tasks/my` | ✓ | The user's open assigned tasks (`code`, `title`, `status`, `priority`, `due_date`, `project`, `assignee`), up to 50 |
+| `GET /projects` | ✓ | Projects the user is a member of, active first, each with `owner`, `members`, `tasks_total`, `tasks_done`, `progress` and `can` (`update`, `delete`) |
+| `POST /projects` (name, key?, description?, start_date?, due_date?) | ✓ | `201`, the new project; the user becomes its owner. Without a key, one is made from the name's initials (`Mobile App` → `MA`, then `MA2`…) |
+| `GET /projects/{id}` | member | The project, same shape as in the list |
+| `PATCH /projects/{id}` (any of the above, plus status) | owner | The updated project |
+| `DELETE /projects/{id}` | owner | `204`; its tasks are deleted too |
+| `GET /projects/{id}/tasks` | member | The project's tasks in board order: to do, in progress, review, done |
 
 Register and login are rate-limited to 10 requests a minute. Emails are stored lowercased. The dashboard only counts projects the user is a member of.
 
@@ -68,7 +74,7 @@ Supabase exposes every table in the `public` schema through its REST API, readab
 docker compose exec api php artisan test
 ```
 
-Feature tests cover registration, login, `me`, logout, task numbering and completion, the dashboard numbers, and admin panel access.
+Feature tests cover registration, login, `me`, logout, task numbering and completion, the dashboard numbers, the projects API and who may use it, and admin panel access.
 
 ## Docker images
 

@@ -46,7 +46,7 @@ class DemoDataSeeder extends Seeder
 
         foreach ($projects as $data) {
             $project = Project::factory()->create([...$data, 'owner_id' => $owner->id]);
-            $project->members()->syncWithoutDetaching($people->pluck('id')->except($owner->id));
+            $project->members()->syncWithoutDetaching($people->pluck('id')->diff([$owner->id])->values());
 
             // A spread across the board, assigned to everyone in turn.
             $plan = [

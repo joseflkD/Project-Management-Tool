@@ -22,7 +22,8 @@ class ProjectFactory extends Factory
 
         return [
             'name' => $name,
-            'key' => Str::upper(Str::random(2)).fake()->unique()->numberBetween(10, 9999),
+            // Letters first, as real keys must start with a letter.
+            'key' => Str::upper(fake()->lexify('??')).fake()->unique()->numberBetween(10, 9999),
             'description' => fake()->sentence(12),
             'status' => ProjectStatus::Active,
             'owner_id' => User::factory(),

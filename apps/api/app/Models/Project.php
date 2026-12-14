@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use App\Enums\ProjectStatus;
+use App\Enums\TaskStatus;
 use Database\Factories\ProjectFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Builder;
@@ -11,6 +12,7 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Support\Str;
 
 #[Fillable(['name', 'key', 'description', 'status', 'owner_id', 'start_date', 'due_date'])]
 class Project extends Model
@@ -76,6 +78,60 @@ class Project extends Model
     public function tasks(): HasMany
     {
         return $this->hasMany(Task::class);
+    }
+
+    /**
+     * A free key for a new project, from its name's initials:
+     * "Mobile App" → "MA", "Website" → "WEB". Adds 2, 3… if taken.
+     */
+    public static function suggestKey(string $name): string
+    {
+        $words = preg_split('/[^A-Za-z0-9]+/', Str::ascii($name), -1, PREG_SPLIT_NO_EMPTY) ?: [];
+        $base = count($words) > 1
+            ? implode('', array_map(fn (string $w) => $w[0], array_slice($words, 0, 4)))
+            : substr($words[0] ?? '', 0, 3);
+        $base = strtoupper(preg_replace('/^[0-9]+/', '', $base) ?: 'PRJ');
+
+        $key = $base;
+        for ($n = 2; static::where('key', $key)->exists(); $n++) {
+            $key = substr($base, 0, 10 - strlen((string) $n)).$n;
+        }
+
+        return $key;
+    }
+
+    public function hasMember(User $user): bool
+    {
+        return $this->members()->whereKey($user->getKey())->exists();
+    }
+
+    /**
+     * Adds tasks_count and done_tasks_count.
+     *
+     * @param  Builder<Project>  $query
+     */
+    public function scopeWithTaskCounts(Builder $query): void
+    {
+        $query->withCount(static::taskCounts());
+    }
+
+    /**
+     * Load tasks_count and done_tasks_count onto this model.
+     */
+    public function loadTaskCounts(): static
+    {
+        return $this->loadCount(static::taskCounts());
+    }
+
+    /**
+     * @return array<int|string, mixed>
+     */
+    private static function taskCounts(): array
+    {
+        return [
+            'tasks',
+            'tasks as done_tasks_count' => fn (Builder $q) => $q->where('status', TaskStatus::Done),
+        ];
     }
 
     /**
