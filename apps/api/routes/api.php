@@ -3,6 +3,7 @@
 use App\Http\Controllers\Api\AuthController;
 use App\Http\Controllers\Api\DashboardController;
 use App\Http\Controllers\Api\ProjectController;
+use App\Http\Controllers\Api\ProjectMemberController;
 use App\Http\Controllers\Api\TaskController;
 use Illuminate\Support\Facades\Route;
 
@@ -31,4 +32,7 @@ Route::middleware('auth:sanctum')->group(function () {
 
     Route::apiResource('projects', ProjectController::class);
     Route::get('projects/{project}/tasks', [ProjectController::class, 'tasks']);
+    // Adding by email says whether an account exists, so keep it slow to probe
+    Route::post('projects/{project}/members', [ProjectMemberController::class, 'store'])->middleware('throttle:30,1');
+    Route::delete('projects/{project}/members/{user}', [ProjectMemberController::class, 'destroy']);
 });

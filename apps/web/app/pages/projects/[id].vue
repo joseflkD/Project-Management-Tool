@@ -103,6 +103,17 @@ async function onDrop() {
   }
 }
 
+// Members
+const showMembers = ref(false)
+function onMembersChanged(updated) {
+  project.value = updated
+  refreshTasks() // removed people's tasks are now unassigned
+}
+async function onLeft() {
+  showMembers.value = false
+  await navigateTo('/projects')
+}
+
 // Edit
 const showEdit = ref(false)
 function onSaved(updated) {
@@ -198,7 +209,12 @@ async function confirmDelete() {
           <p class="text-xs text-muted">{{ overdue ? 'Overdue' : project.start_date ? `Started ${formatDate(project.start_date)}` : 'No start date' }}</p>
         </div>
         <div class="rounded-xl border border-border bg-surface p-4">
-          <p class="text-xs text-muted">Members</p>
+          <div class="flex items-center justify-between gap-2">
+            <p class="text-xs text-muted">Members · {{ project.members.length }}</p>
+            <button type="button" class="text-xs font-semibold text-accent-fg hover:underline" @click="showMembers = true">
+              {{ project.can.update ? 'Manage' : 'View' }}
+            </button>
+          </div>
           <div class="mt-2 flex flex-wrap gap-1.5">
             <span
               v-for="m in project.members"
@@ -289,6 +305,14 @@ async function confirmDelete() {
       </section>
 
       <ProjectFormModal :open="showEdit" :project="project" @close="showEdit = false" @saved="onSaved" />
+
+      <ProjectMembersModal
+        :open="showMembers"
+        :project="project"
+        @close="showMembers = false"
+        @changed="onMembersChanged"
+        @left="onLeft"
+      />
 
       <TaskFormModal
         :open="taskDialog.open"
