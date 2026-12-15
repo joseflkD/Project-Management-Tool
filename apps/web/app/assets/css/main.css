@@ -24,6 +24,10 @@
     --success: 10 122 80;        /* #0A7A50 */
     --warning: 148 96 0;         /* #946000 */
     --danger: 207 42 49;         /* #CF2A31 */
+    /* Chart series, checked together for colour-blind separation and contrast
+       against --surface in each theme. Text never uses these. */
+    --chart-1: 37 125 224;       /* #257DE0 blue */
+    --chart-2: 244 114 48;       /* #F47230 orange (under 3:1 on white, so charts using it also label lines and offer a table) */
     color-scheme: light;
   }
 
@@ -40,6 +44,8 @@
     --success: 43 212 154;       /* #2BD49A */
     --warning: 245 181 68;       /* #F5B544 */
     --danger: 242 85 90;         /* #F2555A */
+    --chart-1: 51 140 237;       /* #338CED */
+    --chart-2: 231 102 36;       /* #E76624 */
     color-scheme: dark;
   }
 

@@ -67,9 +67,17 @@ class DemoDataSeeder extends Seeder
                         'position' => $i,
                     ]);
 
-                    // Spread completions over the last four weeks for velocity.
+                    // Spread creation over the last eight weeks and completions
+                    // over the last four, finished 1-14 days after creation,
+                    // so velocity and the Reports page have a history.
                     if ($status === TaskStatus::Done->value) {
-                        $task->forceFill(['completed_at' => now()->subDays(random_int(0, 27))])->saveQuietly();
+                        $completedAt = now()->subDays(random_int(0, 27))->subMinutes(random_int(0, 600));
+                        $task->forceFill([
+                            'completed_at' => $completedAt,
+                            'created_at' => $completedAt->copy()->subHours(random_int(24, 14 * 24)),
+                        ])->saveQuietly();
+                    } else {
+                        $task->forceFill(['created_at' => now()->subDays(random_int(0, 55))->subMinutes(random_int(0, 600))])->saveQuietly();
                     }
                 }
             }
