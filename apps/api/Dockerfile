@@ -10,8 +10,17 @@ WORKDIR /app
 
 # ---------------------------------------------------------------------------
 FROM base AS dev
-RUN cp "$PHP_INI_DIR/php.ini-development" "$PHP_INI_DIR/php.ini"
+RUN cp "$PHP_INI_DIR/php.ini-development" "$PHP_INI_DIR/php.ini" \
+    # `php artisan serve` is PHP's command-line server, where OPcache is off by
+    # default: turn it on so files aren't recompiled on every request. It still
+    # checks for edits, at most every 2 seconds.
+    && printf '%s\n' 'opcache.enable_cli=1' 'opcache.validate_timestamps=1' 'opcache.revalidate_freq=2' \
+        'opcache.memory_consumption=256' 'opcache.max_accelerated_files=50000' \
+        > "$PHP_INI_DIR/conf.d/zz-dev-opcache.ini"
+COPY docker/dev-entrypoint.sh /usr/local/bin/dev-entrypoint
+RUN chmod +x /usr/local/bin/dev-entrypoint
 EXPOSE 8000
+ENTRYPOINT ["dev-entrypoint"]
 CMD ["php", "artisan", "serve", "--host=0.0.0.0", "--port=8000"]
 
 # ---------------------------------------------------------------------------

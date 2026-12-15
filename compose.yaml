@@ -32,6 +32,10 @@ services:
       - "8200:8000"
     volumes:
       - ./apps/api:/app
+      # Dependencies stay inside Docker, where reading them is fast; see
+      # apps/api/docker/dev-entrypoint.sh. Your code above is still shared,
+      # so edits show up straight away.
+      - api-vendor:/app/vendor
     environment:
       # Inside Docker the database is the "db" service; apps/api/.env keeps
       # 127.0.0.1:5442 for tools running on your machine.
@@ -46,3 +50,4 @@ services:
 
 volumes:
   db-data:
+  api-vendor:

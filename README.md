@@ -20,10 +20,11 @@ Requirements: [Docker Desktop](https://www.docker.com/products/docker-desktop/) 
 ```bash
 cp apps/api/.env.example apps/api/.env
 docker compose up -d                                   # Postgres + API
-docker compose exec api composer install               # installs apps/api/vendor
 docker compose exec api php artisan key:generate
 docker compose exec api php artisan migrate --seed     # tables + the admin user
 ```
+
+The API's PHP dependencies (`vendor/`) live in a Docker volume rather than in `apps/api`, because Docker Desktop reads thousands of files from your drive slowly. The container installs them on its first start, which takes a few minutes; `docker compose logs -f api` shows the progress. Later it reinstalls by itself whenever `composer.lock` changes. If your editor needs `vendor/` for autocompletion, run `composer install` in `apps/api` on your machine too: Docker ignores that copy.
 
 **2. Web app:**
 
