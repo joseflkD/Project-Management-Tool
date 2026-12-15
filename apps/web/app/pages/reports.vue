@@ -110,14 +110,14 @@ const maxPersonDone = computed(() => Math.max(1, ...(report.value?.people ?? [])
 
     <!-- Failed -->
     <div v-else-if="error && !report" class="flex flex-col items-center gap-3 rounded-xl border border-danger/30 bg-danger/5 p-10 text-center">
-      <span class="material-symbols-outlined text-4xl text-danger">cloud_off</span>
+      <span class="material-symbols-outlined text-4xl text-danger" aria-hidden="true">cloud_off</span>
       <p class="text-fg font-medium">Couldn't load the reports.</p>
       <button class="btn-secondary" @click="refresh()">Try again</button>
     </div>
 
     <!-- No projects yet -->
     <div v-else-if="report && !report.projects.length" class="flex flex-col items-center gap-3 rounded-xl border border-dashed border-border p-10 text-center">
-      <span class="material-symbols-outlined text-4xl text-muted">bar_chart</span>
+      <span class="material-symbols-outlined text-4xl text-muted" aria-hidden="true">bar_chart</span>
       <p class="text-lg font-semibold text-fg">Nothing to report yet</p>
       <p class="max-w-md text-sm text-muted">Reports cover the projects you're on. Create a project and add some tasks to see them here.</p>
       <NuxtLink to="/projects?new=1" class="btn-primary mt-2">New project</NuxtLink>

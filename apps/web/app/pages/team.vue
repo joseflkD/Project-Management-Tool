@@ -59,7 +59,7 @@ async function onTaskChanged() {
     <div v-if="people.length > 1" class="flex flex-col sm:flex-row gap-3">
       <label class="relative block sm:w-72">
         <span class="sr-only">Search people</span>
-        <span class="material-symbols-outlined pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-[18px] text-muted">search</span>
+        <span class="material-symbols-outlined pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-[18px] text-muted" aria-hidden="true">search</span>
         <input v-model="search" type="search" placeholder="Search by name or email" class="field-input !py-2 pl-10" />
       </label>
       <label class="sm:w-56">
@@ -78,7 +78,7 @@ async function onTaskChanged() {
 
     <!-- Failed -->
     <div v-else-if="error" class="flex flex-col items-center gap-3 rounded-xl border border-danger/30 bg-danger/5 p-10 text-center">
-      <span class="material-symbols-outlined text-4xl text-danger">cloud_off</span>
+      <span class="material-symbols-outlined text-4xl text-danger" aria-hidden="true">cloud_off</span>
       <p class="text-fg font-medium">Couldn't load your team.</p>
       <button class="btn-secondary" @click="refresh()">Try again</button>
     </div>
@@ -87,7 +87,7 @@ async function onTaskChanged() {
       <!-- Just you so far -->
       <div v-if="!others.length" class="flex flex-col items-center gap-3 rounded-xl border border-dashed border-border p-10 text-center">
         <span class="flex size-14 items-center justify-center rounded-2xl bg-accent/10 text-accent-fg">
-          <span class="material-symbols-outlined text-3xl">group_add</span>
+          <span class="material-symbols-outlined text-3xl" aria-hidden="true">group_add</span>
         </span>
         <p class="text-lg font-semibold text-fg">It's just you so far</p>
         <p class="max-w-md text-sm text-muted">

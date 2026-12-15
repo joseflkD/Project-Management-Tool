@@ -144,7 +144,7 @@ async function remove(member) {
           aria-describedby="member-email-help"
         />
         <button type="submit" class="btn-primary !py-2.5 shrink-0" :disabled="busy || !email.trim()">
-          <span v-if="adding" class="material-symbols-outlined animate-spin text-[18px]">progress_activity</span>
+          <span v-if="adding" class="material-symbols-outlined animate-spin text-[18px]" aria-hidden="true">progress_activity</span>
           {{ adding ? 'Adding…' : 'Add' }}
         </button>
       </div>

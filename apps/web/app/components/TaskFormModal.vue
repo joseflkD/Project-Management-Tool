@@ -166,13 +166,13 @@ async function remove() {
     </div>
 
     <div v-else-if="loadError" class="flex flex-col items-center gap-3 py-6 text-center">
-      <span class="material-symbols-outlined text-4xl text-muted">error</span>
+      <span class="material-symbols-outlined text-4xl text-muted" aria-hidden="true">error</span>
       <p class="text-fg">{{ loadError }}</p>
       <button class="btn-secondary" @click="emit('close')">Close</button>
     </div>
 
     <div v-else-if="!isEdit && !project && !projects.length" class="flex flex-col items-center gap-3 py-6 text-center">
-      <span class="material-symbols-outlined text-4xl text-muted">folder_open</span>
+      <span class="material-symbols-outlined text-4xl text-muted" aria-hidden="true">folder_open</span>
       <p class="text-fg">Create a project first, then add tasks to it.</p>
       <NuxtLink to="/projects?new=1" class="btn-primary !py-2.5" @click="emit('close')">New project</NuxtLink>
     </div>
@@ -255,7 +255,7 @@ async function remove() {
         <div class="min-h-[2.5rem] flex items-center">
           <template v-if="canDelete">
             <button v-if="!confirmingDelete" type="button" class="flex items-center gap-1.5 text-sm text-danger hover:underline" :disabled="busy" @click="confirmingDelete = true">
-              <span class="material-symbols-outlined text-[18px]">delete</span>
+              <span class="material-symbols-outlined text-[18px]" aria-hidden="true">delete</span>
               Delete task
             </button>
             <span v-else class="flex flex-wrap items-center gap-2 text-sm">
@@ -270,7 +270,7 @@ async function remove() {
         <div class="flex justify-end gap-3">
           <button type="button" class="btn-secondary" :disabled="busy" @click="emit('close')">Cancel</button>
           <button type="submit" class="btn-primary !py-2.5" :disabled="busy || !form.title.trim() || !form.project_id">
-            <span v-if="saving" class="material-symbols-outlined animate-spin text-[18px]">progress_activity</span>
+            <span v-if="saving" class="material-symbols-outlined animate-spin text-[18px]" aria-hidden="true">progress_activity</span>
             {{ saving ? 'Saving…' : isEdit ? 'Save changes' : 'Create task' }}
           </button>
         </div>

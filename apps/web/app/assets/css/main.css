@@ -72,7 +72,28 @@
   }
   .btn-secondary {
     @apply inline-flex items-center justify-center gap-2 rounded-lg border border-border bg-surface px-4 py-2.5 text-sm font-medium text-fg
-      transition-colors hover:bg-surface-2;
+      transition-colors hover:bg-surface-2
+      focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 focus-visible:ring-offset-bg
+      disabled:cursor-not-allowed disabled:opacity-60;
+  }
+}
+
+/* Taps act straight away on touch screens (no double-tap-to-zoom wait) */
+a, button, input, select, textarea, label, [role="button"] {
+  touch-action: manipulation;
+}
+
+/*
+ * People who ask their system for less motion get it: transitions are
+ * instant and animations (skeleton pulses, spinners) stop. Spinners always
+ * sit beside text such as "Saving...", so nothing is lost.
+ */
+@media (prefers-reduced-motion: reduce) {
+  *, ::before, ::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
   }
 }
 
