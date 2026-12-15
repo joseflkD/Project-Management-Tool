@@ -16,6 +16,12 @@ return [
     'name' => env('APP_NAME', 'Laravel'),
 
     /*
+    | The web app's address, for links in emails. Defaults to the first
+    | address in FRONTEND_URLS (the CORS list).
+    */
+    'frontend_url' => env('FRONTEND_URL', trim(explode(',', (string) env('FRONTEND_URLS', 'http://localhost:3200'))[0])),
+
+    /*
     |--------------------------------------------------------------------------
     | Application Environment
     |--------------------------------------------------------------------------

@@ -67,6 +67,30 @@ class Project extends Model
     /**
      * @return BelongsToMany<User, $this>
      */
+    /**
+     * Pending invitations, newest first.
+     *
+     * @return HasMany<ProjectInvitation, $this>
+     */
+    public function invitations(): HasMany
+    {
+        return $this->hasMany(ProjectInvitation::class)->latest('id');
+    }
+
+    /**
+     * Load what the project page shows. Pending invitations are only for
+     * people who can manage members.
+     */
+    public function loadForDisplay(?User $viewer): static
+    {
+        $this->load(['owner', 'members'])->loadTaskCounts();
+        if ($viewer?->can('addMember', $this)) {
+            $this->load('invitations.invitedBy');
+        }
+
+        return $this;
+    }
+
     public function members(): BelongsToMany
     {
         return $this->belongsToMany(User::class)->withPivot('role')->withTimestamps();

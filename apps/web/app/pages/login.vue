@@ -14,7 +14,7 @@
         <!-- Header -->
         <div class="text-center">
           <h1 class="text-2xl font-bold tracking-tight text-fg">Welcome back</h1>
-          <p class="mt-1 text-sm text-muted">Log in to pick up where your team left off.</p>
+          <p class="mt-1 text-sm text-muted">{{ forInvite ? 'Log in to accept your invitation.' : 'Log in to pick up where your team left off.' }}</p>
         </div>
 
         <!-- Error -->
@@ -89,7 +89,7 @@
       <!-- Footer -->
       <p class="text-center text-sm text-muted">
         New to Tasklane?
-        <NuxtLink to="/signup" class="ml-1 font-medium text-accent-fg hover:underline">Create an account</NuxtLink>
+        <NuxtLink :to="signupLink" class="ml-1 font-medium text-accent-fg hover:underline">Create an account</NuxtLink>
       </p>
     </div>
   </div>
@@ -101,9 +101,13 @@ definePageMeta({ layout: 'auth' })
 const { login: authLogin } = useAuth()
 const { features } = useAppConfig()
 const router = useRouter()
-const accountDeleted = useRoute().query.deleted === '1'
+const route = useRoute()
+const accountDeleted = route.query.deleted === '1'
+const redirect = safeRedirect(route.query.redirect)
+const forInvite = redirect.startsWith('/invite/')
+const signupLink = computed(() => ({ path: '/signup', query: route.query.redirect ? { redirect, email: email.value || undefined } : {} }))
 
-const email = ref('')
+const email = ref(typeof route.query.email === 'string' ? route.query.email : '')
 const password = ref('')
 const rememberMe = ref(false)
 const showPassword = ref(false)
@@ -115,7 +119,7 @@ async function login() {
   error.value = null
   try {
     await authLogin(email.value, password.value, rememberMe.value)
-    router.push('/dashboard')
+    router.push(redirect)
   } catch (e) {
     error.value = e.data?.message || 'Invalid email or password.'
   } finally {
