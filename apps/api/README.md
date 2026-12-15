@@ -12,6 +12,12 @@ All under `/api`. Every route except register and login needs an `Authorization:
 | `POST /auth/login` (email, password) | – | `{ token, user }`, or `422 { message, errors }` |
 | `GET /auth/me` | ✓ | `{ id, name, email, role }` |
 | `POST /auth/logout` | ✓ | `204`, revokes the current token |
+| `PATCH /account/profile` (name, email, current_password) | ✓ | The updated user. Changing the email needs `current_password`. Limited to 10 tries a minute |
+| `PUT /account/password` (current_password, password, password_confirmation) | ✓ | `{ logged_out }`: every other session is logged out. Limited to 10 tries a minute |
+| `GET /account/sessions` | ✓ | Where the user is logged in (one per token), this one first: `id`, `device` (such as "Chrome on Windows", from the browser at login), `created_at`, `last_used_at`, `current` |
+| `DELETE /account/sessions/{id}` | ✓ | `204`, logs out another session; `404` for the current one (log out instead) or anyone else's |
+| `DELETE /account/sessions` | ✓ | `{ logged_out }`, logs out every other session |
+| `DELETE /account` (password) | ✓ | `204`. Deletes the user, their tokens and the projects only they are on; their tasks elsewhere become unassigned. Refused while they own a project others are on, or if they're the only admin. Limited to 10 tries a minute |
 | `GET /dashboard/stats` | ✓ | Counts for the user's projects: active projects, task counts and percentages by status, open and critical bugs, velocity and its change, the next three deadlines |
 | `GET /dashboard/activity` | ✓ | a single "No activity yet." item until there's an activity log |
 | `GET /reports?days=7\|30\|84&project=` | ✓ | Numbers for the Reports page over the user's projects (or one; `404` if it isn't theirs) and the period ending today (default 30 days): `summary` (completed and created, with the previous period's, plus open, overdue, unassigned and the median days from creation to done), `flow` (created and completed per day, or per week for 84 days), `open_by_status`, `open_by_priority`, `people` and `by_project` |

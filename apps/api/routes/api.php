@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\Api\AccountController;
 use App\Http\Controllers\Api\AuthController;
 use App\Http\Controllers\Api\DashboardController;
 use App\Http\Controllers\Api\ProjectController;
@@ -19,6 +20,18 @@ Route::prefix('auth')->group(function () {
         Route::get('me', [AuthController::class, 'me']);
         Route::post('logout', [AuthController::class, 'logout']);
     });
+});
+
+Route::middleware('auth:sanctum')->prefix('account')->group(function () {
+    // These check the password, so they're rate limited like login
+    Route::middleware('throttle:10,1')->group(function () {
+        Route::patch('profile', [AccountController::class, 'updateProfile']);
+        Route::put('password', [AccountController::class, 'updatePassword']);
+        Route::delete('/', [AccountController::class, 'destroy']);
+    });
+    Route::get('sessions', [AccountController::class, 'sessions']);
+    Route::delete('sessions', [AccountController::class, 'destroyOtherSessions']);
+    Route::delete('sessions/{session}', [AccountController::class, 'destroySession'])->whereNumber('session');
 });
 
 Route::middleware('auth:sanctum')->group(function () {

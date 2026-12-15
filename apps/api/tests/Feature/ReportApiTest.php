@@ -56,7 +56,7 @@ class ReportApiTest extends TestCase
         $this->done($this->mine, 20, 1);  // before that: not counted
         $this->done($this->other, 1, 1); // not my project
         Task::factory()->for($this->mine)->create(['due_date' => today()->subDay(), 'priority' => TaskPriority::Urgent]);
-        Task::factory()->for($this->mine)->create(['due_date' => today(), 'assignee_id' => $this->pat->id]);
+        Task::factory()->for($this->mine)->create(['due_date' => today(), 'assignee_id' => $this->pat->id, 'priority' => TaskPriority::Low]);
 
         $this->getJson('/api/reports?days=7')
             ->assertOk()

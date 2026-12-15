@@ -7,6 +7,7 @@ use App\Http\Requests\Auth\LoginRequest;
 use App\Http\Requests\Auth\RegisterRequest;
 use App\Http\Resources\UserResource;
 use App\Models\User;
+use App\Support\DeviceName;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
@@ -23,7 +24,7 @@ class AuthController extends Controller
     {
         $user = User::create($request->safe()->only(['name', 'email', 'password']));
 
-        return $this->tokenResponse($user, 201);
+        return $this->tokenResponse($request, $user, 201);
     }
 
     public function login(LoginRequest $request): JsonResponse
@@ -36,7 +37,7 @@ class AuthController extends Controller
             ]);
         }
 
-        return $this->tokenResponse($user);
+        return $this->tokenResponse($request, $user);
     }
 
     public function me(Request $request): UserResource
@@ -51,10 +52,14 @@ class AuthController extends Controller
         return response()->noContent();
     }
 
-    private function tokenResponse(User $user, int $status = 200): JsonResponse
+    /**
+     * The token is named after the browser and system, so Settings can list
+     * where the user is logged in.
+     */
+    private function tokenResponse(Request $request, User $user, int $status = 200): JsonResponse
     {
         return response()->json([
-            'token' => $user->createToken('web')->plainTextToken,
+            'token' => $user->createToken(DeviceName::from($request->userAgent()))->plainTextToken,
             'user' => new UserResource($user),
         ], $status);
     }

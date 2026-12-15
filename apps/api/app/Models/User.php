@@ -53,6 +53,14 @@ class User extends Authenticatable implements FilamentUser
     /**
      * @return HasMany<Task, $this>
      */
+    /**
+     * @return HasMany<Project, $this>
+     */
+    public function ownedProjects(): HasMany
+    {
+        return $this->hasMany(Project::class, 'owner_id');
+    }
+
     public function assignedTasks(): HasMany
     {
         return $this->hasMany(Task::class, 'assignee_id');
