@@ -25,7 +25,7 @@ const navItems = computed(() => [
   { icon: 'grid_view',    label: 'Dashboard', to: '/dashboard' },
   { icon: 'folder_open',  label: 'Projects',  to: '/projects' },
   { icon: 'task_alt',     label: 'My Tasks',  to: '/my-tasks', badge: taskCounts.value?.open || null },
-  { icon: 'group',        label: 'Team',      to: '#' },
+  { icon: 'group',        label: 'Team',      to: '/team' },
   { icon: 'bar_chart',    label: 'Reports',   to: '#' },
 ])
 </script>

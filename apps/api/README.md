@@ -14,6 +14,8 @@ All under `/api`. Every route except register and login needs an `Authorization:
 | `POST /auth/logout` | ✓ | `204`, revokes the current token |
 | `GET /dashboard/stats` | ✓ | Counts for the user's projects: active projects, task counts and percentages by status, open and critical bugs, velocity and its change, the next three deadlines |
 | `GET /dashboard/activity` | ✓ | a single "No activity yet." item until there's an activity log |
+| `GET /team` | ✓ | Everyone the user shares a project with (including the user, `is_me`), A–Z, each with the shared `projects` (and their role there) and `open_tasks`, `overdue_tasks` and `done_recently` (last 14 days), counted only in shared projects |
+| `GET /team/{userId}/tasks` | teammate | That person's open tasks in the projects you share, soonest due first; `404` for anyone you don't share a project with |
 | `GET /tasks/my?status=open\|done` | ✓ | Tasks assigned to the user in their projects. `open` (default): not done, soonest due first, undated last, up to 200. `done`: most recently completed first, up to 100. Each has `code`, `title`, `type`, `status`, `priority`, `due_date` (display text), `due_on` (`YYYY-MM-DD`), `completed_at`, `project`, `assignee` |
 | `GET /tasks/my/counts` | ✓ | `{ open, overdue, done }` for those tasks |
 | `POST /projects/{id}/tasks` (title, description?, type?, status?, priority?, assignee_id?, due_date?, story_points?) | member | `201`, the new task at the bottom of its column; the user is its reporter. The assignee must be on the project |
@@ -82,7 +84,7 @@ Supabase exposes every table in the `public` schema through its REST API, readab
 docker compose exec api php artisan test
 ```
 
-Feature tests cover registration, login, `me`, logout, task numbering and completion, the dashboard numbers, the projects, members and tasks APIs and who may use them, and admin panel access.
+Feature tests cover registration, login, `me`, logout, task numbering and completion, the dashboard numbers, the projects, members, team and tasks APIs and who may use them, and admin panel access.
 
 ## Docker images
 

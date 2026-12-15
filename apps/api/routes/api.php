@@ -5,6 +5,7 @@ use App\Http\Controllers\Api\DashboardController;
 use App\Http\Controllers\Api\ProjectController;
 use App\Http\Controllers\Api\ProjectMemberController;
 use App\Http\Controllers\Api\TaskController;
+use App\Http\Controllers\Api\TeamController;
 use Illuminate\Support\Facades\Route;
 
 Route::prefix('auth')->group(function () {
@@ -22,6 +23,9 @@ Route::prefix('auth')->group(function () {
 Route::middleware('auth:sanctum')->group(function () {
     Route::get('dashboard/stats', [DashboardController::class, 'stats']);
     Route::get('dashboard/activity', [DashboardController::class, 'activity']);
+    Route::get('team', [TeamController::class, 'index']);
+    Route::get('team/{user}/tasks', [TeamController::class, 'tasks'])->whereNumber('user');
+
     Route::get('tasks/my', [TaskController::class, 'mine']);
     Route::get('tasks/my/counts', [TaskController::class, 'myCounts']);
     Route::post('projects/{project}/tasks', [TaskController::class, 'store']);
