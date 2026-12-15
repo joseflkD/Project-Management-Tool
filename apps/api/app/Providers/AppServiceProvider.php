@@ -2,8 +2,10 @@
 
 namespace App\Providers;
 
+use Illuminate\Auth\Notifications\ResetPassword;
 use Illuminate\Database\Events\MigrationsEnded;
 use Illuminate\Http\Resources\Json\JsonResource;
+use Illuminate\Notifications\Messages\MailMessage;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\ServiceProvider;
@@ -27,6 +29,23 @@ class AppServiceProvider extends ServiceProvider
         JsonResource::withoutWrapping();
 
         Event::listen(MigrationsEnded::class, fn () => $this->enableRowLevelSecurity());
+
+        // Password reset emails link to the web app's page, not the API
+        ResetPassword::toMailUsing(fn (object $user, string $token) => $this->passwordResetMail($user, $token));
+    }
+
+    private function passwordResetMail(object $user, string $token): MailMessage
+    {
+        $url = config('app.frontend_url').'/reset-password?'.http_build_query(['token' => $token, 'email' => $user->email]);
+        $minutes = config('auth.passwords.'.config('auth.defaults.passwords').'.expire');
+
+        return (new MailMessage)
+            ->subject('Reset your Tasklane password')
+            ->greeting('Reset your password')
+            ->line('Someone asked to reset the password for the Tasklane account '.$user->email.'.')
+            ->action('Choose a new password', $url)
+            ->line("The link works once, for {$minutes} minutes. Setting a new password logs you out everywhere else.")
+            ->line("If you didn't ask for this, you can ignore this email. Your password stays the same.");
     }
 
     /**

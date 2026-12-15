@@ -37,7 +37,7 @@ npm run dev
 
 Then open http://localhost:3200 and log in as the admin below, or create an account. Locally the seeder also adds sample projects and tasks, so the dashboard has data.
 
-**Emails:** everything the API sends locally, such as project invitations, lands in Mailpit at http://localhost:8225, never in real inboxes.
+**Emails:** everything the API sends locally, such as project invitations and password reset links, lands in Mailpit at http://localhost:8225, never in real inboxes.
 
 **Admin panel:** http://localhost:8200/admin, signing in with `ADMIN_EMAIL` / `ADMIN_PASSWORD` from `apps/api/.env` (local test values; the seeder creates or updates that user). Other users can be made admins there.
 
@@ -103,7 +103,7 @@ Every table gets Row Level Security turned on after each migration run, so Supab
 
 1. **Supabase:** create the project (generate a letters-and-digits password; you can turn the Data API off, since the app connects directly). Fill in `.env.supabase`, then run `migrate --force` and `db:seed --force` as above.
 2. **API on Vercel:** fill in `.env.vercel`: a new `APP_KEY` from `php artisan key:generate --show`, the transaction pooler URL, `APP_URL` and `FRONTEND_URLS` (the web app's addresses, comma-separated). Create a Vercel project from this repo with **Root Directory = `apps/api`**, import `.env.vercel` as its environment variables, and deploy. Vercel builds [`apps/api/Dockerfile`](apps/api/Dockerfile) as described in [`apps/api/vercel.json`](apps/api/vercel.json). Then add its public domain and set **Settings → Functions → Region**, and redeploy.
-   For project invitations to be emailed, also fill in the `MAIL_` settings in `.env.vercel` from an email service (see [`.env.vercel.example`](apps/api/.env.vercel.example)). Links in emails point at the first address in `FRONTEND_URLS`.
+   For project invitations and password reset links to be emailed, also fill in the `MAIL_` settings in `.env.vercel` from an email service (see [`.env.vercel.example`](apps/api/.env.vercel.example)). Links in emails point at the first address in `FRONTEND_URLS`.
 3. **Web on Vercel:** in the `tasklane` project, set **Root Directory = `apps/web`**, add the config variable `NUXT_PUBLIC_API_BASE` = the API's address plus `/api`, set the same function region, and redeploy.
 
 `APP_KEY` must stay the same once users exist: changing it logs everyone out of the admin panel and breaks anything encrypted. Keep a copy in your password manager.
@@ -116,7 +116,7 @@ Every table gets Row Level Security turned on after each migration run, so Supab
 - **Previews share the database:** the API's environment variables apply to Production and Preview, so preview deployments of the API use the production database.
 - **No persistent disk:** instances start and stop on demand. Store uploads in object storage such as Supabase Storage.
 - **No background workers:** there's no always-running queue worker or scheduler; use Vercel Cron to call an endpoint when that's needed.
-- **Email:** until the `MAIL_` settings are added, invitations aren't emailed. The Members dialog says so, and the owner can copy each invitation's link and send it themselves.
+- **Email:** until the `MAIL_` settings are added, invitations aren't emailed. The Members dialog says so, and the owner can copy each invitation's link and send it themselves. "Forgot password?" needs email to work at all.
 - **Cold starts:** the first request after a quiet period is slower.
 - **Cost:** check whether containers cost extra on your Vercel plan.
 

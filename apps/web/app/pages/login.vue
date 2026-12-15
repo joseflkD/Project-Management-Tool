@@ -18,8 +18,8 @@
         </div>
 
         <!-- Error -->
-        <div v-if="accountDeleted && !error" class="rounded-lg border border-success/25 bg-success/10 px-4 py-3 text-sm text-success" role="status">
-          Your account has been deleted.
+        <div v-if="notice && !error" class="rounded-lg border border-success/25 bg-success/10 px-4 py-3 text-sm text-success" role="status">
+          {{ notice }}
         </div>
         <div v-if="error" class="rounded-lg border border-danger/25 bg-danger/10 px-4 py-3 text-sm text-danger">
           {{ error }}
@@ -45,7 +45,7 @@
           <div class="flex flex-col gap-2">
             <div class="flex items-center justify-between">
               <label class="field-label" for="password">Password</label>
-              <a v-if="features.passwordReset" class="text-sm font-medium text-accent-fg hover:underline" href="#">Forgot password?</a>
+              <NuxtLink v-if="features.passwordReset" :to="{ path: '/forgot-password', query: email ? { email } : {} }" class="text-sm font-medium text-accent-fg hover:underline">Forgot password?</NuxtLink>
             </div>
             <div class="relative">
               <input
@@ -97,12 +97,15 @@
 
 <script setup>
 definePageMeta({ layout: 'auth' })
+useHead({ title: 'Log in – Tasklane' })
 
 const { login: authLogin } = useAuth()
 const { features } = useAppConfig()
 const router = useRouter()
 const route = useRoute()
-const accountDeleted = route.query.deleted === '1'
+const notice = route.query.deleted === '1'
+  ? 'Your account has been deleted.'
+  : route.query.reset === '1' ? 'Your password has been changed. Log in with your new password.' : null
 const redirect = safeRedirect(route.query.redirect)
 const forInvite = redirect.startsWith('/invite/')
 const signupLink = computed(() => ({ path: '/signup', query: route.query.redirect ? { redirect, email: email.value || undefined } : {} }))

@@ -10,6 +10,8 @@ All under `/api`. Every route except register and login needs an `Authorization:
 | --- | --- | --- |
 | `POST /auth/register` (name, email, password, password_confirmation) | – | `201 { token, user }` |
 | `POST /auth/login` (email, password) | – | `{ token, user }`, or `422 { message, errors }` |
+| `POST /auth/forgot-password` (email) | – | `{ message }`, the same whether or not the account exists; emails a link to the web app's `/reset-password` (60 minutes, works once). Limited to 5 a minute |
+| `POST /auth/reset-password` (token, email, password, password_confirmation) | – | `{ message }`, and logs the account out everywhere; `422` with `errors.token` for a bad, used or expired link |
 | `GET /auth/me` | ✓ | `{ id, name, email, role }` |
 | `POST /auth/logout` | ✓ | `204`, revokes the current token |
 | `PATCH /account/profile` (name, email, current_password) | ✓ | The updated user. Changing the email needs `current_password`. Limited to 10 tries a minute |
