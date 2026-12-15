@@ -27,6 +27,8 @@ All under `/api`. Every route except register and login needs an `Authorization:
 | `PATCH /projects/{id}` (any of the above, plus status) | owner | The updated project |
 | `DELETE /projects/{id}` | owner | `204`; its tasks are deleted too |
 | `GET /projects/{id}/tasks` | member | The project's tasks in board order: to do, in progress, review, done |
+| `POST /projects/{id}/members` (email) | owner | `201`, the project with its members. The person needs an account; adding them twice or an unknown email gives a `422` saying so. Limited to 30 tries a minute |
+| `DELETE /projects/{id}/members/{userId}` | owner, or the member themselves (leaving) | The project, or `204` when you left it. Their tasks in the project become unassigned. The owner can't be removed |
 
 Register and login are rate-limited to 10 requests a minute. Emails are stored lowercased. The dashboard only counts projects the user is a member of.
 
@@ -80,7 +82,7 @@ Supabase exposes every table in the `public` schema through its REST API, readab
 docker compose exec api php artisan test
 ```
 
-Feature tests cover registration, login, `me`, logout, task numbering and completion, the dashboard numbers, the projects and tasks APIs and who may use them, and admin panel access.
+Feature tests cover registration, login, `me`, logout, task numbering and completion, the dashboard numbers, the projects, members and tasks APIs and who may use them, and admin panel access.
 
 ## Docker images
 

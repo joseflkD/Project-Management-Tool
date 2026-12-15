@@ -35,6 +35,7 @@ class ProjectResource extends JsonResource
             'members' => $this->whenLoaded('members', fn () => $this->members->map(fn ($member) => [
                 'id' => $member->id,
                 'name' => $member->name,
+                'email' => $member->email,
                 'role' => $member->pivot->role,
             ])->values()),
             'tasks_total' => $total,
