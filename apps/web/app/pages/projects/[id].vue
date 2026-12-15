@@ -7,7 +7,8 @@ const headers = useApiHeaders()
 const { request } = useApi()
 
 const { data: project, error, refresh } = useFetch(() => `/projects/${route.params.id}`, { baseURL: apiBase, headers })
-const { data: tasks, pending: tasksPending } = useFetch(() => `/projects/${route.params.id}/tasks`, { baseURL: apiBase, headers, default: () => [] })
+// deep: tasks change in place while you drag them
+const { data: tasks, pending: tasksPending, refresh: refreshTasks } = useFetch(() => `/projects/${route.params.id}/tasks`, { baseURL: apiBase, headers, default: () => [], deep: true })
 
 useHead(() => ({ title: project.value ? `${project.value.name} – Tasklane` : 'Project – Tasklane' }))
 
@@ -17,6 +18,90 @@ const columns = computed(() => TASK_COLUMNS.map(col => ({
   ...col,
   tasks: tasks.value.filter(t => t.status === col.value),
 })))
+
+// Task dialog: new (optionally in a column) or open an existing task
+const taskDialog = reactive({ open: false, task: null, status: 'todo' })
+function newTask(status = 'todo') {
+  Object.assign(taskDialog, { open: true, task: null, status })
+}
+function openTask(task) {
+  Object.assign(taskDialog, { open: true, task, status: task.status })
+}
+async function onTaskChanged() {
+  taskDialog.open = false
+  await Promise.all([refreshTasks(), refresh()]) // the board, and progress/counts
+}
+
+// Drag and drop between and within columns (mouse; on touch screens,
+// open the task and change its status instead)
+const dragging = ref(null)    // the task being dragged
+const dropTarget = ref(null)  // { status, index } among the column's other tasks
+const boardError = ref('')
+
+function onDragStart(event, task) {
+  dragging.value = task
+  event.dataTransfer.effectAllowed = 'move'
+  event.dataTransfer.setData('text/plain', task.code)
+}
+function onDragEnd() {
+  dragging.value = null
+  dropTarget.value = null
+}
+function onDragOver(event, status) {
+  if (!dragging.value) return
+  event.preventDefault()
+  event.dataTransfer.dropEffect = 'move'
+  const cards = [...event.currentTarget.querySelectorAll('[data-task-id]')]
+    .filter(el => Number(el.dataset.taskId) !== dragging.value.id)
+  let index = cards.findIndex(el => {
+    const r = el.getBoundingClientRect()
+    return event.clientY < r.top + r.height / 2
+  })
+  if (index === -1) index = cards.length
+  if (dropTarget.value?.status !== status || dropTarget.value?.index !== index) {
+    dropTarget.value = { status, index }
+  }
+}
+// Position of a task among its column's other tasks (for the drop marker)
+function othersIndex(col, task) {
+  return col.tasks.filter(t => t.id !== dragging.value?.id).indexOf(task)
+}
+function showMarkerBefore(col, task) {
+  return dropTarget.value?.status === col.value && task.id !== dragging.value?.id && othersIndex(col, task) === dropTarget.value.index
+}
+function showMarkerAtEnd(col) {
+  return dropTarget.value?.status === col.value
+    && dropTarget.value.index === col.tasks.filter(t => t.id !== dragging.value?.id).length
+}
+
+async function onDrop() {
+  const task = dragging.value
+  const target = dropTarget.value
+  onDragEnd()
+  if (!task || !target) return
+
+  const others = tasks.value.filter(t => t.status === target.status && t.id !== task.id)
+  const currentIndex = tasks.value.filter(t => t.status === task.status).indexOf(task)
+  if (task.status === target.status && currentIndex === target.index) return // dropped where it was
+
+  // Show the move straight away: take the task out, then put it before the
+  // task now at that spot (or after the column's last task)
+  const list = tasks.value.filter(t => t.id !== task.id)
+  const before = others[target.index]
+  let at = before ? list.indexOf(before) : (others.length ? list.indexOf(others[others.length - 1]) + 1 : list.length)
+  task.status = target.status
+  list.splice(at, 0, task)
+  tasks.value = list
+  boardError.value = ''
+
+  try {
+    Object.assign(task, await request(`/tasks/${task.id}/move`, { method: 'POST', body: { status: target.status, position: target.index } }))
+    refresh() // progress and done counts
+  } catch {
+    boardError.value = `Couldn't move ${task.code}. The board has been reloaded.`
+    refreshTasks()
+  }
+}
 
 // Edit
 const showEdit = ref(false)
@@ -127,24 +212,68 @@ async function confirmDelete() {
 
       <!-- Tasks by column -->
       <section aria-labelledby="tasks-heading" class="space-y-3">
-        <h2 id="tasks-heading" class="text-lg font-bold text-fg">Tasks</h2>
+        <div class="flex items-center justify-between gap-3">
+          <h2 id="tasks-heading" class="text-lg font-bold text-fg">Tasks</h2>
+          <button class="btn-primary !py-2" @click="newTask()">
+            <span class="material-symbols-outlined text-[18px]">add</span>
+            New task
+          </button>
+        </div>
+        <p class="hidden md:block text-xs text-muted -mt-1">Drag cards to move them. Click a card to open it.</p>
+        <p v-if="boardError" role="alert" class="rounded-lg border border-danger/30 bg-danger/10 px-4 py-2.5 text-sm text-danger">{{ boardError }}</p>
         <div class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
-          <div v-for="col in columns" :key="col.value" class="flex flex-col gap-3 rounded-xl border border-border bg-surface/50 p-3">
+          <div
+            v-for="col in columns"
+            :key="col.value"
+            :class="[
+              'flex flex-col gap-3 rounded-xl border p-3 transition-colors',
+              dropTarget?.status === col.value ? 'border-accent/50 bg-accent/5' : 'border-border bg-surface/50',
+            ]"
+            @dragover="onDragOver($event, col.value)"
+            @drop.prevent="onDrop"
+          >
             <div class="flex items-center justify-between px-1">
               <span class="flex items-center gap-2 text-xs font-bold uppercase tracking-wide text-muted">
                 <span :class="['size-2 rounded-full', TONE_CLASSES[col.tone].dot]"></span>
                 {{ col.label }}
+                <span class="rounded-full bg-surface-2 px-2 font-normal normal-case tracking-normal">{{ col.tasks.length }}</span>
               </span>
-              <span class="rounded-full bg-surface-2 px-2 text-xs text-muted">{{ col.tasks.length }}</span>
+              <button
+                type="button"
+                class="flex size-7 items-center justify-center rounded-md text-muted hover:bg-surface-2 hover:text-fg transition-colors"
+                :aria-label="`New task in ${col.label}`"
+                @click="newTask(col.value)"
+              >
+                <span class="material-symbols-outlined text-[18px]">add</span>
+              </button>
             </div>
             <div v-if="tasksPending && !tasks.length" class="h-20 animate-pulse rounded-lg bg-surface"></div>
-            <p v-else-if="!col.tasks.length" class="rounded-lg border border-dashed border-border py-6 text-center text-xs text-muted">No tasks</p>
-            <article v-for="task in col.tasks" :key="task.id" class="flex flex-col gap-2 rounded-lg border border-border bg-surface p-3">
+            <p v-else-if="!col.tasks.length && dropTarget?.status !== col.value" class="rounded-lg border border-dashed border-border py-6 text-center text-xs text-muted">No tasks</p>
+            <template v-for="task in col.tasks" :key="task.id">
+            <div v-if="showMarkerBefore(col, task)" class="h-1 rounded-full bg-accent" aria-hidden="true"></div>
+            <article
+              :data-task-id="task.id"
+              draggable="true"
+              tabindex="0"
+              role="button"
+              :aria-label="`${task.code}: ${task.title}. Open task`"
+              :class="[
+                'flex cursor-pointer flex-col gap-2 rounded-lg border border-border bg-surface p-3 transition hover:border-accent/40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent',
+                dragging?.id === task.id && 'opacity-40',
+              ]"
+              @click="openTask(task)"
+              @keydown.enter.prevent="openTask(task)"
+              @keydown.space.prevent="openTask(task)"
+              @dragstart="onDragStart($event, task)"
+              @dragend="onDragEnd"
+            >
               <div class="flex items-center justify-between gap-2">
                 <span class="font-mono text-[11px] font-semibold text-accent-fg">{{ task.code }}</span>
                 <span :class="['rounded border px-1.5 text-[10px] font-semibold capitalize', TONE_CLASSES[PRIORITY_TONES[task.priority] ?? 'muted'].soft]">{{ task.priority }}</span>
               </div>
-              <p class="text-sm font-medium leading-snug text-fg">{{ task.title }}</p>
+              <p class="text-sm font-medium leading-snug text-fg">
+                <span v-if="task.type === 'bug'" class="material-symbols-outlined align-[-3px] mr-1 text-[16px] text-danger" title="Bug">bug_report</span>{{ task.title }}
+              </p>
               <div class="flex items-center justify-between gap-2 text-xs text-muted">
                 <span class="flex items-center gap-1.5 min-w-0">
                   <span class="flex size-5 shrink-0 items-center justify-center rounded-full bg-surface-2 text-[9px] font-semibold text-fg">{{ initials(task.assignee?.name) }}</span>
@@ -153,11 +282,23 @@ async function confirmDelete() {
                 <span v-if="task.due_date" class="shrink-0 font-mono">{{ task.due_date }}</span>
               </div>
             </article>
+            </template>
+            <div v-if="showMarkerAtEnd(col)" class="h-1 rounded-full bg-accent" aria-hidden="true"></div>
           </div>
         </div>
       </section>
 
       <ProjectFormModal :open="showEdit" :project="project" @close="showEdit = false" @saved="onSaved" />
+
+      <TaskFormModal
+        :open="taskDialog.open"
+        :task="taskDialog.task"
+        :project="project"
+        :default-status="taskDialog.status"
+        @close="taskDialog.open = false"
+        @saved="onTaskChanged"
+        @deleted="onTaskChanged"
+      />
 
       <AppModal :open="showDelete" title="Delete project?" :persistent="deleting" @close="showDelete = false">
         <p class="text-sm text-muted">

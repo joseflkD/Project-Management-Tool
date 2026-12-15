@@ -2,16 +2,16 @@
 
 namespace App\Http\Requests\Tasks;
 
-use App\Enums\TaskPriority;
-use App\Enums\TaskStatus;
-use Illuminate\Foundation\Http\FormRequest;
-use Illuminate\Validation\Rule;
+use App\Models\Project;
 
-class UpdateTaskRequest extends FormRequest
+/**
+ * Same rules as creating, but every field is optional (PATCH).
+ */
+class UpdateTaskRequest extends StoreTaskRequest
 {
-    public function authorize(): bool
+    protected function project(): Project
     {
-        return true;
+        return $this->route('task')->project;
     }
 
     /**
@@ -19,9 +19,9 @@ class UpdateTaskRequest extends FormRequest
      */
     public function rules(): array
     {
-        return [
-            'status' => ['sometimes', Rule::enum(TaskStatus::class)],
-            'priority' => ['sometimes', Rule::enum(TaskPriority::class)],
-        ];
+        $rules = parent::rules();
+        $rules['title'] = ['sometimes', ...$rules['title']];
+
+        return $rules;
     }
 }

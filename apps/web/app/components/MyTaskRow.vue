@@ -7,7 +7,7 @@ const props = defineProps({
   task:   { type: Object, required: true },
   saving: { type: Boolean, default: false },
 })
-const emit = defineEmits(['status'])
+const emit = defineEmits(['status', 'open'])
 
 const done = computed(() => props.task.status === 'done')
 const priorityTone = computed(() => TONE_CLASSES[PRIORITY_TONES[props.task.priority] ?? 'muted'])
@@ -47,7 +47,8 @@ function toggle() {
 
     <div class="min-w-0 flex-1 basis-[calc(100%-2rem)] sm:basis-auto">
       <p :class="['text-sm font-medium leading-snug', done ? 'text-muted line-through' : 'text-fg']">
-        <span v-if="task.type === 'bug'" class="material-symbols-outlined align-[-3px] mr-1 text-[16px] text-danger" title="Bug">bug_report</span>{{ task.title }}
+        <span v-if="task.type === 'bug'" class="material-symbols-outlined align-[-3px] mr-1 text-[16px] text-danger" title="Bug">bug_report</span>
+        <button type="button" class="text-left hover:text-accent-fg hover:underline focus-visible:outline-none focus-visible:underline" @click="emit('open')">{{ task.title }}</button>
       </p>
       <p class="mt-0.5 flex items-center gap-1.5 text-xs text-muted min-w-0">
         <span class="font-mono font-semibold text-accent-fg">{{ task.code }}</span>

@@ -76,6 +76,13 @@ async function setStatus(task, status) {
   }
 }
 
+// Task dialog, opened by clicking a task's title
+const taskDialog = reactive({ open: false, task: null })
+async function onTaskChanged() {
+  taskDialog.open = false
+  await Promise.all([current.value.refresh(), refreshCounts()])
+}
+
 const tabs = computed(() => [
   { value: 'open', label: 'Open', count: counts.value?.open },
   { value: 'done', label: 'Done', count: counts.value?.done },
@@ -171,16 +178,24 @@ const tabs = computed(() => [
           <span class="font-normal normal-case tracking-normal">{{ g.tasks.length }}</span>
         </h2>
         <ul class="divide-y divide-border overflow-hidden rounded-xl border border-border bg-surface">
-          <MyTaskRow v-for="task in g.tasks" :key="task.id" :task="task" :saving="saving.has(task.id)" @status="setStatus(task, $event)" />
+          <MyTaskRow v-for="task in g.tasks" :key="task.id" :task="task" :saving="saving.has(task.id)" @status="setStatus(task, $event)" @open="Object.assign(taskDialog, { open: true, task })" />
         </ul>
       </section>
     </div>
 
     <!-- Done: newest first -->
     <ul v-else class="divide-y divide-border overflow-hidden rounded-xl border border-border bg-surface">
-      <MyTaskRow v-for="task in visible" :key="task.id" :task="task" :saving="saving.has(task.id)" @status="setStatus(task, $event)" />
+      <MyTaskRow v-for="task in visible" :key="task.id" :task="task" :saving="saving.has(task.id)" @status="setStatus(task, $event)" @open="Object.assign(taskDialog, { open: true, task })" />
     </ul>
 
     <p v-if="tab === 'done' && !filtered && current.data.value.length >= 100" class="text-center text-xs text-muted">Showing your 100 most recently completed tasks.</p>
+
+    <TaskFormModal
+      :open="taskDialog.open"
+      :task="taskDialog.task"
+      @close="taskDialog.open = false"
+      @saved="onTaskChanged"
+      @deleted="onTaskChanged"
+    />
   </div>
 </template>

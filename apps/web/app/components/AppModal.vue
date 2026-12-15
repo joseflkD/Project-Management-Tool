@@ -7,6 +7,7 @@ const props = defineProps({
   open:       { type: Boolean, default: false },
   title:      { type: String, required: true },
   persistent: { type: Boolean, default: false }, // e.g. while saving
+  wide:       { type: Boolean, default: false }, // for longer forms
 })
 const emit = defineEmits(['close'])
 
@@ -51,7 +52,8 @@ onBeforeUnmount(() => {
           role="dialog"
           aria-modal="true"
           :aria-label="title"
-          class="relative w-full sm:max-w-lg max-h-[92vh] overflow-y-auto custom-scrollbar rounded-t-2xl sm:rounded-2xl border border-border bg-surface shadow-2xl"
+          :class="wide ? 'sm:max-w-2xl' : 'sm:max-w-lg'"
+          class="relative w-full max-h-[92vh] overflow-y-auto custom-scrollbar rounded-t-2xl sm:rounded-2xl border border-border bg-surface shadow-2xl"
         >
           <div class="flex items-center justify-between gap-4 px-6 pt-5 pb-3">
             <h2 class="text-lg font-semibold text-fg">{{ title }}</h2>

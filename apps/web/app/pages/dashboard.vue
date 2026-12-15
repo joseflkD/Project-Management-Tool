@@ -2,9 +2,17 @@
 definePageMeta({ middleware: 'auth' })
 
 const { user } = useAuth()
-const { data: stats, pending: statsPending } = useFetch('/dashboard/stats', { baseURL: useRuntimeConfig().public.apiBase, headers: useApiHeaders() })
+const { data: stats, pending: statsPending, refresh: refreshStats } = useFetch('/dashboard/stats', { baseURL: useRuntimeConfig().public.apiBase, headers: useApiHeaders() })
 const { data: activity } = useFetch('/dashboard/activity', { baseURL: useRuntimeConfig().public.apiBase, headers: useApiHeaders() })
-const { data: tasksData } = useFetch('/tasks/my', { baseURL: useRuntimeConfig().public.apiBase, headers: useApiHeaders() })
+const { data: tasksData, refresh: refreshTasks } = useFetch('/tasks/my', { baseURL: useRuntimeConfig().public.apiBase, headers: useApiHeaders() })
+const { refresh: refreshTaskCounts } = useMyTaskCounts()
+
+// Task dialog: "Create New Task" (pick a project) or open one of my tasks
+const taskDialog = reactive({ open: false, task: null })
+async function onTaskChanged() {
+  taskDialog.open = false
+  await Promise.all([refreshStats(), refreshTasks(), refreshTaskCounts()])
+}
 
 // Compute greeting based on current hour
 const greeting = computed(() => {
@@ -100,7 +108,7 @@ const deadlinesData = computed(() => stats.value?.deadlines || [
         <h1 class="text-3xl font-bold text-fg tracking-tight">{{ greeting }}, {{ userName }}</h1>
         <p class="text-muted mt-1">Here is the latest update on your active sprints.</p>
       </div>
-      <button class="flex items-center gap-2 px-4 py-2.5 bg-accent hover:bg-accent-hover text-white text-sm font-semibold rounded-lg shadow-lg shadow-accent/25 transition-all active:scale-95">
+      <button type="button" @click="Object.assign(taskDialog, { open: true, task: null })" class="flex items-center gap-2 px-4 py-2.5 bg-accent hover:bg-accent-hover text-white text-sm font-semibold rounded-lg shadow-lg shadow-accent/25 transition-all active:scale-95">
         <span class="material-symbols-outlined text-[18px]">add</span>
         Create New Task
       </button>
@@ -186,7 +194,7 @@ const deadlinesData = computed(() => stats.value?.deadlines || [
       <div class="xl:col-span-2 flex flex-col gap-4">
         <div class="flex items-center justify-between">
           <h3 class="text-fg text-lg font-bold">My Active Tasks</h3>
-          <a class="text-accent-fg text-sm font-semibold hover:underline" href="#">View Board</a>
+          <NuxtLink class="text-accent-fg text-sm font-semibold hover:underline" to="/my-tasks">View all</NuxtLink>
         </div>
         <div class="grid grid-cols-1 sm:grid-cols-3 gap-4 h-full">
           <div v-for="column in kanbanColumns" :key="column.column" class="flex flex-col gap-3 rounded-xl bg-surface-2/60 p-3">
@@ -203,6 +211,9 @@ const deadlinesData = computed(() => stats.value?.deadlines || [
             </div>
             <!-- Task cards -->
             <div v-for="task in column.tasks" :key="task.id"
+              role="button" tabindex="0" :aria-label="`${task.code}: ${task.title}. Open task`"
+              @click="Object.assign(taskDialog, { open: true, task })"
+              @keydown.enter.prevent="Object.assign(taskDialog, { open: true, task })"
               :class="['relative overflow-hidden p-3 rounded-lg bg-surface border shadow-sm transition-colors cursor-pointer group',
                 column.key === 'in_progress' ? 'border-accent/40' : 'border-border hover:border-accent/50']">
               <div v-if="column.key === 'in_progress'" class="absolute left-0 top-0 bottom-0 w-1 bg-accent"></div>
@@ -273,5 +284,13 @@ const deadlinesData = computed(() => stats.value?.deadlines || [
         </div>
       </div>
     </div>
+
+    <TaskFormModal
+      :open="taskDialog.open"
+      :task="taskDialog.task"
+      @close="taskDialog.open = false"
+      @saved="onTaskChanged"
+      @deleted="onTaskChanged"
+    />
   </div>
 </template>

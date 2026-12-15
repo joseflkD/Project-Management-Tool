@@ -16,7 +16,11 @@ All under `/api`. Every route except register and login needs an `Authorization:
 | `GET /dashboard/activity` | ✓ | a single "No activity yet." item until there's an activity log |
 | `GET /tasks/my?status=open\|done` | ✓ | Tasks assigned to the user in their projects. `open` (default): not done, soonest due first, undated last, up to 200. `done`: most recently completed first, up to 100. Each has `code`, `title`, `type`, `status`, `priority`, `due_date` (display text), `due_on` (`YYYY-MM-DD`), `completed_at`, `project`, `assignee` |
 | `GET /tasks/my/counts` | ✓ | `{ open, overdue, done }` for those tasks |
-| `PATCH /tasks/{id}` (status?, priority?) | member | The updated task. Setting `done` stamps `completed_at`; moving it back clears it |
+| `POST /projects/{id}/tasks` (title, description?, type?, status?, priority?, assignee_id?, due_date?, story_points?) | member | `201`, the new task at the bottom of its column; the user is its reporter. The assignee must be on the project |
+| `GET /tasks/{id}` | member | The task, with `description`, `reporter` and `can` (`update`, `delete`) |
+| `PATCH /tasks/{id}` (any of the fields above) | member | The updated task. Setting `done` stamps `completed_at`; moving it back clears it. A new status puts it at the bottom of that column |
+| `DELETE /tasks/{id}` | reporter or project owner | `204` |
+| `POST /tasks/{id}/move` (status, position) | member | Drag and drop: puts the task at `position` (0 = top) in the `status` column and renumbers that column |
 | `GET /projects` | ✓ | Projects the user is a member of, active first, each with `owner`, `members`, `tasks_total`, `tasks_done`, `progress` and `can` (`update`, `delete`) |
 | `POST /projects` (name, key?, description?, start_date?, due_date?) | ✓ | `201`, the new project; the user becomes its owner. Without a key, one is made from the name's initials (`Mobile App` → `MA`, then `MA2`…) |
 | `GET /projects/{id}` | member | The project, same shape as in the list |
