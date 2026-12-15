@@ -27,10 +27,24 @@ function newTask(status = 'todo') {
 function openTask(task) {
   Object.assign(taskDialog, { open: true, task, status: task.status })
 }
+function openTaskById(id) {
+  const task = tasks.value.find(t => t.id === Number(id))
+  if (task) openTask(task)
+}
 async function onTaskChanged() {
   taskDialog.open = false
-  await Promise.all([refreshTasks(), refresh()]) // the board, and progress/counts
+  await Promise.all([refreshTasks(), refresh(), activityFeed.value?.refresh()]) // the board, progress/counts and activity
 }
+
+// Activity, refreshed after each change made here
+const activityFeed = ref(null)
+
+// Links from the dashboard's activity open a task: /projects/1?task=12
+watch([tasks, () => route.query.task], ([list, id]) => {
+  if (!import.meta.client || !id || !list.length) return
+  openTaskById(id)
+  navigateTo({ query: { ...route.query, task: undefined } }, { replace: true })
+}, { immediate: true })
 
 // Drag and drop between and within columns (mouse; on touch screens,
 // open the task and change its status instead)
@@ -97,6 +111,7 @@ async function onDrop() {
   try {
     Object.assign(task, await request(`/tasks/${task.id}/move`, { method: 'POST', body: { status: target.status, position: target.index } }))
     refresh() // progress and done counts
+    activityFeed.value?.refresh()
   } catch {
     boardError.value = `Couldn't move ${task.code}. The board has been reloaded.`
     refreshTasks()
@@ -108,6 +123,7 @@ const showMembers = ref(false)
 function onMembersChanged(updated) {
   project.value = updated
   refreshTasks() // removed people's tasks are now unassigned
+  activityFeed.value?.refresh()
 }
 async function onLeft() {
   showMembers.value = false
@@ -119,6 +135,7 @@ const showEdit = ref(false)
 function onSaved(updated) {
   project.value = updated
   showEdit.value = false
+  activityFeed.value?.refresh()
 }
 
 // Delete
@@ -302,6 +319,11 @@ async function confirmDelete() {
             <div v-if="showMarkerAtEnd(col)" class="h-1 rounded-full bg-accent" aria-hidden="true"></div>
           </div>
         </div>
+      </section>
+
+      <section aria-labelledby="activity-heading" class="space-y-3">
+        <h2 id="activity-heading" class="text-lg font-bold text-fg">Activity</h2>
+        <ProjectActivity ref="activityFeed" :project-id="project.id" @open-task="openTaskById" />
       </section>
 
       <ProjectFormModal :open="showEdit" :project="project" @close="showEdit = false" @saved="onSaved" />

@@ -7,6 +7,7 @@ use App\Http\Requests\Projects\StoreProjectRequest;
 use App\Http\Requests\Projects\UpdateProjectRequest;
 use App\Http\Resources\ProjectResource;
 use App\Http\Resources\TaskResource;
+use App\Models\Activity;
 use App\Models\Project;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
@@ -42,6 +43,7 @@ class ProjectController extends Controller
         $data['key'] ??= Project::suggestKey($data['name']);
 
         $project = Project::create([...$data, 'owner_id' => $request->user()->id]);
+        Activity::record($request->user(), $project, 'project.created');
 
         return $this->present($project);
     }
@@ -57,7 +59,17 @@ class ProjectController extends Controller
     {
         Gate::authorize('update', $project);
 
-        $project->update($request->validated());
+        $project->fill($request->validated());
+        $changed = array_keys($project->getDirty());
+        $fromStatus = $project->getRawOriginal('status');
+        $project->save();
+
+        if ($changed) {
+            Activity::record($request->user(), $project, 'project.updated', properties: [
+                'fields' => $changed,
+                ...in_array('status', $changed, true) ? ['status' => ['from' => $fromStatus, 'to' => $project->status->value]] : [],
+            ]);
+        }
 
         return $this->present($project);
     }

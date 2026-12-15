@@ -159,6 +159,16 @@ class Project extends Model
     }
 
     /**
+     * The project's activity log.
+     *
+     * @return HasMany<Activity, $this>
+     */
+    public function activities(): HasMany
+    {
+        return $this->hasMany(Activity::class);
+    }
+
+    /**
      * Projects the given user is a member of.
      *
      * @param  Builder<Project>  $query

@@ -60,14 +60,6 @@ class DashboardController extends Controller
         ]);
     }
 
-    public function activity(): JsonResponse
-    {
-        // There's no activity log yet; the web app shows this as a single feed item.
-        return response()->json([
-            ['avatar' => null, 'name' => null, 'action' => 'No activity yet.', 'time' => 'now', 'icon' => 'info'],
-        ]);
-    }
-
     /**
      * Open tasks assigned to the user, in board order.
      */

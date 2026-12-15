@@ -21,7 +21,7 @@ All under `/api`. Every route except register and login needs an `Authorization:
 | `DELETE /account/sessions` | ✓ | `{ logged_out }`, logs out every other session |
 | `DELETE /account` (password) | ✓ | `204`. Deletes the user, their tokens and the projects only they are on; their tasks elsewhere become unassigned. Refused while they own a project others are on, or if they're the only admin. Limited to 10 tries a minute |
 | `GET /dashboard/stats` | ✓ | Counts for the user's projects: active projects, task counts and percentages by status, open and critical bugs, velocity and its change, the next three deadlines |
-| `GET /dashboard/activity` | ✓ | a single "No activity yet." item until there's an activity log |
+| `GET /dashboard/activity` | ✓ | The latest 12 activity log entries from the user's projects, newest first (shape below) |
 | `GET /reports?days=7\|30\|84&project=` | ✓ | Numbers for the Reports page over the user's projects (or one; `404` if it isn't theirs) and the period ending today (default 30 days): `summary` (completed and created, with the previous period's, plus open, overdue, unassigned and the median days from creation to done), `flow` (created and completed per day, or per week for 84 days), `open_by_status`, `open_by_priority`, `people` and `by_project` |
 | `GET /team` | ✓ | Everyone the user shares a project with (including the user, `is_me`), A–Z, each with the shared `projects` (and their role there) and `open_tasks`, `overdue_tasks` and `done_recently` (last 14 days), counted only in shared projects |
 | `GET /team/{userId}/tasks` | teammate | That person's open tasks in the projects you share, soonest due first; `404` for anyone you don't share a project with |
@@ -38,6 +38,7 @@ All under `/api`. Every route except register and login needs an `Authorization:
 | `PATCH /projects/{id}` (any of the above, plus status) | owner | The updated project |
 | `DELETE /projects/{id}` | owner | `204`; its tasks are deleted too |
 | `GET /projects/{id}/tasks` | member | The project's tasks in board order: to do, in progress, review, done |
+| `GET /projects/{id}/activity?before=` | member | `{ data, has_more }`: 25 entries, newest first; `before` (an entry id) gives the next page |
 | `POST /projects/{id}/members` (email) | owner | `201`, the project with its members (and, for the owner, its pending `invitations` with their links). Someone with an account joins straight away (`added`); anyone else is emailed an invitation (`invited`: `email`, `emailed`, false when it couldn't be sent). Adding someone twice gives a `422` saying so. Limited to 30 tries a minute |
 | `DELETE /projects/{id}/members/{userId}` | owner, or the member themselves (leaving) | The project, or `204` when you left it. Their tasks in the project become unassigned. The owner can't be removed |
 | `POST /projects/{id}/invitations/{invitationId}/resend` | owner | Emails it again with a new link (the old one stops working) and a new 14-day expiry. Returns the project plus `invited`. Limited to 10 tries a minute |
@@ -105,3 +106,21 @@ Feature tests cover registration, login, `me`, logout, task numbering and comple
 
 - `dev`: used by `compose.yaml`; the code is mounted and served with `php artisan serve`.
 - `prod` (the default, used by Vercel): installs dependencies without dev packages, publishes Filament's assets, caches routes, views and events (not config, so environment variables are read at runtime) and serves with FrankenPHP on `$PORT`.
+
+## Activity log
+
+The API records what happens in each project in the `activities` table, where the change is made (in the controllers, so each entry knows who made it). Seeders and the admin panel don't add entries. Each entry looks like:
+
+```json
+{
+  "id": 41,
+  "type": "task.status_changed",
+  "created_at": "2026-12-15T10:42:00+00:00",
+  "user": { "id": 1, "name": "Tasklane Admin" },
+  "project": { "id": 2, "name": "Mobile App", "key": "MOB" },
+  "task": { "id": 12, "code": "MOB-12", "title": "Fix login redirect loop" },
+  "details": { "from": "todo", "to": "done", "from_label": "To do", "to_label": "Done" }
+}
+```
+
+`user` is null once that account is deleted, and `task.id` once the task is; the task's code and title are kept as they were. The types are listed in [`app/Models/Activity.php`](app/Models/Activity.php); the web app turns them into sentences in `apps/web/app/utils/activity.ts`. Deleting a project deletes its entries.
