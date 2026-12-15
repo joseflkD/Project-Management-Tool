@@ -37,6 +37,7 @@ class ProjectMemberApiTest extends TestCase
 
         $this->postJson($this->url(), ['email' => '  PAT@Example.com '])
             ->assertCreated()
+            ->assertJsonPath('added.name', 'Pat Lee')
             ->assertJsonCount(2, 'members')
             ->assertJsonFragment(['id' => $pat->id, 'name' => 'Pat Lee', 'email' => 'pat@example.com', 'role' => 'member']);
 
@@ -47,10 +48,6 @@ class ProjectMemberApiTest extends TestCase
 
     public function test_adding_explains_what_is_wrong(): void
     {
-        $this->postJson($this->url(), ['email' => 'nobody@example.com'])
-            ->assertUnprocessable()
-            ->assertJsonPath('errors.email.0', 'No Tasklane account uses this email. Ask them to sign up first, then add them.');
-
         $this->postJson($this->url(), ['email' => $this->owner->email])
             ->assertUnprocessable()
             ->assertJsonPath('errors.email.0', "{$this->owner->name} is already on this project.");

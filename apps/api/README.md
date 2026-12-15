@@ -36,8 +36,12 @@ All under `/api`. Every route except register and login needs an `Authorization:
 | `PATCH /projects/{id}` (any of the above, plus status) | owner | The updated project |
 | `DELETE /projects/{id}` | owner | `204`; its tasks are deleted too |
 | `GET /projects/{id}/tasks` | member | The project's tasks in board order: to do, in progress, review, done |
-| `POST /projects/{id}/members` (email) | owner | `201`, the project with its members. The person needs an account; adding them twice or an unknown email gives a `422` saying so. Limited to 30 tries a minute |
+| `POST /projects/{id}/members` (email) | owner | `201`, the project with its members (and, for the owner, its pending `invitations` with their links). Someone with an account joins straight away (`added`); anyone else is emailed an invitation (`invited`: `email`, `emailed`, false when it couldn't be sent). Adding someone twice gives a `422` saying so. Limited to 30 tries a minute |
 | `DELETE /projects/{id}/members/{userId}` | owner, or the member themselves (leaving) | The project, or `204` when you left it. Their tasks in the project become unassigned. The owner can't be removed |
+| `POST /projects/{id}/invitations/{invitationId}/resend` | owner | Emails it again with a new link (the old one stops working) and a new 14-day expiry. Returns the project plus `invited`. Limited to 10 tries a minute |
+| `DELETE /projects/{id}/invitations/{invitationId}` | owner | Cancels it; returns the project |
+| `GET /invitations/{token}` | anyone with the link | `email`, `project` (`name`, `key`), `invited_by`, `expires_at`, `expired` and `has_account`, for the invitation page; `404` if it was used, cancelled or replaced |
+| `POST /invitations/{token}/accept` | ✓, as the invited email | Joins the project and uses up the invitation: `{ project_id }`. `403` for another account, `410` once expired |
 
 Register and login are rate-limited to 10 requests a minute. Emails are stored lowercased. The dashboard only counts projects the user is a member of.
 

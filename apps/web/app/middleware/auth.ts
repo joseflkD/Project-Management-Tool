@@ -11,6 +11,6 @@ export default defineNuxtRouteMiddleware(async (to) => {
   }
 
   if (!isAuthenticated.value) {
-    return navigateTo('/login')
+    return navigateTo({ path: '/login', query: to.fullPath !== '/dashboard' ? { redirect: to.fullPath } : {} })
   }
 })

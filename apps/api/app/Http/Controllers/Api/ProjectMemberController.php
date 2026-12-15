@@ -6,7 +6,9 @@ use App\Http\Controllers\Controller;
 use App\Http\Requests\Projects\AddMemberRequest;
 use App\Http\Resources\ProjectResource;
 use App\Models\Project;
+use App\Models\ProjectInvitation;
 use App\Models\User;
+use App\Support\InvitationMailer;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
@@ -22,19 +24,37 @@ class ProjectMemberController extends Controller
     /**
      * Add someone who already has an account, by email.
      */
+    /**
+     * Add someone by email. People with an account join straight away;
+     * anyone else is emailed an invitation to sign up and join.
+     */
     public function store(AddMemberRequest $request, Project $project): JsonResponse
     {
         Gate::authorize('addMember', $project);
 
-        $project->members()->attach($request->member(), ['role' => 'member']);
+        if ($member = $request->member()) {
+            $project->members()->attach($member, ['role' => 'member']);
 
-        return $this->present($project)->response()->setStatusCode(201);
+            return response()->json([
+                ...$this->present($request, $project)->resolve($request),
+                'added' => ['name' => $member->name],
+            ], 201);
+        }
+
+        $invitation = new ProjectInvitation([
+            'project_id' => $project->id,
+            'email' => $request->input('email'),
+            'invited_by_id' => $request->user()->id,
+        ]);
+        $invitation->refreshToken()->save();
+
+        // Extra keys sit beside the project's, which stays unwrapped
+        return response()->json([
+            ...$this->present($request, $project)->resolve($request),
+            'invited' => ['email' => $invitation->email, 'emailed' => InvitationMailer::send($invitation)],
+        ], 201);
     }
 
-    /**
-     * Remove a member, or leave the project yourself. Their tasks in this
-     * project become unassigned, since only members can be assignees.
-     */
     public function destroy(Request $request, Project $project, User $user): ProjectResource|Response
     {
         Gate::authorize('removeMember', [$project, $user]);
@@ -51,11 +71,11 @@ class ProjectMemberController extends Controller
             return response()->noContent();
         }
 
-        return $this->present($project);
+        return $this->present($request, $project);
     }
 
-    private function present(Project $project): ProjectResource
+    private function present(Request $request, Project $project): ProjectResource
     {
-        return new ProjectResource($project->load(['owner', 'members'])->loadTaskCounts());
+        return new ProjectResource($project->loadForDisplay($request->user()));
     }
 }

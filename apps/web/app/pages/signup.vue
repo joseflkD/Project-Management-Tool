@@ -58,7 +58,7 @@
         <!-- Header -->
         <div class="mb-8 flex flex-col gap-2">
           <h1 class="text-3xl font-bold tracking-tight text-fg">Create your account</h1>
-          <p class="text-sm text-muted">Set up your workspace in under a minute.</p>
+          <p class="text-sm text-muted">{{ forInvite ? 'Create your account with the email you were invited at, then join the project.' : 'Set up your workspace in under a minute.' }}</p>
         </div>
 
         <!-- Error -->
@@ -118,7 +118,7 @@
         <!-- Footer -->
         <p class="mt-8 text-center text-sm text-muted">
           Already have an account?
-          <NuxtLink to="/login" class="ml-1 font-medium text-accent-fg hover:underline">Log in</NuxtLink>
+          <NuxtLink :to="loginLink" class="ml-1 font-medium text-accent-fg hover:underline">Log in</NuxtLink>
         </p>
       </div>
     </div>
@@ -131,9 +131,13 @@ definePageMeta({ layout: 'auth' })
 const { register } = useAuth()
 const { features } = useAppConfig()
 const router = useRouter()
+const route = useRoute()
+const redirect = safeRedirect(route.query.redirect)
+const forInvite = redirect.startsWith('/invite/')
+const loginLink = computed(() => ({ path: '/login', query: route.query.redirect ? { redirect, email: email.value || undefined } : {} }))
 
 const name = ref('')
-const email = ref('')
+const email = ref(typeof route.query.email === 'string' ? route.query.email : '')
 const password = ref('')
 const showPassword = ref(false)
 const agree = ref(false)
@@ -160,7 +164,7 @@ async function signup() {
   error.value = null
   try {
     await register(name.value, email.value, password.value)
-    router.push('/dashboard')
+    router.push(redirect)
   } catch (e) {
     error.value = e.data?.message || 'Registration failed. Please try again.'
   } finally {

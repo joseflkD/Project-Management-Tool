@@ -4,6 +4,7 @@ use App\Http\Controllers\Api\AccountController;
 use App\Http\Controllers\Api\AuthController;
 use App\Http\Controllers\Api\DashboardController;
 use App\Http\Controllers\Api\ProjectController;
+use App\Http\Controllers\Api\ProjectInvitationController;
 use App\Http\Controllers\Api\ProjectMemberController;
 use App\Http\Controllers\Api\ReportController;
 use App\Http\Controllers\Api\TaskController;
@@ -21,6 +22,10 @@ Route::prefix('auth')->group(function () {
         Route::post('logout', [AuthController::class, 'logout']);
     });
 });
+
+// Opening an invitation link works before logging in; accepting needs the account
+Route::get('invitations/{token}', [ProjectInvitationController::class, 'show'])->middleware('throttle:30,1');
+Route::post('invitations/{token}/accept', [ProjectInvitationController::class, 'accept'])->middleware(['auth:sanctum', 'throttle:30,1']);
 
 Route::middleware('auth:sanctum')->prefix('account')->group(function () {
     // These check the password, so they're rate limited like login
@@ -55,4 +60,8 @@ Route::middleware('auth:sanctum')->group(function () {
     // Adding by email says whether an account exists, so keep it slow to probe
     Route::post('projects/{project}/members', [ProjectMemberController::class, 'store'])->middleware('throttle:30,1');
     Route::delete('projects/{project}/members/{user}', [ProjectMemberController::class, 'destroy']);
+    Route::scopeBindings()->group(function () {
+        Route::post('projects/{project}/invitations/{invitation}/resend', [ProjectInvitationController::class, 'resend'])->middleware('throttle:10,1');
+        Route::delete('projects/{project}/invitations/{invitation}', [ProjectInvitationController::class, 'destroy']);
+    });
 });

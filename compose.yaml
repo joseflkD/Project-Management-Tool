@@ -1,4 +1,4 @@
-# Local development: Postgres + the Laravel API.
+# Local development: Postgres, the Laravel API and a mail catcher.
 #   docker compose up -d
 #   docker compose exec api php artisan migrate --seed
 # The Nuxt app runs outside Docker: npm --prefix apps/web run dev
@@ -44,9 +44,26 @@ services:
       # Let `php artisan serve` handle requests in parallel; with one worker
       # the dashboard's three requests queue up behind each other.
       PHP_CLI_SERVER_WORKERS: 4
+      # Emails (such as project invitations) go to the "mail" service
+      # below; read them at http://localhost:8225
+      MAIL_MAILER: smtp
+      MAIL_HOST: mail
+      MAIL_PORT: 1025
+      MAIL_SCHEME: smtp
+      MAIL_USERNAME: ""
+      MAIL_PASSWORD: ""
+      MAIL_FROM_ADDRESS: invitations@tasklane.test
     depends_on:
       db:
         condition: service_healthy
+      mail:
+        condition: service_started
+
+  # Catches every email the API sends, so nothing reaches real inboxes.
+  mail:
+    image: axllent/mailpit:v1.21
+    ports:
+      - "8225:8025"   # web inbox; SMTP (1025) stays inside Docker
 
 volumes:
   db-data:

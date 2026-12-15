@@ -89,3 +89,13 @@ export function dueGroup(dueOn?: string | null) {
   if (dueOn <= localDate(7)) return 'week'
   return 'later'
 }
+
+/**
+ * Where to go after logging in or signing up: a ?redirect= path on this
+ * site, never another site ("//evil.com" or "https://…"), else the dashboard.
+ */
+export function safeRedirect(value: unknown) {
+  return typeof value === 'string' && value.startsWith('/') && !value.startsWith('//') && !value.startsWith('/\\')
+    ? value
+    : '/dashboard'
+}

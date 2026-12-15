@@ -90,8 +90,6 @@ class ProjectController extends Controller
 
     private function present(Project $project): ProjectResource
     {
-        $project->load(['owner', 'members'])->loadTaskCounts();
-
-        return new ProjectResource($project);
+        return new ProjectResource($project->loadForDisplay(request()->user()));
     }
 }

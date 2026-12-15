@@ -48,10 +48,10 @@ class AddMemberRequest extends FormRequest
                 /** @var Project $project */
                 $project = $this->route('project');
 
-                if (! $user) {
-                    $validator->errors()->add('email', 'No Tasklane account uses this email. Ask them to sign up first, then add them.');
-                } elseif ($project->hasMember($user)) {
+                if ($user && $project->hasMember($user)) {
                     $validator->errors()->add('email', "{$user->name} is already on this project.");
+                } elseif (! $user && $project->invitations()->where('email', $this->input('email'))->exists()) {
+                    $validator->errors()->add('email', "You've already invited {$this->input('email')}. Resend or copy the invitation below.");
                 }
             },
         ];
