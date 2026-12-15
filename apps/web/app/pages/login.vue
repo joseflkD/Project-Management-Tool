@@ -18,6 +18,9 @@
         </div>
 
         <!-- Error -->
+        <div v-if="accountDeleted && !error" class="rounded-lg border border-success/25 bg-success/10 px-4 py-3 text-sm text-success" role="status">
+          Your account has been deleted.
+        </div>
         <div v-if="error" class="rounded-lg border border-danger/25 bg-danger/10 px-4 py-3 text-sm text-danger">
           {{ error }}
         </div>
@@ -98,6 +101,7 @@ definePageMeta({ layout: 'auth' })
 const { login: authLogin } = useAuth()
 const { features } = useAppConfig()
 const router = useRouter()
+const accountDeleted = useRoute().query.deleted === '1'
 
 const email = ref('')
 const password = ref('')

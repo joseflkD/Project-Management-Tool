@@ -75,15 +75,20 @@ export function useAuth() {
     return data
   }
 
+  // Drop the token and user here, without telling the API
+  function forget() {
+    setToken(null)
+    user.value = null
+    useMyTaskCounts().counts.value = null
+  }
+
   async function logout() {
     try {
       if (token.value) {
         await authFetch('/auth/logout', { method: 'POST' })
       }
     } finally {
-      setToken(null)
-      user.value = null
-      useMyTaskCounts().counts.value = null
+      forget()
     }
   }
 
@@ -100,5 +105,5 @@ export function useAuth() {
 
   const isAuthenticated = computed(() => !!token.value && !!user.value)
 
-  return { user, token, isAuthenticated, login, logout, register, fetchUser }
+  return { user, token, isAuthenticated, login, logout, forget, register, fetchUser }
 }

@@ -89,7 +89,7 @@ const navItems = computed(() => [
 
     <!-- Bottom -->
     <div class="flex flex-col gap-4 mt-auto">
-      <AppSidebarItem icon="settings" :label="showLabels ? 'Settings' : ''" to="#" :is-open="showLabels" />
+      <AppSidebarItem icon="settings" :label="showLabels ? 'Settings' : ''" to="/settings" :active="route.path === '/settings'" :is-open="showLabels" />
       <button
         type="button"
         @click="navigateTo({ path: '/projects', query: { new: '1' } })"
