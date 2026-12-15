@@ -8,8 +8,10 @@ use App\Http\Requests\Tasks\MoveTaskRequest;
 use App\Http\Requests\Tasks\StoreTaskRequest;
 use App\Http\Requests\Tasks\UpdateTaskRequest;
 use App\Http\Resources\TaskResource;
+use App\Models\Activity;
 use App\Models\Project;
 use App\Models\Task;
+use App\Models\User;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -88,6 +90,8 @@ class TaskController extends Controller
             'position' => $this->endOfColumn($project->id, $status),
         ]);
 
+        Activity::record($request->user(), $project, 'task.created', $task);
+
         return $this->present($task)->response()->setStatusCode(201);
     }
 
@@ -103,6 +107,8 @@ class TaskController extends Controller
         Gate::authorize('update', $task);
 
         $task->fill($request->validated());
+        $changed = array_keys($task->getDirty());
+        $fromStatus = $task->getRawOriginal('status');
 
         // A task moved to another column goes to the bottom of it
         if ($task->isDirty('status')) {
@@ -110,15 +116,19 @@ class TaskController extends Controller
         }
 
         $task->save();
+        $this->recordChanges($request->user(), $task, $changed, $fromStatus);
 
         return $this->present($task);
     }
 
-    public function destroy(Task $task): Response
+    public function destroy(Request $request, Task $task): Response
     {
         Gate::authorize('delete', $task);
 
-        $task->delete();
+        DB::transaction(function () use ($task, $request) {
+            Activity::record($request->user(), $task->project, 'task.deleted', $task);
+            $task->delete();
+        });
 
         return response()->noContent();
     }
@@ -132,6 +142,7 @@ class TaskController extends Controller
         Gate::authorize('update', $task);
 
         $status = TaskStatus::from($request->validated('status'));
+        $fromStatus = $task->status->value;
 
         DB::transaction(function () use ($task, $status, $request) {
             $ids = Task::where('project_id', $task->project_id)
@@ -154,7 +165,39 @@ class TaskController extends Controller
             Task::whereKey($ids)->update(['position' => DB::raw("case id {$cases} end")]);
         });
 
+        // Reordering within a column isn't worth an entry
+        if ($fromStatus !== $status->value) {
+            $this->recordChanges($request->user(), $task, ['status'], $fromStatus);
+        }
+
         return $this->present($task);
+    }
+
+    /**
+     * Log an edit: moving columns and assigning get entries of their own,
+     * anything else one "updated" entry naming the fields.
+     *
+     * @param  list<string>  $changed  attributes that changed
+     */
+    private function recordChanges(User $user, Task $task, array $changed, ?string $fromStatus): void
+    {
+        $project = $task->project;
+
+        if (in_array('status', $changed, true)) {
+            Activity::record($user, $project, 'task.status_changed', $task, ['from' => $fromStatus, 'to' => $task->status->value]);
+        }
+
+        if (in_array('assignee_id', $changed, true)) {
+            $assignee = $task->load('assignee')->assignee;
+            Activity::record($user, $project, 'task.assigned', $task, [
+                'assignee' => $assignee ? ['id' => $assignee->id, 'name' => $assignee->name] : null,
+            ]);
+        }
+
+        $fields = array_values(array_diff($changed, ['status', 'assignee_id', 'position']));
+        if ($fields) {
+            Activity::record($user, $project, 'task.updated', $task, ['fields' => $fields]);
+        }
     }
 
     private function present(Task $task): TaskResource

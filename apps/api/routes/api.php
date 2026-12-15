@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\Api\AccountController;
+use App\Http\Controllers\Api\ActivityController;
 use App\Http\Controllers\Api\AuthController;
 use App\Http\Controllers\Api\DashboardController;
 use App\Http\Controllers\Api\PasswordResetController;
@@ -46,7 +47,7 @@ Route::middleware('auth:sanctum')->prefix('account')->group(function () {
 
 Route::middleware('auth:sanctum')->group(function () {
     Route::get('dashboard/stats', [DashboardController::class, 'stats']);
-    Route::get('dashboard/activity', [DashboardController::class, 'activity']);
+    Route::get('dashboard/activity', [ActivityController::class, 'recent']);
     Route::get('reports', ReportController::class);
 
     Route::get('team', [TeamController::class, 'index']);
@@ -62,6 +63,7 @@ Route::middleware('auth:sanctum')->group(function () {
 
     Route::apiResource('projects', ProjectController::class);
     Route::get('projects/{project}/tasks', [ProjectController::class, 'tasks']);
+    Route::get('projects/{project}/activity', [ActivityController::class, 'project']);
     // Adding by email says whether an account exists, so keep it slow to probe
     Route::post('projects/{project}/members', [ProjectMemberController::class, 'store'])->middleware('throttle:30,1');
     Route::delete('projects/{project}/members/{user}', [ProjectMemberController::class, 'destroy']);

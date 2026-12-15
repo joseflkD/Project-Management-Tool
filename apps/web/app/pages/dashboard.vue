@@ -4,7 +4,7 @@ useHead({ title: 'Dashboard – Tasklane' })
 
 const { user } = useAuth()
 const { data: stats, pending: statsPending, refresh: refreshStats } = useFetch('/dashboard/stats', { baseURL: useRuntimeConfig().public.apiBase, headers: useApiHeaders() })
-const { data: activity } = useFetch('/dashboard/activity', { baseURL: useRuntimeConfig().public.apiBase, headers: useApiHeaders() })
+const { data: activity, error: activityError, refresh: refreshActivity } = useFetch('/dashboard/activity', { baseURL: useRuntimeConfig().public.apiBase, headers: useApiHeaders() })
 const { data: tasksData, refresh: refreshTasks } = useFetch('/tasks/my', { baseURL: useRuntimeConfig().public.apiBase, headers: useApiHeaders() })
 const { refresh: refreshTaskCounts } = useMyTaskCounts()
 
@@ -12,7 +12,7 @@ const { refresh: refreshTaskCounts } = useMyTaskCounts()
 const taskDialog = reactive({ open: false, task: null })
 async function onTaskChanged() {
   taskDialog.open = false
-  await Promise.all([refreshStats(), refreshTasks(), refreshTaskCounts()])
+  await Promise.all([refreshStats(), refreshTasks(), refreshTaskCounts(), refreshActivity()])
 }
 
 // Compute greeting based on current hour
@@ -72,10 +72,6 @@ const kanbanColumns = computed(() => {
   }))
 })
 
-// Fallback static feed when API not yet connected
-const feedData = computed(() => activity.value || [
-  { avatar: null, name: null, action: 'Connect to API to see live activity.', time: 'now', icon: 'info' },
-])
 
 // Stats fallback
 const kpiCards = computed(() => [
@@ -245,23 +241,19 @@ const deadlinesData = computed(() => stats.value?.deadlines || [
         <!-- Activity Feed -->
         <div class="bg-surface border border-border rounded-xl p-5 flex-1">
           <h3 class="text-fg text-base font-bold mb-4">Team Activity</h3>
-          <div class="flex flex-col gap-4">
-            <div v-for="(feed, idx) in feedData" :key="idx" class="flex gap-3">
-              <div v-if="feed.avatar" class="size-8 rounded-full bg-cover bg-center shrink-0" :style="{ backgroundImage: 'url(' + feed.avatar + ')' }"></div>
-              <div v-else class="size-8 flex items-center justify-center rounded-full bg-accent/10 text-accent-fg shrink-0">
-                <span class="material-symbols-outlined text-sm" :class="feed.iconColor">{{ feed.icon }}</span>
-              </div>
-              <div class="flex flex-col">
-                <p class="text-sm text-muted">
-                  <span v-if="feed.name" class="text-fg font-medium">{{ feed.name }} </span>
-                  {{ feed.action }}
-                  <span v-if="feed.target" class="text-accent-fg cursor-pointer hover:underline"> {{ feed.target }}</span>
-                </p>
-                <div v-if="feed.message" class="bg-surface-2 p-2 rounded text-xs text-muted italic mt-1 border border-border">{{ feed.message }}</div>
-                <p class="text-xs text-muted mt-0.5">{{ feed.time }}</p>
-              </div>
-            </div>
+          <div v-if="activityError" class="flex flex-col items-start gap-2 text-sm text-muted">
+            Couldn't load the activity.
+            <button type="button" class="font-semibold text-accent-fg hover:underline" @click="refreshActivity()">Try again</button>
           </div>
+          <div v-else-if="!activity" class="flex flex-col gap-4" aria-hidden="true">
+            <div v-for="i in 3" :key="i" class="h-10 animate-pulse rounded-lg bg-surface-2"></div>
+          </div>
+          <p v-else-if="!activity.length" class="text-sm text-muted">
+            Nothing yet. Changes to your projects' tasks and members will show up here.
+          </p>
+          <ul v-else class="flex flex-col gap-4">
+            <ActivityItem v-for="entry in activity" :key="entry.id" :entry="entry" />
+          </ul>
         </div>
 
         <!-- Deadlines -->

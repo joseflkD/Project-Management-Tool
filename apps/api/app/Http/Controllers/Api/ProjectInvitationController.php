@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
 use App\Http\Resources\ProjectResource;
+use App\Models\Activity;
 use App\Models\Project;
 use App\Models\ProjectInvitation;
 use App\Models\User;
@@ -81,6 +82,7 @@ class ProjectInvitationController extends Controller
         DB::transaction(function () use ($invitation, $project, $user) {
             if (! $project->hasMember($user)) {
                 $project->members()->attach($user, ['role' => 'member']);
+                Activity::record($user, $project, 'member.joined');
             }
             $invitation->delete();
         });

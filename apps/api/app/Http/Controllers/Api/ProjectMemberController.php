@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Api;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Projects\AddMemberRequest;
 use App\Http\Resources\ProjectResource;
+use App\Models\Activity;
 use App\Models\Project;
 use App\Models\ProjectInvitation;
 use App\Models\User;
@@ -34,6 +35,7 @@ class ProjectMemberController extends Controller
 
         if ($member = $request->member()) {
             $project->members()->attach($member, ['role' => 'member']);
+            Activity::record($request->user(), $project, 'member.added', properties: ['member' => ['id' => $member->id, 'name' => $member->name]]);
 
             return response()->json([
                 ...$this->present($request, $project)->resolve($request),
@@ -61,9 +63,13 @@ class ProjectMemberController extends Controller
 
         abort_unless($project->hasMember($user), 404, 'This person is not on the project.');
 
-        DB::transaction(function () use ($project, $user) {
+        DB::transaction(function () use ($project, $user, $request) {
             $project->tasks()->where('assignee_id', $user->id)->update(['assignee_id' => null]);
             $project->members()->detach($user);
+
+            $user->is($request->user())
+                ? Activity::record($user, $project, 'member.left')
+                : Activity::record($request->user(), $project, 'member.removed', properties: ['member' => ['id' => $user->id, 'name' => $user->name]]);
         });
 
         // Someone who left can no longer see the project
