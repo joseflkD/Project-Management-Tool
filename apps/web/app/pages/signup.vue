@@ -127,6 +127,7 @@
 
 <script setup>
 definePageMeta({ layout: 'auth' })
+useHead({ title: 'Create your account – Tasklane' })
 
 const { register } = useAuth()
 const { features } = useAppConfig()

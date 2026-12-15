@@ -1,5 +1,6 @@
 <script setup>
 definePageMeta({ middleware: 'auth' })
+useHead({ title: 'Dashboard – Tasklane' })
 
 const { user } = useAuth()
 const { data: stats, pending: statsPending, refresh: refreshStats } = useFetch('/dashboard/stats', { baseURL: useRuntimeConfig().public.apiBase, headers: useApiHeaders() })
