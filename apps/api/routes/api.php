@@ -23,7 +23,11 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::get('dashboard/activity', [DashboardController::class, 'activity']);
     Route::get('tasks/my', [TaskController::class, 'mine']);
     Route::get('tasks/my/counts', [TaskController::class, 'myCounts']);
-    Route::patch('tasks/{task}', [TaskController::class, 'update']);
+    Route::post('projects/{project}/tasks', [TaskController::class, 'store']);
+    Route::get('tasks/{task}', [TaskController::class, 'show'])->whereNumber('task');
+    Route::patch('tasks/{task}', [TaskController::class, 'update'])->whereNumber('task');
+    Route::delete('tasks/{task}', [TaskController::class, 'destroy'])->whereNumber('task');
+    Route::post('tasks/{task}/move', [TaskController::class, 'move'])->whereNumber('task');
 
     Route::apiResource('projects', ProjectController::class);
     Route::get('projects/{project}/tasks', [ProjectController::class, 'tasks']);
