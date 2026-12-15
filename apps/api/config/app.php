@@ -13,7 +13,10 @@ return [
     |
     */
 
-    'name' => env('APP_NAME', 'Laravel'),
+    // Shown in emails and the admin panel. Defaults to Tasklane so a server
+    // without APP_NAME (such as Vercel) doesn't fall back to "Laravel",
+    // which also makes Laravel's emails show its own logo
+    'name' => env('APP_NAME', 'Tasklane'),
 
     /*
     | The web app's address, for links in emails. Defaults to the first
