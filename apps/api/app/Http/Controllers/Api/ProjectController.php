@@ -97,7 +97,7 @@ class ProjectController extends Controller
             ->orderBy('id')
             ->get();
 
-        return TaskResource::collection($tasks);
+        return TaskResource::listWithDeleteAbility($tasks);
     }
 
     private function present(Project $project): ProjectResource

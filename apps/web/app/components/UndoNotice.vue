@@ -1,0 +1,48 @@
+<!--
+  "Deleted TL-12 · Undo" at the bottom of the screen while a delete can
+  still be undone (see useUndoableDelete), or an error if it failed.
+  Announced to screen readers without taking focus.
+-->
+<script setup>
+defineProps({
+  pending: { type: Object, default: null }, // { task: { code, title } }
+  error: { type: String, default: '' },
+})
+const emit = defineEmits(['undo', 'dismiss'])
+</script>
+
+<template>
+  <Teleport to="body">
+    <div class="pointer-events-none fixed inset-x-0 bottom-4 z-[70] flex justify-center px-4" role="status" aria-live="polite">
+      <Transition
+        enter-from-class="translate-y-2 opacity-0"
+        enter-active-class="transition duration-200 ease-out"
+        leave-to-class="opacity-0"
+        leave-active-class="transition duration-150 ease-in"
+      >
+        <div
+          v-if="pending || error"
+          class="pointer-events-auto flex max-w-md items-center gap-3 rounded-xl border border-border bg-surface px-4 py-3 text-sm shadow-xl shadow-black/20"
+        >
+          <template v-if="pending">
+            <span class="material-symbols-outlined text-[20px] text-muted" aria-hidden="true">delete</span>
+            <p class="min-w-0 text-fg">
+              Deleted <span class="font-mono text-xs font-semibold text-accent-fg">{{ pending.task.code }}</span>
+              <span class="truncate"> {{ pending.task.title }}</span>
+            </p>
+            <button type="button" class="ml-auto shrink-0 rounded-md px-2 py-1 font-semibold text-accent-fg hover:bg-accent/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent" @click="emit('undo')">
+              Undo
+            </button>
+          </template>
+          <template v-else>
+            <span class="material-symbols-outlined text-[20px] text-danger" aria-hidden="true">error</span>
+            <p class="min-w-0 text-fg">{{ error }}</p>
+            <button type="button" class="ml-auto shrink-0 rounded-md p-1 text-muted hover:bg-surface-2 hover:text-fg" aria-label="Dismiss" @click="emit('dismiss')">
+              <span class="material-symbols-outlined text-[18px]" aria-hidden="true">close</span>
+            </button>
+          </template>
+        </div>
+      </Transition>
+    </div>
+  </Teleport>
+</template>

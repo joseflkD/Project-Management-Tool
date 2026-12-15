@@ -39,7 +39,8 @@ const projects = computed(() => {
 const visible = computed(() => {
   const q = search.value.trim().toLowerCase()
   return current.value.data.value.filter(t =>
-    (!projectId.value || t.project.id === Number(projectId.value))
+    !isHidden(t.id)
+    && (!projectId.value || t.project.id === Number(projectId.value))
     && (!q || t.title.toLowerCase().includes(q) || t.code.toLowerCase().includes(q)),
   )
 })
@@ -74,6 +75,33 @@ async function setStatus(task, status) {
     next.delete(task.id)
     saving.value = next
   }
+}
+
+// Quick actions from a row's ⋯ menu. Unassigning yourself takes the task
+// off this list, so the list reloads.
+async function changeTask(task, fields) {
+  if ('status' in fields) return setStatus(task, fields.status)
+  const before = { priority: task.priority }
+  if ('priority' in fields) task.priority = fields.priority
+  saving.value = new Set(saving.value).add(task.id)
+  error.value = ''
+  try {
+    Object.assign(task, await request(`/tasks/${task.id}`, { method: 'PATCH', body: fields }))
+    if ('assignee_id' in fields) await Promise.all([current.value.refresh(), refreshCounts()])
+  } catch {
+    Object.assign(task, before)
+    error.value = `Couldn't update ${task.code}. Please try again.`
+  } finally {
+    const next = new Set(saving.value)
+    next.delete(task.id)
+    saving.value = next
+  }
+}
+
+// Deleting from the menu can be undone for a few seconds
+const { pending: pendingDelete, error: undoError, isHidden, remove, undo } = useUndoableDelete()
+function deleteTask(task) {
+  remove(task, { onDeleted: () => { current.value.refresh(); refreshCounts() } })
 }
 
 // Task dialog, opened by clicking a task's title
@@ -178,17 +206,19 @@ const tabs = computed(() => [
           <span class="font-normal normal-case tracking-normal">{{ g.tasks.length }}</span>
         </h2>
         <ul class="divide-y divide-border overflow-hidden rounded-xl border border-border bg-surface">
-          <MyTaskRow v-for="task in g.tasks" :key="task.id" :task="task" :saving="saving.has(task.id)" @status="setStatus(task, $event)" @open="Object.assign(taskDialog, { open: true, task })" />
+          <MyTaskRow v-for="task in g.tasks" :key="task.id" :task="task" :saving="saving.has(task.id)" @status="setStatus(task, $event)" @open="Object.assign(taskDialog, { open: true, task })" @change="changeTask(task, $event)" @delete="deleteTask(task)" />
         </ul>
       </section>
     </div>
 
     <!-- Done: newest first -->
     <ul v-else class="divide-y divide-border overflow-hidden rounded-xl border border-border bg-surface">
-      <MyTaskRow v-for="task in visible" :key="task.id" :task="task" :saving="saving.has(task.id)" @status="setStatus(task, $event)" @open="Object.assign(taskDialog, { open: true, task })" />
+      <MyTaskRow v-for="task in visible" :key="task.id" :task="task" :saving="saving.has(task.id)" @status="setStatus(task, $event)" @open="Object.assign(taskDialog, { open: true, task })" @change="changeTask(task, $event)" @delete="deleteTask(task)" />
     </ul>
 
     <p v-if="tab === 'done' && !filtered && current.data.value.length >= 100" class="text-center text-xs text-muted">Showing your 100 most recently completed tasks.</p>
+
+    <UndoNotice :pending="pendingDelete" :error="undoError" @undo="undo" @dismiss="undoError = ''" />
 
     <TaskFormModal
       :open="taskDialog.open"

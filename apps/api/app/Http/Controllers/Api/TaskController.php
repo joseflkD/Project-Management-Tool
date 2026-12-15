@@ -56,7 +56,7 @@ class TaskController extends Controller
                 ->limit(self::DONE_LIMIT))
             ->get();
 
-        return TaskResource::collection($tasks);
+        return TaskResource::listWithDeleteAbility($tasks);
     }
 
     /**

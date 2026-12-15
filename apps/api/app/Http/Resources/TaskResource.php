@@ -15,15 +15,43 @@ class TaskResource extends JsonResource
     /** Whether to say what the current user may do with the task. */
     private bool $abilities = false;
 
+    /** Whether to say only if they may delete it, for lists. */
+    private bool $deleteAbility = false;
+
     /**
-     * Include `can` (update, delete). Off for lists, where it would cost
-     * queries per task.
+     * Include `can` (update, delete). Off for lists, where checking update
+     * would cost a query per task.
      */
     public function withAbilities(): static
     {
         $this->abilities = true;
 
         return $this;
+    }
+
+    /**
+     * Include `can.delete` only. Lists use this: everyone who can see a
+     * listed task can update it, and the delete check needs no query once
+     * the task's project is loaded.
+     */
+    public function withDeleteAbility(): static
+    {
+        $this->deleteAbility = true;
+
+        return $this;
+    }
+
+    /**
+     * Tasks for a list, each saying whether the user may delete it.
+     *
+     * @param  iterable<\App\Models\Task>  $tasks  with their project loaded
+     */
+    public static function listWithDeleteAbility(iterable $tasks): \Illuminate\Http\Resources\Json\AnonymousResourceCollection
+    {
+        $collection = static::collection($tasks);
+        $collection->collection->each(fn (self $task) => $task->withDeleteAbility());
+
+        return $collection;
     }
 
     /**
@@ -63,8 +91,8 @@ class TaskResource extends JsonResource
             ] : null),
             'created_at' => $this->created_at?->toIso8601String(),
             'updated_at' => $this->updated_at?->toIso8601String(),
-            'can' => $this->when($this->abilities, fn () => [
-                'update' => (bool) $request->user()?->can('update', $this->resource),
+            'can' => $this->when($this->abilities || $this->deleteAbility, fn () => [
+                ...$this->abilities ? ['update' => (bool) $request->user()?->can('update', $this->resource)] : [],
                 'delete' => (bool) $request->user()?->can('delete', $this->resource),
             ]),
         ];

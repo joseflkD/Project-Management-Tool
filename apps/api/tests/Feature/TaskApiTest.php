@@ -261,4 +261,25 @@ class TaskApiTest extends TestCase
         $this->postJson("/api/tasks/{$c->id}/move", ['status' => 'nope', 'position' => -1])
             ->assertJsonValidationErrors(['status', 'position']);
     }
+
+    public function test_lists_say_which_tasks_the_user_may_delete(): void
+    {
+        $other = User::factory()->create();
+        $this->project->members()->attach($other, ['role' => 'member']);
+        $mine = Task::factory()->for($this->project)->create(['reporter_id' => $this->user->id, 'assignee_id' => $this->user->id]);
+        $theirs = Task::factory()->for($this->project)->create(['reporter_id' => $other->id, 'assignee_id' => $other->id]);
+
+        // The owner may delete anything in their project
+        $this->getJson("/api/projects/{$this->project->id}/tasks")
+            ->assertOk()
+            ->assertJsonPath('0.can', ['delete' => true])
+            ->assertJsonPath('1.can', ['delete' => true]);
+
+        // Anyone else, only what they reported
+        Sanctum::actingAs($other);
+        $board = collect($this->getJson("/api/projects/{$this->project->id}/tasks")->assertOk()->json())->keyBy('id');
+        $this->assertFalse($board[$mine->id]['can']['delete']);
+        $this->assertTrue($board[$theirs->id]['can']['delete']);
+        $this->getJson('/api/tasks/my')->assertOk()->assertJsonPath('0.can.delete', true);
+    }
 }
