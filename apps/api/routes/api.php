@@ -11,6 +11,7 @@ use App\Http\Controllers\Api\ProjectMemberController;
 use App\Http\Controllers\Api\ReportController;
 use App\Http\Controllers\Api\SearchController;
 use App\Http\Controllers\Api\TaskAttachmentController;
+use App\Http\Controllers\Api\TaskCommentController;
 use App\Http\Controllers\Api\TaskController;
 use App\Http\Controllers\Api\TeamController;
 use Illuminate\Support\Facades\Route;
@@ -55,6 +56,11 @@ Route::middleware('auth:sanctum')->group(function () {
 
     Route::post('tasks/{task}/attachments', [TaskAttachmentController::class, 'store'])->whereNumber('task')->middleware('throttle:30,1');
     Route::delete('attachments/{attachment}', [TaskAttachmentController::class, 'destroy'])->whereNumber('attachment');
+
+    Route::get('tasks/{task}/comments', [TaskCommentController::class, 'index'])->whereNumber('task');
+    Route::post('tasks/{task}/comments', [TaskCommentController::class, 'store'])->whereNumber('task')->middleware('throttle:30,1');
+    Route::patch('comments/{comment}', [TaskCommentController::class, 'update'])->whereNumber('comment')->middleware('throttle:30,1');
+    Route::delete('comments/{comment}', [TaskCommentController::class, 'destroy'])->whereNumber('comment');
 
     Route::get('team', [TeamController::class, 'index']);
     Route::get('team/{user}/tasks', [TeamController::class, 'tasks'])->whereNumber('user');

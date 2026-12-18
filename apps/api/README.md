@@ -28,12 +28,16 @@ All under `/api`. Every route except register and login needs an `Authorization:
 | `GET /tasks/my?status=open\|done` | ✓ | Tasks assigned to the user in their projects. `open` (default): not done, soonest due first, undated last, up to 200. `done`: most recently completed first, up to 100. Each has `code`, `title`, `type`, `status`, `priority`, `due_date` (display text), `due_on` (`YYYY-MM-DD`), `completed_at`, `project`, `assignee` |
 | `GET /tasks/my/counts` | ✓ | `{ open, overdue, done }` for those tasks |
 | `POST /projects/{id}/tasks` (title, description?, type?, status?, priority?, assignee_id?, due_date?, story_points?) | member | `201`, the new task at the bottom of its column; the user is its reporter. The assignee must be on the project |
-| `GET /tasks/{id}` | member | The task, with `description`, `reporter`, `attachments` and `can` (`update`, `delete`). Board and My tasks lists give `attachments_count` instead |
+| `GET /tasks/{id}` | member | The task, with `description`, `reporter`, `attachments`, `comments_count` and `can` (`update`, `delete`). Board and My tasks lists give `attachments_count` and `comments_count` |
 | `PATCH /tasks/{id}` (any of the fields above) | member | The updated task. Setting `done` stamps `completed_at`; moving it back clears it. A new status puts it at the bottom of that column |
 | `DELETE /tasks/{id}` | reporter or project owner | `204` |
 | `POST /tasks/{id}/move` (status, position) | member | Drag and drop: puts the task at `position` (0 = top) in the `status` column and renumbers that column |
 | `POST /tasks/{id}/attachments` (file, multipart) | member | `201`, the file: `id`, `name`, `mime`, `size`, `is_image`, `url`, `download_url`, `user`, `created_at`, `can.delete`. Images (PNG, JPEG, WebP, GIF), PDF, Word, Excel, PowerPoint, text and CSV, up to 4 MB (Vercel caps a request at about 4.5 MB; the web app shrinks bigger photos first), 20 per task. The content and the name must both be an allowed type. Limited to 30 a minute |
 | `DELETE /attachments/{id}` | uploader or project owner | `204`, removes the file |
+| `GET /tasks/{id}/comments` | member | The task's comments, oldest first: `id`, `body` (plain text), `user` (`null` once they deleted their account), `created_at`, `edited_at`, `can` (`update`, `delete`). Lists of tasks give `comments_count` |
+| `POST /tasks/{id}/comments` (body) | member | `201`, the comment. Up to 5,000 characters, trimmed. Limited to 30 a minute |
+| `PATCH /comments/{id}` (body) | author | The comment; `edited_at` is set when the text changed |
+| `DELETE /comments/{id}` | author or project owner | `204` |
 | `GET /attachments/{id}?expires=&signature=` | signed link | The file. The `url` and `download_url` above are signed links that work without a token (so they can go in `<img src>`) for 1–2 hours. Images open in the browser; everything else, and `download_url`, downloads. Sent with `nosniff` and a sandboxing CSP |
 | `GET /projects` | ✓ | Projects the user is a member of, active first, each with `owner`, `members`, `tasks_total`, `tasks_done`, `progress` and `can` (`update`, `delete`) |
 | `POST /projects` (name, key?, description?, start_date?, due_date?) | ✓ | `201`, the new project; the user becomes its owner. Without a key, one is made from the name's initials (`Mobile App` → `MA`, then `MA2`…) |

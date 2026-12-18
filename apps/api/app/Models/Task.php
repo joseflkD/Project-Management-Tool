@@ -123,4 +123,12 @@ class Task extends Model
     {
         return $this->hasMany(TaskAttachment::class)->orderBy('id');
     }
+
+    /**
+     * @return HasMany<TaskComment, $this>
+     */
+    public function comments(): HasMany
+    {
+        return $this->hasMany(TaskComment::class)->orderBy('id');
+    }
 }

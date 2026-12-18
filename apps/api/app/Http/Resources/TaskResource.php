@@ -93,6 +93,7 @@ class TaskResource extends JsonResource
             ] : null),
             'attachments' => TaskAttachmentResource::collection($this->whenLoaded('attachments')),
             'attachments_count' => $this->whenCounted('attachments'),
+            'comments_count' => $this->whenCounted('comments'),
             'created_at' => $this->created_at?->toIso8601String(),
             'updated_at' => $this->updated_at?->toIso8601String(),
             'can' => $this->when($this->abilities || $this->deleteAbility, fn () => [
