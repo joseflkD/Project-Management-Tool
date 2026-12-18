@@ -49,7 +49,7 @@ async function onCreated(project) {
         <p class="text-muted mt-1">Everything you're a member of.</p>
       </div>
       <button class="btn-primary !py-2.5 self-start sm:self-auto" @click="showCreate = true">
-        <span class="material-symbols-outlined text-[18px]">add</span>
+        <span class="material-symbols-outlined text-[18px]" aria-hidden="true">add</span>
         New project
       </button>
     </div>
@@ -73,7 +73,7 @@ async function onCreated(project) {
       </div>
       <label class="relative block lg:w-64">
         <span class="sr-only">Search projects</span>
-        <span class="material-symbols-outlined pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-[18px] text-muted">search</span>
+        <span class="material-symbols-outlined pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-[18px] text-muted" aria-hidden="true">search</span>
         <input v-model="search" type="search" placeholder="Search by name or key" class="field-input !py-2 pl-10" />
       </label>
     </div>
@@ -85,7 +85,7 @@ async function onCreated(project) {
 
     <!-- Error -->
     <div v-else-if="error" class="flex flex-col items-center gap-3 rounded-xl border border-danger/30 bg-danger/5 p-10 text-center">
-      <span class="material-symbols-outlined text-4xl text-danger">cloud_off</span>
+      <span class="material-symbols-outlined text-4xl text-danger" aria-hidden="true">cloud_off</span>
       <p class="text-fg font-medium">Couldn't load your projects.</p>
       <button class="btn-secondary" @click="refresh()">Try again</button>
     </div>
@@ -93,12 +93,12 @@ async function onCreated(project) {
     <!-- No projects at all -->
     <div v-else-if="!projects.length" class="flex flex-col items-center gap-3 rounded-xl border border-dashed border-border p-12 text-center">
       <span class="flex size-14 items-center justify-center rounded-2xl bg-accent/10 text-accent-fg">
-        <span class="material-symbols-outlined text-3xl">rocket_launch</span>
+        <span class="material-symbols-outlined text-3xl" aria-hidden="true">rocket_launch</span>
       </span>
       <p class="text-lg font-semibold text-fg">No projects yet</p>
       <p class="max-w-sm text-sm text-muted">Create your first project to start tracking tasks. Projects others add you to show up here too.</p>
       <button class="btn-primary !py-2.5 mt-2" @click="showCreate = true">
-        <span class="material-symbols-outlined text-[18px]">add</span>
+        <span class="material-symbols-outlined text-[18px]" aria-hidden="true">add</span>
         Create a project
       </button>
     </div>

@@ -37,7 +37,7 @@ onMounted(() => { mounted.value = true })
         ]"
         aria-hidden="true"
       >
-        <span class="material-symbols-outlined text-[12px]">{{ activityIcon(entry) }}</span>
+        <span class="material-symbols-outlined text-[12px]" aria-hidden="true">{{ activityIcon(entry) }}</span>
       </span>
     </div>
     <div class="min-w-0 flex-1">

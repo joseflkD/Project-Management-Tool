@@ -65,13 +65,13 @@ function dueText(on) {
         >
           <span class="min-w-0 flex-1">
             <span class="block text-sm font-medium text-fg">
-              <span v-if="task.type === 'bug'" class="material-symbols-outlined align-[-3px] mr-1 text-[16px] text-danger" title="Bug">bug_report</span>{{ task.title }}
+              <template v-if="task.type === 'bug'"><span class="material-symbols-outlined align-[-3px] mr-1 text-[16px] text-danger" title="Bug" aria-hidden="true">bug_report</span><span class="sr-only">Bug: </span></template>{{ task.title }}
             </span>
             <span class="mt-0.5 block text-xs text-muted">
               <span class="font-mono font-semibold text-accent-fg">{{ task.code }}</span> · {{ task.project.name }} · {{ task.status_label }}
             </span>
           </span>
-          <span :class="['rounded border px-1.5 text-[10px] font-semibold capitalize', TONE_CLASSES[PRIORITY_TONES[task.priority] ?? 'muted'].soft]">{{ task.priority }}</span>
+          <span :class="['rounded border px-1.5 text-[11px] font-semibold capitalize', TONE_CLASSES[PRIORITY_TONES[task.priority] ?? 'muted'].soft]">{{ task.priority }}</span>
           <span v-if="dueText(task.due_on)" :class="['w-28 text-right text-xs whitespace-nowrap', dueText(task.due_on).cls]">{{ dueText(task.due_on).text }}</span>
           <span v-else class="w-28 text-right text-xs text-muted/60">—</span>
         </button>

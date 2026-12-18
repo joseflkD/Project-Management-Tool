@@ -24,7 +24,7 @@ onMounted(refreshTaskCounts)
 const navItems = computed(() => [
   { icon: 'grid_view',    label: 'Dashboard', to: '/dashboard' },
   { icon: 'folder_open',  label: 'Projects',  to: '/projects' },
-  { icon: 'task_alt',     label: 'My Tasks',  to: '/my-tasks', badge: taskCounts.value?.open || null },
+  { icon: 'task_alt',     label: 'My Tasks',  to: '/my-tasks', badge: taskCounts.value?.open || null, badgeLabel: 'open' },
   { icon: 'group',        label: 'Team',      to: '/team' },
   { icon: 'bar_chart',    label: 'Reports',   to: '/reports' },
 ])
@@ -56,7 +56,7 @@ const navItems = computed(() => [
           aria-label="Close menu"
           @click="$emit('close')"
         >
-          <span class="material-symbols-outlined text-[22px]">close</span>
+          <span class="material-symbols-outlined text-[22px]" aria-hidden="true">close</span>
         </button>
       </div>
 
@@ -65,7 +65,7 @@ const navItems = computed(() => [
         v-if="showLabels"
         class="flex items-center gap-3 rounded-xl border border-border bg-surface-2 px-3 py-2.5"
       >
-        <span class="material-symbols-outlined text-[20px] text-accent-fg">view_kanban</span>
+        <span class="material-symbols-outlined text-[20px] text-accent-fg" aria-hidden="true">view_kanban</span>
         <div class="flex flex-col overflow-hidden">
           <span class="text-sm font-semibold text-fg truncate">{{ project.name }}</span>
           <span class="text-xs text-muted">{{ project.version }}</span>
@@ -81,6 +81,7 @@ const navItems = computed(() => [
           :label="showLabels ? item.label : ''"
           :active="item.to !== '#' && (route.path === item.to || route.path.startsWith(item.to + '/'))"
           :badge="item.badge"
+          :badge-label="item.badgeLabel"
           :to="item.to"
           :is-open="showLabels"
         />
@@ -96,7 +97,7 @@ const navItems = computed(() => [
         class="flex items-center gap-2 overflow-hidden rounded-lg h-10 bg-accent text-white text-sm font-semibold shadow-lg shadow-accent/25 transition-colors duration-200 hover:bg-accent-hover"
         :class="showLabels ? 'px-4 w-full justify-start' : 'w-10 px-0 justify-center self-center'"
       >
-        <span class="material-symbols-outlined text-lg">add</span>
+        <span class="material-symbols-outlined text-lg" aria-hidden="true">add</span>
         <span v-if="showLabels" class="truncate">New Project</span>
       </button>
     </div>

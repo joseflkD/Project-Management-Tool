@@ -63,7 +63,7 @@
                 :aria-label="showPassword ? 'Hide password' : 'Show password'"
                 @click="showPassword = !showPassword"
               >
-                <span class="material-symbols-outlined text-[20px]">
+                <span class="material-symbols-outlined text-[20px]" aria-hidden="true">
                   {{ showPassword ? 'visibility_off' : 'visibility' }}
                 </span>
               </button>
@@ -78,7 +78,7 @@
 
           <!-- Submit -->
           <button type="submit" :disabled="loading" class="btn-primary w-full">
-            <span v-if="loading" class="material-symbols-outlined text-[18px] animate-spin">progress_activity</span>
+            <span v-if="loading" class="material-symbols-outlined text-[18px] animate-spin" aria-hidden="true">progress_activity</span>
             {{ loading ? 'Logging in...' : 'Log in' }}
           </button>
         </form>

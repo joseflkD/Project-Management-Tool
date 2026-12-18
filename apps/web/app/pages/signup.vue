@@ -9,7 +9,7 @@
       <!-- Wordmark on the gradient -->
       <div class="relative flex items-center gap-2.5">
         <span class="flex h-9 w-9 items-center justify-center rounded-lg bg-white/15 ring-1 ring-white/25 backdrop-blur">
-          <span class="material-symbols-outlined text-[22px]">view_kanban</span>
+          <span class="material-symbols-outlined text-[22px]" aria-hidden="true">view_kanban</span>
         </span>
         <span class="text-xl font-bold tracking-tight">Tasklane</span>
       </div>
@@ -38,7 +38,7 @@
         <ul class="mt-8 flex flex-col gap-3">
           <li v-for="item in highlights" :key="item.text" class="flex items-center gap-3 text-sm text-white/90">
             <span class="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-white/15">
-              <span class="material-symbols-outlined text-[18px]">{{ item.icon }}</span>
+              <span class="material-symbols-outlined text-[18px]" aria-hidden="true">{{ item.icon }}</span>
             </span>
             {{ item.text }}
           </li>
@@ -96,7 +96,7 @@
                 :aria-label="showPassword ? 'Hide password' : 'Show password'"
                 @click="showPassword = !showPassword"
               >
-                <span class="material-symbols-outlined text-[20px]">{{ showPassword ? 'visibility_off' : 'visibility' }}</span>
+                <span class="material-symbols-outlined text-[20px]" aria-hidden="true">{{ showPassword ? 'visibility_off' : 'visibility' }}</span>
               </button>
             </div>
           </div>
@@ -108,7 +108,7 @@
           </label>
 
           <button type="submit" :disabled="loading || !agree" class="btn-primary w-full">
-            <span v-if="loading" class="material-symbols-outlined text-[18px] animate-spin">progress_activity</span>
+            <span v-if="loading" class="material-symbols-outlined text-[18px] animate-spin" aria-hidden="true">progress_activity</span>
             {{ loading ? 'Creating account...' : 'Create account' }}
           </button>
         </form>

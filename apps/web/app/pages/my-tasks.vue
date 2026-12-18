@@ -128,7 +128,7 @@ const tabs = computed(() => [
         </label>
         <label class="relative block sm:w-64">
           <span class="sr-only">Search tasks</span>
-          <span class="material-symbols-outlined pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-[18px] text-muted">search</span>
+          <span class="material-symbols-outlined pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-[18px] text-muted" aria-hidden="true">search</span>
           <input v-model="search" type="search" placeholder="Search by title or ID" class="field-input !py-2 pl-10" />
         </label>
       </div>
@@ -146,7 +146,7 @@ const tabs = computed(() => [
 
     <!-- Failed -->
     <div v-else-if="current.error.value" class="flex flex-col items-center gap-3 rounded-xl border border-danger/30 bg-danger/5 p-10 text-center">
-      <span class="material-symbols-outlined text-4xl text-danger">cloud_off</span>
+      <span class="material-symbols-outlined text-4xl text-danger" aria-hidden="true">cloud_off</span>
       <p class="text-fg font-medium">Couldn't load your tasks.</p>
       <button class="btn-secondary" @click="current.refresh()">Try again</button>
     </div>
@@ -154,7 +154,7 @@ const tabs = computed(() => [
     <!-- Nothing at all -->
     <div v-else-if="!current.data.value.length" class="flex flex-col items-center gap-3 rounded-xl border border-dashed border-border p-12 text-center">
       <span class="flex size-14 items-center justify-center rounded-2xl bg-success/10 text-success">
-        <span class="material-symbols-outlined text-3xl">{{ tab === 'open' ? 'task_alt' : 'checklist' }}</span>
+        <span class="material-symbols-outlined text-3xl" aria-hidden="true">{{ tab === 'open' ? 'task_alt' : 'checklist' }}</span>
       </span>
       <p class="text-lg font-semibold text-fg">{{ tab === 'open' ? "You're all caught up" : 'Nothing finished yet' }}</p>
       <p class="max-w-sm text-sm text-muted">

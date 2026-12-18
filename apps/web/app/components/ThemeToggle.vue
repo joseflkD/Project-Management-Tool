@@ -24,7 +24,7 @@ function cycle() {
       :aria-label="`${labels[current]}, click to change`"
       @click="cycle"
     >
-      <span class="material-symbols-outlined text-[20px]">{{ icons[current] }}</span>
+      <span class="material-symbols-outlined text-[20px]" aria-hidden="true">{{ icons[current] }}</span>
     </button>
     <template #fallback>
       <span class="inline-block h-9 w-9" />

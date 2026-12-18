@@ -6,6 +6,10 @@
 -->
 <template>
   <div class="flex h-screen bg-bg text-fg font-display overflow-hidden antialiased">
+    <!-- For keyboard users: jump past the sidebar and header -->
+    <a href="#main" class="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-[100] focus:rounded-lg focus:bg-accent focus:px-4 focus:py-2.5 focus:text-sm focus:font-semibold focus:text-white focus:shadow-lg">
+      Skip to content
+    </a>
     <!-- Dimmed backdrop behind the phone menu; tap to close -->
     <Transition
       enter-active-class="transition-opacity duration-200"
@@ -29,7 +33,7 @@
 
     <div class="flex-1 flex flex-col h-full min-w-0 overflow-hidden relative">
       <AppHeader :menu-open="isMobileMenuOpen" @toggle-sidebar="toggleSidebar" />
-      <main class="flex-1 overflow-y-auto custom-scrollbar">
+      <main id="main" tabindex="-1" class="flex-1 overflow-y-auto custom-scrollbar focus:outline-none">
         <slot />
       </main>
     </div>

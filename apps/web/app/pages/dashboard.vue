@@ -15,6 +15,9 @@ async function onTaskChanged() {
   await Promise.all([refreshStats(), refreshTasks(), refreshTaskCounts(), refreshActivity()])
 }
 
+// Not done yet, across the user's projects
+const openTaskCount = computed(() => (stats.value?.todo ?? 0) + (stats.value?.in_progress ?? 0) + (stats.value?.review ?? 0))
+
 // Compute greeting based on current hour
 const greeting = computed(() => {
   const hour = new Date().getHours()
@@ -106,7 +109,7 @@ const deadlinesData = computed(() => stats.value?.deadlines || [
         <p class="text-muted mt-1">Here is the latest update on your active sprints.</p>
       </div>
       <button type="button" @click="Object.assign(taskDialog, { open: true, task: null })" class="flex items-center gap-2 px-4 py-2.5 bg-accent hover:bg-accent-hover text-white text-sm font-semibold rounded-lg shadow-lg shadow-accent/25 transition-all active:scale-95">
-        <span class="material-symbols-outlined text-[18px]">add</span>
+        <span class="material-symbols-outlined text-[18px]" aria-hidden="true">add</span>
         Create New Task
       </button>
     </div>
@@ -116,13 +119,13 @@ const deadlinesData = computed(() => stats.value?.deadlines || [
       <div v-for="card in kpiCards" :key="card.label"
         class="bg-surface rounded-xl p-5 border border-border flex flex-col gap-1 relative overflow-hidden group">
         <div class="absolute right-0 top-0 p-4 opacity-25 group-hover:opacity-15 transition-opacity">
-          <span :class="['material-symbols-outlined !text-7xl', toneClasses[card.tone].text]">{{ card.icon }}</span>
+          <span :class="['material-symbols-outlined !text-7xl', toneClasses[card.tone].text]" aria-hidden="true">{{ card.icon }}</span>
         </div>
         <p class="text-muted text-sm font-medium">{{ card.label }}</p>
         <div class="flex items-end gap-3 mt-1">
           <p class="text-fg text-3xl font-bold">{{ card.value }}{{ card.unit ? ' ' + card.unit : '' }}</p>
           <span v-if="card.change" :class="['flex items-center text-xs font-semibold px-2 py-1 rounded-md mb-1 border', toneClasses[card.tone].soft]">
-            <span class="material-symbols-outlined text-[14px] mr-1">{{ card.change > 0 ? 'trending_up' : 'trending_down' }}</span>{{ card.change > 0 ? '+' : '' }}{{ card.change }}%
+            <span class="material-symbols-outlined text-[14px] mr-1" aria-hidden="true">{{ card.change > 0 ? 'trending_up' : 'trending_down' }}</span>{{ card.change > 0 ? '+' : '' }}{{ card.change }}%
           </span>
           <span v-else-if="card.sub" :class="['text-sm font-medium mb-1', toneClasses[card.tone].text]">{{ card.sub }}</span>
         </div>
@@ -138,9 +141,6 @@ const deadlinesData = computed(() => stats.value?.deadlines || [
             <h3 class="text-fg font-semibold text-lg">Sprint Burn-down</h3>
             <p class="text-muted text-sm">85% Completed</p>
           </div>
-          <button class="text-muted hover:text-fg">
-            <span class="material-symbols-outlined">more_horiz</span>
-          </button>
         </div>
         <div class="relative h-48 w-full mt-2">
           <svg class="w-full h-full overflow-visible" preserveAspectRatio="none" viewBox="0 0 100 50">
@@ -159,7 +159,7 @@ const deadlinesData = computed(() => stats.value?.deadlines || [
           </svg>
         </div>
         <div class="flex justify-between text-xs text-muted font-medium mt-4 pt-4 border-t border-border">
-          <span v-for="point in burnDownData" :key="point.day">Day {{ point.day }}</span>
+          <span v-for="point in burnDownData" :key="point.day" class="whitespace-nowrap">{{ point.day === 1 ? 'Day 1' : point.day }}</span>
         </div>
       </div>
 
@@ -168,11 +168,8 @@ const deadlinesData = computed(() => stats.value?.deadlines || [
         <div class="flex justify-between items-start mb-6">
           <div>
             <h3 class="text-fg font-semibold text-lg">Task Distribution</h3>
-            <p class="text-muted text-sm">{{ stats?.total_tasks ?? 24 }} Active Tasks</p>
+            <p class="text-muted text-sm">{{ openTaskCount }} open {{ openTaskCount === 1 ? 'task' : 'tasks' }}</p>
           </div>
-          <button class="text-muted hover:text-fg">
-            <span class="material-symbols-outlined">filter_list</span>
-          </button>
         </div>
         <div class="space-y-5">
           <div v-for="item in taskDistribution" :key="item.label" class="grid grid-cols-[80px_1fr_40px] items-center gap-4">
@@ -215,20 +212,20 @@ const deadlinesData = computed(() => stats.value?.deadlines || [
                 column.key === 'in_progress' ? 'border-accent/40' : 'border-border hover:border-accent/50']">
               <div v-if="column.key === 'in_progress'" class="absolute left-0 top-0 bottom-0 w-1 bg-accent"></div>
               <div class="flex justify-between items-start mb-2" :class="column.key === 'in_progress' ? 'pl-2' : ''">
-                <span class="text-[10px] font-bold px-1.5 py-0.5 rounded bg-accent/15 text-accent-fg">{{ task.code }}</span>
-                <span class="material-symbols-outlined text-muted text-[16px] opacity-0 group-hover:opacity-100">edit</span>
+                <span class="text-[11px] font-bold px-1.5 py-0.5 rounded bg-accent/15 text-accent-fg">{{ task.code }}</span>
+                <span class="material-symbols-outlined text-muted text-[16px] opacity-0 group-hover:opacity-100" aria-hidden="true">edit</span>
               </div>
               <p :class="['text-sm font-medium leading-snug mb-3 text-fg', column.key === 'in_progress' ? 'pl-2' : '']">{{ task.title }}</p>
               <div class="flex items-center justify-between mt-auto" :class="column.key === 'in_progress' ? 'pl-2' : ''">
                 <div class="flex -space-x-2">
                   <div v-if="task.assignee?.avatar_url" class="size-6 rounded-full bg-cover bg-center ring-2 ring-surface" :style="{ backgroundImage: 'url(' + task.assignee.avatar_url + ')' }"></div>
-                  <div v-else class="size-6 rounded-full bg-surface-2 ring-2 ring-surface flex items-center justify-center text-[10px] text-muted font-bold">
+                  <div v-else class="size-6 rounded-full bg-surface-2 ring-2 ring-surface flex items-center justify-center text-[11px] text-muted font-bold">
                     {{ task.assignee?.name?.[0] ?? '?' }}
                   </div>
                 </div>
                 <span v-if="task.due_date" class="text-xs font-mono text-muted">{{ task.due_date }}</span>
                 <span v-if="task.comments_count" class="flex items-center gap-1 text-muted text-xs">
-                  <span class="material-symbols-outlined text-[14px]">chat_bubble</span>{{ task.comments_count }}
+                  <span class="material-symbols-outlined text-[14px]" aria-hidden="true">chat_bubble</span>{{ task.comments_count }}
                 </span>
               </div>
             </div>
@@ -269,7 +266,7 @@ const deadlinesData = computed(() => stats.value?.deadlines || [
                 <span class="text-sm font-medium text-fg group-hover:text-accent-fg transition-colors">{{ deadline.title }}</span>
                 <span class="text-xs text-muted">{{ deadline.date }}</span>
               </div>
-              <span :class="['px-2 py-1 rounded text-[10px] font-bold border', toneClasses[deadlineTone[deadline.color] ?? 'accent'].soft]">
+              <span :class="['px-2 py-1 rounded text-[11px] font-bold border', toneClasses[deadlineTone[deadline.color] ?? 'accent'].soft]">
                 {{ deadline.priority }}
               </span>
             </div>

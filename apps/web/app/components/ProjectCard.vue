@@ -42,12 +42,12 @@ const extraMembers = computed(() => Math.max((props.project.members?.length ?? 0
           v-for="m in shownMembers"
           :key="m.id"
           :title="m.name"
-          class="flex size-7 items-center justify-center rounded-full bg-surface-2 text-[10px] font-semibold text-fg ring-2 ring-surface"
+          class="flex size-7 items-center justify-center rounded-full bg-surface-2 text-[11px] font-semibold text-fg ring-2 ring-surface"
         >{{ initials(m.name) }}</span>
-        <span v-if="extraMembers" class="flex size-7 items-center justify-center rounded-full bg-surface-2 text-[10px] font-semibold text-muted ring-2 ring-surface">+{{ extraMembers }}</span>
+        <span v-if="extraMembers" class="flex size-7 items-center justify-center rounded-full bg-surface-2 text-[11px] font-semibold text-muted ring-2 ring-surface">+{{ extraMembers }}</span>
       </div>
       <span v-if="project.due_date" :class="['flex items-center gap-1 text-xs', overdue ? 'text-danger font-semibold' : 'text-muted']">
-        <span class="material-symbols-outlined text-[15px]">{{ overdue ? 'event_busy' : 'event' }}</span>
+        <span class="material-symbols-outlined text-[15px]" aria-hidden="true">{{ overdue ? 'event_busy' : 'event' }}</span>
         {{ overdue ? 'Overdue · ' : 'Due ' }}{{ formatDate(project.due_date) }}
       </span>
     </div>

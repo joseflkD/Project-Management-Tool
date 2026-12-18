@@ -68,7 +68,7 @@ defineExpose({ refresh })
         <button type="button" class="font-semibold text-accent-fg hover:underline" @click="entries.length ? loadOlder() : refresh()">Try again</button>
       </p>
       <button v-if="hasMore && !error" type="button" class="btn-secondary mt-4 w-full" :disabled="loadingMore" @click="loadOlder">
-        <span v-if="loadingMore" class="material-symbols-outlined text-[18px] animate-spin">progress_activity</span>
+        <span v-if="loadingMore" class="material-symbols-outlined text-[18px] animate-spin" aria-hidden="true">progress_activity</span>
         {{ loadingMore ? 'Loading...' : 'Show older' }}
       </button>
     </template>

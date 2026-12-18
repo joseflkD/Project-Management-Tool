@@ -42,12 +42,12 @@ function toggle() {
       ]"
       @click="toggle"
     >
-      <span class="material-symbols-outlined text-[14px] font-bold">check</span>
+      <span class="material-symbols-outlined text-[14px] font-bold" aria-hidden="true">check</span>
     </button>
 
     <div class="min-w-0 flex-1 basis-[calc(100%-2rem)] sm:basis-auto">
       <p :class="['text-sm font-medium leading-snug', done ? 'text-muted line-through' : 'text-fg']">
-        <span v-if="task.type === 'bug'" class="material-symbols-outlined align-[-3px] mr-1 text-[16px] text-danger" title="Bug">bug_report</span>
+        <template v-if="task.type === 'bug'"><span class="material-symbols-outlined align-[-3px] mr-1 text-[16px] text-danger" title="Bug" aria-hidden="true">bug_report</span><span class="sr-only">Bug: </span></template>
         <button type="button" class="text-left hover:text-accent-fg hover:underline focus-visible:outline-none focus-visible:underline" @click="emit('open')">{{ task.title }}</button>
       </p>
       <p class="mt-0.5 flex items-center gap-1.5 text-xs text-muted min-w-0">
@@ -58,7 +58,7 @@ function toggle() {
     </div>
 
     <div class="flex w-full sm:w-auto items-center gap-2 pl-8 sm:pl-0 shrink-0">
-      <span :class="['rounded border px-1.5 text-[10px] font-semibold capitalize', priorityTone.soft]">{{ task.priority }}</span>
+      <span :class="['rounded border px-1.5 text-[11px] font-semibold capitalize', priorityTone.soft]">{{ task.priority }}</span>
       <label class="sr-only" :for="`status-${task.id}`">Status of {{ task.code }}</label>
       <select
         :id="`status-${task.id}`"

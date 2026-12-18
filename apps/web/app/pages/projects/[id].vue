@@ -160,13 +160,13 @@ async function confirmDelete() {
 <template>
   <div class="p-6 lg:px-10 space-y-6">
     <NuxtLink to="/projects" class="inline-flex items-center gap-1 text-sm text-muted hover:text-fg transition-colors">
-      <span class="material-symbols-outlined text-[18px]">arrow_back</span>
+      <span class="material-symbols-outlined text-[18px]" aria-hidden="true">arrow_back</span>
       Projects
     </NuxtLink>
 
     <!-- Not found / not allowed / failed -->
     <div v-if="error" class="flex flex-col items-center gap-3 rounded-xl border border-border bg-surface p-12 text-center">
-      <span class="material-symbols-outlined text-4xl text-muted">{{ [403, 404].includes(error.statusCode) ? 'folder_off' : 'cloud_off' }}</span>
+      <span class="material-symbols-outlined text-4xl text-muted" aria-hidden="true">{{ [403, 404].includes(error.statusCode) ? 'folder_off' : 'cloud_off' }}</span>
       <p class="text-lg font-semibold text-fg">
         {{ [403, 404].includes(error.statusCode) ? "This project doesn't exist or you're not a member." : "Couldn't load this project." }}
       </p>
@@ -196,11 +196,11 @@ async function confirmDelete() {
         </div>
         <div v-if="project.can.update || project.can.delete" class="flex shrink-0 gap-2">
           <button v-if="project.can.update" class="btn-secondary" @click="showEdit = true">
-            <span class="material-symbols-outlined text-[18px]">edit</span>
+            <span class="material-symbols-outlined text-[18px]" aria-hidden="true">edit</span>
             Edit
           </button>
           <button v-if="project.can.delete" class="btn-secondary !text-danger hover:!bg-danger/10" @click="showDelete = true">
-            <span class="material-symbols-outlined text-[18px]">delete</span>
+            <span class="material-symbols-outlined text-[18px]" aria-hidden="true">delete</span>
             Delete
           </button>
         </div>
@@ -248,7 +248,7 @@ async function confirmDelete() {
         <div class="flex items-center justify-between gap-3">
           <h2 id="tasks-heading" class="text-lg font-bold text-fg">Tasks</h2>
           <button class="btn-primary !py-2" @click="newTask()">
-            <span class="material-symbols-outlined text-[18px]">add</span>
+            <span class="material-symbols-outlined text-[18px]" aria-hidden="true">add</span>
             New task
           </button>
         </div>
@@ -277,7 +277,7 @@ async function confirmDelete() {
                 :aria-label="`New task in ${col.label}`"
                 @click="newTask(col.value)"
               >
-                <span class="material-symbols-outlined text-[18px]">add</span>
+                <span class="material-symbols-outlined text-[18px]" aria-hidden="true">add</span>
               </button>
             </div>
             <div v-if="tasksPending && !tasks.length" class="h-20 animate-pulse rounded-lg bg-surface"></div>
@@ -302,14 +302,14 @@ async function confirmDelete() {
             >
               <div class="flex items-center justify-between gap-2">
                 <span class="font-mono text-[11px] font-semibold text-accent-fg">{{ task.code }}</span>
-                <span :class="['rounded border px-1.5 text-[10px] font-semibold capitalize', TONE_CLASSES[PRIORITY_TONES[task.priority] ?? 'muted'].soft]">{{ task.priority }}</span>
+                <span :class="['rounded border px-1.5 text-[11px] font-semibold capitalize', TONE_CLASSES[PRIORITY_TONES[task.priority] ?? 'muted'].soft]">{{ task.priority }}</span>
               </div>
               <p class="text-sm font-medium leading-snug text-fg">
-                <span v-if="task.type === 'bug'" class="material-symbols-outlined align-[-3px] mr-1 text-[16px] text-danger" title="Bug">bug_report</span>{{ task.title }}
+                <template v-if="task.type === 'bug'"><span class="material-symbols-outlined align-[-3px] mr-1 text-[16px] text-danger" title="Bug" aria-hidden="true">bug_report</span><span class="sr-only">Bug: </span></template>{{ task.title }}
               </p>
               <div class="flex items-center justify-between gap-2 text-xs text-muted">
                 <span class="flex items-center gap-1.5 min-w-0">
-                  <span class="flex size-5 shrink-0 items-center justify-center rounded-full bg-surface-2 text-[9px] font-semibold text-fg">{{ initials(task.assignee?.name) }}</span>
+                  <span class="flex size-5 shrink-0 items-center justify-center rounded-full bg-surface-2 text-[10px] font-semibold text-fg">{{ initials(task.assignee?.name) }}</span>
                   <span class="truncate">{{ task.assignee?.name ?? 'Unassigned' }}</span>
                 </span>
                 <span v-if="task.due_date" class="shrink-0 font-mono">{{ task.due_date }}</span>

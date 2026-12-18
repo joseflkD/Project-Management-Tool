@@ -132,7 +132,7 @@ async function submit() {
       <div class="flex justify-end gap-3 pt-2">
         <button type="button" class="btn-secondary" :disabled="saving" @click="emit('close')">Cancel</button>
         <button type="submit" class="btn-primary !py-2.5" :disabled="saving || !form.name.trim()">
-          <span v-if="saving" class="material-symbols-outlined animate-spin text-[18px]">progress_activity</span>
+          <span v-if="saving" class="material-symbols-outlined animate-spin text-[18px]" aria-hidden="true">progress_activity</span>
           {{ saving ? 'Saving…' : isEdit ? 'Save changes' : 'Create project' }}
         </button>
       </div>

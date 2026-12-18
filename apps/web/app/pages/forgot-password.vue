@@ -12,7 +12,7 @@
         <template v-if="sentTo">
           <div class="flex flex-col items-center gap-3 text-center">
             <span class="flex size-12 items-center justify-center rounded-full bg-accent/15 text-accent-fg">
-              <span class="material-symbols-outlined">mark_email_read</span>
+              <span class="material-symbols-outlined" aria-hidden="true">mark_email_read</span>
             </span>
             <h1 class="text-2xl font-bold tracking-tight text-fg">Check your email</h1>
             <p class="text-sm text-muted">
@@ -43,7 +43,7 @@
             </div>
 
             <button type="submit" :disabled="loading" class="btn-primary w-full">
-              <span v-if="loading" class="material-symbols-outlined text-[18px] animate-spin">progress_activity</span>
+              <span v-if="loading" class="material-symbols-outlined text-[18px] animate-spin" aria-hidden="true">progress_activity</span>
               {{ loading ? 'Sending...' : 'Send reset link' }}
             </button>
           </form>

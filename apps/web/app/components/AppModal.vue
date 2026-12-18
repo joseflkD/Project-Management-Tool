@@ -64,7 +64,7 @@ onBeforeUnmount(() => {
               aria-label="Close"
               @click="close"
             >
-              <span class="material-symbols-outlined text-[20px]">close</span>
+              <span class="material-symbols-outlined text-[20px]" aria-hidden="true">close</span>
             </button>
           </div>
           <div class="px-6 pb-6">

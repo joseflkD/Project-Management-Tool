@@ -270,7 +270,7 @@ async function deleteAccount() {
             <div class="min-w-0 flex-1">
               <p class="text-sm font-medium text-fg">
                 {{ s.device }}
-                <span v-if="s.current" class="ml-1.5 rounded border border-success/30 bg-success/10 px-1.5 py-0.5 text-[10px] font-semibold text-success">This browser</span>
+                <span v-if="s.current" class="ml-1.5 rounded border border-success/30 bg-success/10 px-1.5 py-0.5 text-[11px] font-semibold text-success">This browser</span>
               </p>
               <p class="text-xs text-muted">
                 {{ s.current ? 'Active now' : `Last active ${ago(s.last_used_at ?? s.created_at)}` }} · logged in {{ shortDate(s.created_at) }}

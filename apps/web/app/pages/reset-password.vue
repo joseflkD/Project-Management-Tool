@@ -12,7 +12,7 @@
         <template v-if="!token || !email || linkError">
           <div class="flex flex-col items-center gap-3 text-center">
             <span class="flex size-12 items-center justify-center rounded-full bg-warning/15 text-warning">
-              <span class="material-symbols-outlined">link_off</span>
+              <span class="material-symbols-outlined" aria-hidden="true">link_off</span>
             </span>
             <h1 class="text-2xl font-bold tracking-tight text-fg">This link doesn't work</h1>
             <p class="text-sm text-muted">
@@ -57,14 +57,14 @@
                   :aria-label="showPassword ? 'Hide password' : 'Show password'"
                   @click="showPassword = !showPassword"
                 >
-                  <span class="material-symbols-outlined text-[20px]">{{ showPassword ? 'visibility_off' : 'visibility' }}</span>
+                  <span class="material-symbols-outlined text-[20px]" aria-hidden="true">{{ showPassword ? 'visibility_off' : 'visibility' }}</span>
                 </button>
               </div>
               <p v-if="passwordError" id="password-error" class="text-sm text-danger">{{ passwordError }}</p>
             </div>
 
             <button type="submit" :disabled="loading" class="btn-primary w-full">
-              <span v-if="loading" class="material-symbols-outlined text-[18px] animate-spin">progress_activity</span>
+              <span v-if="loading" class="material-symbols-outlined text-[18px] animate-spin" aria-hidden="true">progress_activity</span>
               {{ loading ? 'Saving...' : 'Set new password' }}
             </button>
           </form>
