@@ -1,13 +1,14 @@
 <!--
   One task in My Tasks: a done checkbox, the title and where it belongs,
-  then priority, a status picker and the due (or completed) date.
+  then priority, a status picker, the due (or completed) date and the ⋯
+  actions menu (`change` and `delete` are passed on from TaskActionsMenu).
 -->
 <script setup>
 const props = defineProps({
   task:   { type: Object, required: true },
   saving: { type: Boolean, default: false },
 })
-const emit = defineEmits(['status', 'open'])
+const emit = defineEmits(['status', 'open', 'change', 'delete'])
 
 const done = computed(() => props.task.status === 'done')
 const priorityTone = computed(() => TONE_CLASSES[PRIORITY_TONES[props.task.priority] ?? 'muted'])
@@ -71,6 +72,7 @@ function toggle() {
       </select>
       <span v-if="due" :class="['ml-auto sm:ml-0 sm:w-28 text-right text-xs whitespace-nowrap', due.cls]">{{ due.text }}</span>
       <span v-else class="ml-auto sm:ml-0 sm:w-28 text-right text-xs text-muted/60">—</span>
+      <TaskActionsMenu :task="task" :disabled="saving" @open="emit('open')" @change="emit('change', $event)" @delete="emit('delete')" />
     </div>
   </li>
 </template>

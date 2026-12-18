@@ -16,7 +16,7 @@ const status = computed(() => project.value && projectStatus(project.value.statu
 const overdue = computed(() => project.value && isOverdue(project.value))
 const columns = computed(() => TASK_COLUMNS.map(col => ({
   ...col,
-  tasks: tasks.value.filter(t => t.status === col.value),
+  tasks: tasks.value.filter(t => t.status === col.value && !isHidden(t.id)),
 })))
 
 // Task dialog: new (optionally in a column) or open an existing task
@@ -34,6 +34,49 @@ function openTaskById(id) {
 async function onTaskChanged() {
   taskDialog.open = false
   await Promise.all([refreshTasks(), refresh(), activityFeed.value?.refresh()]) // the board, progress/counts and activity
+}
+
+// Quick actions from a card's ⋯ menu
+const { user } = useAuth()
+const savingIds = ref(new Set())
+async function changeTask(task, fields) {
+  const before = { status: task.status, priority: task.priority, assignee: task.assignee }
+  // Show it straight away
+  Object.assign(task, fields)
+  if ('assignee_id' in fields) task.assignee = fields.assignee_id ? { id: user.value.id, name: user.value.name } : null
+  savingIds.value = new Set(savingIds.value).add(task.id)
+  boardError.value = ''
+  try {
+    Object.assign(task, await request(`/tasks/${task.id}`, { method: 'PATCH', body: fields }))
+    if ('status' in fields) await refreshTasks() // it went to the bottom of its new column
+    refresh() // progress and counts
+    activityFeed.value?.refresh()
+  } catch {
+    Object.assign(task, before)
+    boardError.value = `Couldn't update ${task.code}. Please try again.`
+  } finally {
+    const next = new Set(savingIds.value)
+    next.delete(task.id)
+    savingIds.value = next
+  }
+  // A moved card is redrawn in its new column, which drops keyboard focus:
+  // put it back on the card's menu button once that is enabled again
+  if ('status' in fields && document.activeElement === document.body) {
+    await nextTick()
+    document.querySelector(`[data-task-id="${task.id}"] [aria-haspopup="menu"]`)?.focus()
+  }
+}
+
+// Deleting from the menu can be undone for a few seconds
+const { pending: pendingDelete, error: undoError, isHidden, remove, undo } = useUndoableDelete()
+function deleteTask(task) {
+  remove(task, {
+    onDeleted: () => {
+      refreshTasks()
+      refresh()
+      activityFeed.value?.refresh()
+    },
+  })
 }
 
 // Activity, refreshed after each change made here
@@ -94,8 +137,8 @@ async function onDrop() {
   onDragEnd()
   if (!task || !target) return
 
-  const others = tasks.value.filter(t => t.status === target.status && t.id !== task.id)
-  const currentIndex = tasks.value.filter(t => t.status === task.status).indexOf(task)
+  const others = tasks.value.filter(t => t.status === target.status && t.id !== task.id && !isHidden(t.id))
+  const currentIndex = tasks.value.filter(t => t.status === task.status && !isHidden(t.id)).indexOf(task)
   if (task.status === target.status && currentIndex === target.index) return // dropped where it was
 
   // Show the move straight away: take the task out, then put it before the
@@ -284,28 +327,36 @@ async function confirmDelete() {
             <p v-else-if="!col.tasks.length && dropTarget?.status !== col.value" class="rounded-lg border border-dashed border-border py-6 text-center text-xs text-muted">No tasks</p>
             <template v-for="task in col.tasks" :key="task.id">
             <div v-if="showMarkerBefore(col, task)" class="h-1 rounded-full bg-accent" aria-hidden="true"></div>
+            <!-- The title is the card's button; clicking anywhere else on it opens it too -->
             <article
               :data-task-id="task.id"
               draggable="true"
-              tabindex="0"
-              role="button"
-              :aria-label="`${task.code}: ${task.title}. Open task`"
               :class="[
-                'flex cursor-pointer flex-col gap-2 rounded-lg border border-border bg-surface p-3 transition hover:border-accent/40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent',
+                'flex cursor-pointer flex-col gap-2 rounded-lg border border-border bg-surface p-3 transition hover:border-accent/40 focus-within:border-accent/60',
                 dragging?.id === task.id && 'opacity-40',
+                savingIds.has(task.id) && 'opacity-60',
               ]"
               @click="openTask(task)"
-              @keydown.enter.prevent="openTask(task)"
-              @keydown.space.prevent="openTask(task)"
               @dragstart="onDragStart($event, task)"
               @dragend="onDragEnd"
             >
               <div class="flex items-center justify-between gap-2">
                 <span class="font-mono text-[11px] font-semibold text-accent-fg">{{ task.code }}</span>
-                <span :class="['rounded border px-1.5 text-[11px] font-semibold capitalize', TONE_CLASSES[PRIORITY_TONES[task.priority] ?? 'muted'].soft]">{{ task.priority }}</span>
+                <span class="flex items-center gap-1">
+                  <span :class="['rounded border px-1.5 text-[11px] font-semibold capitalize', TONE_CLASSES[PRIORITY_TONES[task.priority] ?? 'muted'].soft]">{{ task.priority }}</span>
+                  <TaskActionsMenu
+                    :task="task"
+                    :disabled="savingIds.has(task.id)"
+                    class="-my-1 -mr-1.5"
+                    @open="openTask(task)"
+                    @change="changeTask(task, $event)"
+                    @delete="deleteTask(task)"
+                  />
+                </span>
               </div>
               <p class="text-sm font-medium leading-snug text-fg">
-                <template v-if="task.type === 'bug'"><span class="material-symbols-outlined align-[-3px] mr-1 text-[16px] text-danger" title="Bug" aria-hidden="true">bug_report</span><span class="sr-only">Bug: </span></template>{{ task.title }}
+                <template v-if="task.type === 'bug'"><span class="material-symbols-outlined align-[-3px] mr-1 text-[16px] text-danger" title="Bug" aria-hidden="true">bug_report</span><span class="sr-only">Bug: </span></template>
+                <button type="button" class="text-left hover:text-accent-fg focus-visible:outline-none focus-visible:underline" @click.stop="openTask(task)"><span class="sr-only">{{ task.code }}: </span>{{ task.title }}</button>
               </p>
               <div class="flex items-center justify-between gap-2 text-xs text-muted">
                 <span class="flex items-center gap-1.5 min-w-0">
@@ -325,6 +376,8 @@ async function confirmDelete() {
         <h2 id="activity-heading" class="text-lg font-bold text-fg">Activity</h2>
         <ProjectActivity ref="activityFeed" :project-id="project.id" @open-task="openTaskById" />
       </section>
+
+      <UndoNotice :pending="pendingDelete" :error="undoError" @undo="undo" @dismiss="undoError = ''" />
 
       <ProjectFormModal :open="showEdit" :project="project" @close="showEdit = false" @saved="onSaved" />
 
