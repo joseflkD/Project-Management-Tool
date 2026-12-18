@@ -23,7 +23,10 @@ const copied = ref(false)
 const open = ref(false)
 const button = ref(null)
 const menu = ref(null)
-const position = ref({ top: 0, left: 0, maxHeight: null })
+const position = ref({ top: 0, left: 0, maxHeight: null, origin: 'top right' })
+// Opened with the mouse or a tap: grow out of the button. Opened or used
+// from the keyboard: appear and go instantly, as keyboard actions should.
+const animated = ref(true)
 
 const mine = computed(() => user.value && props.task.assignee?.id === user.value.id)
 
@@ -71,11 +74,12 @@ function place() {
   const shown = Math.min(height, room)
   const top = down ? r.bottom + 4 : r.top - shown - 4
   const left = Math.min(Math.max(8, r.right - MENU_WIDTH), window.innerWidth - MENU_WIDTH - 8)
-  position.value = { top: Math.max(8, top), left, maxHeight: height > room ? room : null }
+  position.value = { top: Math.max(8, top), left, maxHeight: height > room ? room : null, origin: down ? 'top right' : 'bottom right' }
 }
 
-async function show(focus = 'first') {
+async function show(focus = 'first', { pointer = false } = {}) {
   if (props.disabled) return
+  animated.value = pointer
   copied.value = false
   open.value = true
   place()
@@ -101,6 +105,7 @@ function choose(item) {
 }
 
 function onMenuKeydown(e) {
+  animated.value = false
   const els = menuItems()
   const i = els.indexOf(document.activeElement)
   const go = n => { e.preventDefault(); els[(n + els.length) % els.length]?.focus({ preventScroll: true }) }
@@ -166,7 +171,7 @@ onBeforeUnmount(() => { if (open.value) open.value = false })
       'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent disabled:opacity-50',
       open && 'bg-surface-2 text-fg',
     ]"
-    @click.stop="open ? close() : show()"
+    @click.stop="open ? close() : show('first', { pointer: $event.detail > 0 })"
     @keydown="onButtonKeydown"
     @dragstart.stop.prevent
   >
@@ -174,13 +179,20 @@ onBeforeUnmount(() => { if (open.value) open.value = false })
   </button>
 
   <Teleport to="body">
+    <Transition
+      :css="animated"
+      enter-from-class="scale-95 opacity-0"
+      enter-active-class="transition-[opacity,transform] duration-150 ease-out-strong"
+      leave-active-class="transition-opacity duration-100 ease-out-strong"
+      leave-to-class="opacity-0"
+    >
     <div
       v-if="open"
       ref="menu"
       role="menu"
       :aria-label="`${task.code} actions`"
       class="fixed z-[60] w-56 overflow-y-auto overscroll-contain rounded-xl border border-border bg-surface p-1 shadow-xl shadow-black/20"
-      :style="{ top: `${position.top}px`, left: `${position.left}px`, maxHeight: position.maxHeight ? `${position.maxHeight}px` : undefined }"
+      :style="{ top: `${position.top}px`, left: `${position.left}px`, maxHeight: position.maxHeight ? `${position.maxHeight}px` : undefined, transformOrigin: position.origin }"
       @keydown="onMenuKeydown"
       @click.stop
     >
@@ -207,5 +219,6 @@ onBeforeUnmount(() => { if (open.value) open.value = false })
         </button>
       </template>
     </div>
+    </Transition>
   </Teleport>
 </template>
