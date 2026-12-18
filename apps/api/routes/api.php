@@ -10,6 +10,7 @@ use App\Http\Controllers\Api\ProjectInvitationController;
 use App\Http\Controllers\Api\ProjectMemberController;
 use App\Http\Controllers\Api\ReportController;
 use App\Http\Controllers\Api\SearchController;
+use App\Http\Controllers\Api\TaskAttachmentController;
 use App\Http\Controllers\Api\TaskController;
 use App\Http\Controllers\Api\TeamController;
 use Illuminate\Support\Facades\Route;
@@ -52,6 +53,9 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::get('reports', ReportController::class);
     Route::get('search', SearchController::class)->middleware('throttle:60,1');
 
+    Route::post('tasks/{task}/attachments', [TaskAttachmentController::class, 'store'])->whereNumber('task')->middleware('throttle:30,1');
+    Route::delete('attachments/{attachment}', [TaskAttachmentController::class, 'destroy'])->whereNumber('attachment');
+
     Route::get('team', [TeamController::class, 'index']);
     Route::get('team/{user}/tasks', [TeamController::class, 'tasks'])->whereNumber('user');
 
@@ -74,3 +78,10 @@ Route::middleware('auth:sanctum')->group(function () {
         Route::delete('projects/{project}/invitations/{invitation}', [ProjectInvitationController::class, 'destroy']);
     });
 });
+
+// A task's file, through a signed link from TaskAttachmentResource (no token,
+// so it works in <img src> and plain download links).
+Route::get('attachments/{attachment}', [TaskAttachmentController::class, 'show'])
+    ->whereNumber('attachment')
+    ->middleware(['signed', 'throttle:120,1'])
+    ->name('attachments.show');

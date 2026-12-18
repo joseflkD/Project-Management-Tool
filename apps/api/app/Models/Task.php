@@ -12,6 +12,8 @@ use Illuminate\Database\Eloquent\Casts\Attribute;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Support\Facades\Storage;
 
 #[Fillable([
     'project_id', 'title', 'description', 'type', 'status', 'priority',
@@ -36,6 +38,11 @@ class Task extends Model
     {
         static::creating(function (Task $task) {
             $task->number ??= $task->project->nextTaskNumber();
+        });
+
+        // The database removes the attachment rows; this removes the files.
+        static::deleted(function (Task $task) {
+            Storage::disk(TaskAttachment::DISK)->deleteDirectory(TaskAttachment::folderFor($task));
         });
 
         // Keep completed_at in step with the status (used for velocity).
@@ -107,5 +114,13 @@ class Task extends Model
             'completed_at' => 'datetime',
             'story_points' => 'integer',
         ];
+    }
+
+    /**
+     * @return HasMany<TaskAttachment, $this>
+     */
+    public function attachments(): HasMany
+    {
+        return $this->hasMany(TaskAttachment::class)->orderBy('id');
     }
 }

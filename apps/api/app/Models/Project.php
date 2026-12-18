@@ -12,6 +12,7 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 
 #[Fillable(['name', 'key', 'description', 'status', 'owner_id', 'start_date', 'due_date'])]
@@ -32,6 +33,12 @@ class Project extends Model
     {
         static::saving(function (Project $project) {
             $project->key = strtoupper(trim((string) $project->key));
+        });
+
+        // Its tasks (and their attachment rows) go with it in the database;
+        // this removes the attachment files.
+        static::deleted(function (Project $project) {
+            Storage::disk(TaskAttachment::DISK)->deleteDirectory("projects/{$project->id}");
         });
 
         // The owner is always a member.

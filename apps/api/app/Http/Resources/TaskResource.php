@@ -2,13 +2,15 @@
 
 namespace App\Http\Resources;
 
+use App\Models\Task;
 use Illuminate\Http\Request;
+use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
 use Illuminate\Http\Resources\Json\JsonResource;
 
 /**
  * A task as the dashboard, project board and My Tasks show it.
  *
- * @mixin \App\Models\Task
+ * @mixin Task
  */
 class TaskResource extends JsonResource
 {
@@ -44,9 +46,9 @@ class TaskResource extends JsonResource
     /**
      * Tasks for a list, each saying whether the user may delete it.
      *
-     * @param  iterable<\App\Models\Task>  $tasks  with their project loaded
+     * @param  iterable<Task>  $tasks  with their project loaded
      */
-    public static function listWithDeleteAbility(iterable $tasks): \Illuminate\Http\Resources\Json\AnonymousResourceCollection
+    public static function listWithDeleteAbility(iterable $tasks): AnonymousResourceCollection
     {
         $collection = static::collection($tasks);
         $collection->collection->each(fn (self $task) => $task->withDeleteAbility());
@@ -89,6 +91,8 @@ class TaskResource extends JsonResource
                 'id' => $this->reporter->id,
                 'name' => $this->reporter->name,
             ] : null),
+            'attachments' => TaskAttachmentResource::collection($this->whenLoaded('attachments')),
+            'attachments_count' => $this->whenCounted('attachments'),
             'created_at' => $this->created_at?->toIso8601String(),
             'updated_at' => $this->updated_at?->toIso8601String(),
             'can' => $this->when($this->abilities || $this->deleteAbility, fn () => [

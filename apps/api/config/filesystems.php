@@ -30,6 +30,26 @@ return [
 
     'disks' => [
 
+        // Task attachments. Locally a private folder; in production Supabase
+        // Storage through its S3-compatible API (ATTACHMENTS_DISK=s3). Files
+        // are never public: the API checks access, then streams them.
+        'attachments' => env('ATTACHMENTS_DISK', 'local') === 's3' ? [
+            'driver' => 's3',
+            'key' => env('ATTACHMENTS_S3_KEY'),
+            'secret' => env('ATTACHMENTS_S3_SECRET'),
+            'region' => env('ATTACHMENTS_S3_REGION'),
+            'bucket' => env('ATTACHMENTS_S3_BUCKET'),
+            'endpoint' => env('ATTACHMENTS_S3_ENDPOINT'),
+            'use_path_style_endpoint' => true,
+            'throw' => true,
+            'report' => true,
+        ] : [
+            'driver' => 'local',
+            'root' => storage_path('app/private/attachments'),
+            'throw' => true,
+            'report' => true,
+        ],
+
         'local' => [
             'driver' => 'local',
             'root' => storage_path('app/private'),

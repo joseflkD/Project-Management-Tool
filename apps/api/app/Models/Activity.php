@@ -19,6 +19,7 @@ use Illuminate\Support\Facades\DB;
  * - task.status_changed: from, to (TaskStatus values)
  * - task.assigned: assignee {id, name}, or null when unassigned
  * - task.updated: fields
+ * - task.attachment_added, task.attachment_removed: file (its name)
  * - member.added, member.removed: member {id, name}
  * - member.joined (accepted an invitation), member.left
  *
