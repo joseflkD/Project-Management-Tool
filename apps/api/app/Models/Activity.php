@@ -18,7 +18,7 @@ use Illuminate\Support\Facades\DB;
  * - task.created, task.deleted
  * - task.status_changed: from, to (TaskStatus values)
  * - task.assigned: assignee {id, name}, or null when unassigned
- * - task.updated: fields
+ * - task.updated: fields (labels too, when they changed)
  * - task.attachment_added, task.attachment_removed: file (its name)
  * - task.commented (the text isn't kept here, so deleting a comment removes it)
  * - member.added, member.removed: member {id, name}

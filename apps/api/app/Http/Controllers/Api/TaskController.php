@@ -17,6 +17,7 @@ use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
 use Illuminate\Http\Response;
+use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Validation\Rule;
@@ -41,7 +42,7 @@ class TaskController extends Controller
         ])['status'] ?? 'open';
 
         $tasks = $this->assignedTo($request)
-            ->with(['project', 'assignee'])
+            ->with(['project', 'assignee', 'labels'])
             ->withCount(['attachments', 'comments'])
             ->when($status === 'open', fn (Builder $q) => $q
                 ->where('status', '!=', TaskStatus::Done)
@@ -85,12 +86,15 @@ class TaskController extends Controller
         $status = TaskStatus::tryFrom($data['status'] ?? '') ?? TaskStatus::Todo;
 
         $task = $project->tasks()->create([
-            ...$data,
+            ...Arr::except($data, 'label_ids'),
             'status' => $status,
             'reporter_id' => $request->user()->id,
             'position' => $this->endOfColumn($project->id, $status),
         ]);
 
+        if (! empty($data['label_ids'])) {
+            $task->labels()->sync($data['label_ids']);
+        }
         Activity::record($request->user(), $project, 'task.created', $task);
 
         return $this->present($task)->response()->setStatusCode(201);
@@ -107,7 +111,8 @@ class TaskController extends Controller
     {
         Gate::authorize('update', $task);
 
-        $task->fill($request->validated());
+        $data = $request->validated();
+        $task->fill(Arr::except($data, 'label_ids'));
         $changed = array_keys($task->getDirty());
         $fromStatus = $task->getRawOriginal('status');
 
@@ -117,6 +122,12 @@ class TaskController extends Controller
         }
 
         $task->save();
+        if (array_key_exists('label_ids', $data)) {
+            $sync = $task->labels()->sync($data['label_ids']);
+            if ($sync['attached'] || $sync['detached']) {
+                $changed[] = 'labels';
+            }
+        }
         $this->recordChanges($request->user(), $task, $changed, $fromStatus);
 
         return $this->present($task);
@@ -203,7 +214,7 @@ class TaskController extends Controller
 
     private function present(Task $task): TaskResource
     {
-        $task->load(['project', 'assignee', 'reporter', 'attachments.user'])->loadCount(['attachments', 'comments']);
+        $task->load(['project', 'assignee', 'reporter', 'labels', 'attachments.user'])->loadCount(['attachments', 'comments']);
         // The delete check on each file asks for its task and project: hand them over
         $task->attachments->each->setRelation('task', $task);
 

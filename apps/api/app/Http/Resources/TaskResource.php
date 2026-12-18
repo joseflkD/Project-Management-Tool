@@ -91,6 +91,7 @@ class TaskResource extends JsonResource
                 'id' => $this->reporter->id,
                 'name' => $this->reporter->name,
             ] : null),
+            'labels' => LabelResource::collection($this->whenLoaded('labels')),
             'attachments' => TaskAttachmentResource::collection($this->whenLoaded('attachments')),
             'attachments_count' => $this->whenCounted('attachments'),
             'comments_count' => $this->whenCounted('comments'),

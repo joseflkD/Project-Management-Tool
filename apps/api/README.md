@@ -27,9 +27,13 @@ All under `/api`. Every route except register and login needs an `Authorization:
 | `GET /team/{userId}/tasks` | teammate | That person's open tasks in the projects you share, soonest due first; `404` for anyone you don't share a project with |
 | `GET /tasks/my?status=open\|done` | ✓ | Tasks assigned to the user in their projects. `open` (default): not done, soonest due first, undated last, up to 200. `done`: most recently completed first, up to 100. Each has `code`, `title`, `type`, `status`, `priority`, `due_date` (display text), `due_on` (`YYYY-MM-DD`), `completed_at`, `project`, `assignee` |
 | `GET /tasks/my/counts` | ✓ | `{ open, overdue, done }` for those tasks |
-| `POST /projects/{id}/tasks` (title, description?, type?, status?, priority?, assignee_id?, due_date?, story_points?) | member | `201`, the new task at the bottom of its column; the user is its reporter. The assignee must be on the project |
+| `POST /projects/{id}/tasks` (title, description?, type?, status?, priority?, assignee_id?, due_date?, story_points?, label_ids?) | member | `201`, the new task at the bottom of its column; the user is its reporter. The assignee must be on the project; `label_ids` must be the project's own labels, up to 10 |
 | `GET /tasks/{id}` | member | The task, with `description`, `reporter`, `attachments`, `comments_count` and `can` (`update`, `delete`). Board and My tasks lists give `attachments_count` and `comments_count` |
-| `PATCH /tasks/{id}` (any of the fields above) | member | The updated task. Setting `done` stamps `completed_at`; moving it back clears it. A new status puts it at the bottom of that column |
+| `PATCH /tasks/{id}` (any of the fields above) | member | The updated task. Setting `done` stamps `completed_at`; moving it back clears it. A new status puts it at the bottom of that column. `label_ids` replaces the task's labels. Tasks in lists and in full include `labels` (`id`, `name`, `color`) |
+| `GET /projects/{id}/labels` | member | The project's labels, A–Z: `id`, `name`, `color` |
+| `POST /projects/{id}/labels` (name, color) | member | `201`, the label. Names are up to 30 characters and unique in the project whatever their case; colors are `gray`, `red`, `orange`, `amber`, `green`, `teal`, `blue`, `violet`, `pink`. Up to 50 per project. Limited to 30 a minute |
+| `PATCH /labels/{id}` (name?, color?) | member | The label, renamed or recolored for every task |
+| `DELETE /labels/{id}` | project owner | `204`; the label comes off every task |
 | `DELETE /tasks/{id}` | reporter or project owner | `204` |
 | `POST /tasks/{id}/move` (status, position) | member | Drag and drop: puts the task at `position` (0 = top) in the `status` column and renumbers that column |
 | `POST /tasks/{id}/attachments` (file, multipart) | member | `201`, the file: `id`, `name`, `mime`, `size`, `is_image`, `url`, `download_url`, `user`, `created_at`, `can.delete`. Images (PNG, JPEG, WebP, GIF), PDF, Word, Excel, PowerPoint, text and CSV, up to 4 MB (Vercel caps a request at about 4.5 MB; the web app shrinks bigger photos first), 20 per task. The content and the name must both be an allowed type. Limited to 30 a minute |

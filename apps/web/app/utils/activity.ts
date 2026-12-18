@@ -26,6 +26,7 @@ const FIELD_NAMES: Record<string, string> = {
   priority: 'priority',
   due_date: 'due date',
   story_points: 'story points',
+  labels: 'labels',
   name: 'name',
   key: 'key',
   status: 'status',
