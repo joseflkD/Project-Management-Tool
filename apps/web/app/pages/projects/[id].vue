@@ -48,7 +48,7 @@ async function changeTask(task, fields) {
   boardError.value = ''
   try {
     Object.assign(task, await request(`/tasks/${task.id}`, { method: 'PATCH', body: fields }))
-    if ('status' in fields) refreshTasks() // it went to the bottom of its new column
+    if ('status' in fields) await refreshTasks() // it went to the bottom of its new column
     refresh() // progress and counts
     activityFeed.value?.refresh()
   } catch {
@@ -58,6 +58,12 @@ async function changeTask(task, fields) {
     const next = new Set(savingIds.value)
     next.delete(task.id)
     savingIds.value = next
+  }
+  // A moved card is redrawn in its new column, which drops keyboard focus:
+  // put it back on the card's menu button once that is enabled again
+  if ('status' in fields && document.activeElement === document.body) {
+    await nextTick()
+    document.querySelector(`[data-task-id="${task.id}"] [aria-haspopup="menu"]`)?.focus()
   }
 }
 

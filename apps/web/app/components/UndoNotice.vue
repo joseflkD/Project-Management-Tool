@@ -1,14 +1,22 @@
 <!--
   "Deleted TL-12 · Undo" at the bottom of the screen while a delete can
   still be undone (see useUndoableDelete), or an error if it failed.
-  Announced to screen readers without taking focus.
+  Announced to screen readers. It only takes keyboard focus when the
+  delete left focus nowhere (the deleted card's menu button is gone).
 -->
 <script setup>
-defineProps({
+const props = defineProps({
   pending: { type: Object, default: null }, // { task: { code, title } }
   error: { type: String, default: '' },
 })
 const emit = defineEmits(['undo', 'dismiss'])
+
+const undoButton = ref(null)
+watch(() => props.pending, async (now) => {
+  if (!now) return
+  await nextTick()
+  if (document.activeElement === document.body) undoButton.value?.focus()
+})
 </script>
 
 <template>
@@ -26,11 +34,12 @@ const emit = defineEmits(['undo', 'dismiss'])
         >
           <template v-if="pending">
             <span class="material-symbols-outlined text-[20px] text-muted" aria-hidden="true">delete</span>
-            <p class="min-w-0 text-fg">
-              Deleted <span class="font-mono text-xs font-semibold text-accent-fg">{{ pending.task.code }}</span>
-              <span class="truncate"> {{ pending.task.title }}</span>
+            <p class="flex min-w-0 items-baseline gap-1.5 text-fg">
+              <span class="shrink-0">Deleted</span>
+              <span class="shrink-0 font-mono text-xs font-semibold text-accent-fg">{{ pending.task.code }}</span>
+              <span class="truncate">{{ pending.task.title }}</span>
             </p>
-            <button type="button" class="ml-auto shrink-0 rounded-md px-2 py-1 font-semibold text-accent-fg hover:bg-accent/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent" @click="emit('undo')">
+            <button ref="undoButton" type="button" class="ml-auto shrink-0 rounded-md px-2 py-1 font-semibold text-accent-fg hover:bg-accent/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent" @click="emit('undo')">
               Undo
             </button>
           </template>

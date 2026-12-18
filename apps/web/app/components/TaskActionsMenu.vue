@@ -23,8 +23,7 @@ const copied = ref(false)
 const open = ref(false)
 const button = ref(null)
 const menu = ref(null)
-const position = ref({ top: 0, left: 0 })
-let openedAt = 0
+const position = ref({ top: 0, left: 0, maxHeight: null })
 
 const mine = computed(() => user.value && props.task.assignee?.id === user.value.id)
 
@@ -58,22 +57,26 @@ const items = computed(() => [
 ])
 const actionable = computed(() => items.value.filter(i => !i.divider))
 
-// Where the menu goes: under the button, right edges lined up, or above it
-// when the window has no room below
+// Where the menu goes: under the button, right edges lined up; above it if
+// only that side has room; otherwise the roomier side, shortened to scroll
 const MENU_WIDTH = 224
 function place() {
   const r = button.value.getBoundingClientRect()
-  const height = menu.value?.offsetHeight ?? 420
-  const below = window.innerHeight - r.bottom - 8
-  const top = below >= height || r.top < height ? r.bottom + 4 : r.top - height - 4
+  const height = menu.value?.scrollHeight ?? 420
+  const below = window.innerHeight - r.bottom - 12
+  const above = r.top - 12
+  // Below if it fits, else above if it fits, else the roomier side, scrolling
+  const down = height <= below || (height > above && below >= above)
+  const room = down ? below : above
+  const shown = Math.min(height, room)
+  const top = down ? r.bottom + 4 : r.top - shown - 4
   const left = Math.min(Math.max(8, r.right - MENU_WIDTH), window.innerWidth - MENU_WIDTH - 8)
-  position.value = { top: Math.max(8, top), left }
+  position.value = { top: Math.max(8, top), left, maxHeight: height > room ? room : null }
 }
 
 async function show(focus = 'first') {
   if (props.disabled) return
   copied.value = false
-  openedAt = Date.now()
   open.value = true
   place()
   await nextTick()
@@ -129,14 +132,17 @@ async function copyLink() {
   }
 }
 
-// Clicking elsewhere, scrolling or resizing closes it
+// Clicking elsewhere or resizing closes it; scrolling moves it with its
+// button, until the button scrolls out of view
 function onPointerDown(e) {
   if (!menu.value?.contains(e.target) && !button.value?.contains(e.target)) close({ refocus: false })
 }
 function onViewportChange(e) {
-  if (e.type === 'scroll' && menu.value?.contains(e.target)) return
-  if (e.type === 'scroll' && Date.now() - openedAt < 300) return // the opening itself
-  close({ refocus: false })
+  if (e.type === 'resize') return close({ refocus: false })
+  if (menu.value?.contains(e.target)) return
+  const r = button.value?.getBoundingClientRect()
+  if (!r || r.bottom < 0 || r.top > window.innerHeight) return close({ refocus: false })
+  place()
 }
 watch(open, (isOpen) => {
   const method = isOpen ? 'addEventListener' : 'removeEventListener'
@@ -173,8 +179,8 @@ onBeforeUnmount(() => { if (open.value) open.value = false })
       ref="menu"
       role="menu"
       :aria-label="`${task.code} actions`"
-      class="fixed z-[60] w-56 max-h-[calc(100vh-16px)] overflow-y-auto rounded-xl border border-border bg-surface p-1 shadow-xl shadow-black/20"
-      :style="{ top: `${position.top}px`, left: `${position.left}px` }"
+      class="fixed z-[60] w-56 overflow-y-auto overscroll-contain rounded-xl border border-border bg-surface p-1 shadow-xl shadow-black/20"
+      :style="{ top: `${position.top}px`, left: `${position.left}px`, maxHeight: position.maxHeight ? `${position.maxHeight}px` : undefined }"
       @keydown="onMenuKeydown"
       @click.stop
     >
