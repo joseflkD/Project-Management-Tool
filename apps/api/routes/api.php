@@ -9,6 +9,7 @@ use App\Http\Controllers\Api\ProjectController;
 use App\Http\Controllers\Api\ProjectInvitationController;
 use App\Http\Controllers\Api\ProjectMemberController;
 use App\Http\Controllers\Api\ReportController;
+use App\Http\Controllers\Api\SearchController;
 use App\Http\Controllers\Api\TaskController;
 use App\Http\Controllers\Api\TeamController;
 use Illuminate\Support\Facades\Route;
@@ -49,6 +50,7 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::get('dashboard/stats', [DashboardController::class, 'stats']);
     Route::get('dashboard/activity', [ActivityController::class, 'recent']);
     Route::get('reports', ReportController::class);
+    Route::get('search', SearchController::class)->middleware('throttle:60,1');
 
     Route::get('team', [TeamController::class, 'index']);
     Route::get('team/{user}/tasks', [TeamController::class, 'tasks'])->whereNumber('user');

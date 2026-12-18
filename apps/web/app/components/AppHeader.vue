@@ -25,6 +25,8 @@ async function handleLogout() {
       <span class="material-symbols-outlined text-[22px]" aria-hidden="true">menu</span>
     </button>
 
+    <GlobalSearch />
+
     <!-- Right Actions -->
     <div class="flex items-center gap-2">
       <ThemeToggle />
