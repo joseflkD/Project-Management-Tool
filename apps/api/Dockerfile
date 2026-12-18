@@ -5,6 +5,9 @@
 
 FROM dunglas/frankenphp:1-php8.4-bookworm AS base
 RUN install-php-extensions pdo_pgsql intl zip gd opcache pcntl
+# Task attachments are up to 4 MB (TaskAttachment::MAX_KB); PHP's default is 2 MB.
+# Vercel caps a request at about 4.5 MB, so there's no point going higher.
+RUN printf 'upload_max_filesize = 5M\npost_max_size = 6M\n' > "$PHP_INI_DIR/conf.d/zz-uploads.ini"
 COPY --from=composer:2 /usr/bin/composer /usr/bin/composer
 WORKDIR /app
 

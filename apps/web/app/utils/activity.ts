@@ -49,6 +49,8 @@ const ICONS: Record<string, string> = {
   'task.assigned': 'person',
   'task.updated': 'edit',
   'task.deleted': 'delete',
+  'task.attachment_added': 'attach_file',
+  'task.attachment_removed': 'scan_delete',
   'member.added': 'person_add',
   'member.removed': 'person_remove',
   'member.joined': 'waving_hand',
@@ -88,6 +90,10 @@ export function describeActivity(entry: ActivityEntry, inProject = false): Activ
       return [t('assigned '), task, t(' to '), t(d.assignee.name, true), ...inWhere]
     case 'task.updated':
       return [t(`changed the ${fields(d.fields)} of `), task, ...inWhere]
+    case 'task.attachment_added':
+      return [t('attached '), t(d.file ?? 'a file', true), t(' to '), task, ...inWhere]
+    case 'task.attachment_removed':
+      return [t('removed '), t(d.file ?? 'a file', true), t(' from '), task, ...inWhere]
     case 'task.deleted':
       return [t('deleted '), { text: entry.task ? `${entry.task.code} ${entry.task.title}` : 'a task', strong: true }, ...inWhere]
     case 'member.added':

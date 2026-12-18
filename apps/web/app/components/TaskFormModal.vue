@@ -4,7 +4,8 @@
   - Create in a project: pass `project` (with its members) and optionally
     `defaultStatus` for the column it was opened from.
   - Create anywhere: pass neither, and pick the project in the form.
-  Emits `saved` and `deleted` with the task.
+  Files can be added either way; when creating, they upload once the task
+  exists. Emits `saved` and `deleted` with the task.
 -->
 <script setup>
 const props = defineProps({
@@ -46,7 +47,13 @@ const deleting = ref(false)
 const confirmingDelete = ref(false)
 const errors = ref({})
 const generalError = ref('')
-const busy = computed(() => saving.value || deleting.value)
+const uploading = ref(false)
+const busy = computed(() => saving.value || deleting.value || uploading.value)
+const files = ref(null)          // the TaskAttachments component
+const created = ref(null)        // a new task whose files didn't all upload: the dialog now edits it
+const filesChanged = ref(false)  // files added or removed: the page behind needs refreshing
+const openCount = ref(0)         // a fresh file list each time the dialog opens
+const taskId = computed(() => props.task?.id ?? created.value?.id ?? null)
 
 watch(() => props.open, (open) => {
   if (!open) return
@@ -58,6 +65,10 @@ watch(() => props.open, (open) => {
   generalError.value = ''
   loadError.value = ''
   confirmingDelete.value = false
+  created.value = null
+  filesChanged.value = false
+  uploading.value = false
+  openCount.value++
   load()
 }, { immediate: true })
 
@@ -126,9 +137,21 @@ async function submit() {
     story_points: form.story_points === '' || form.story_points === null ? null : Number(form.story_points),
   }
   try {
-    const saved = isEdit.value
-      ? await request(`/tasks/${props.task.id}`, { method: 'PATCH', body })
-      : await request(`/projects/${form.project_id}/tasks`, { method: 'POST', body })
+    if (taskId.value) {
+      emit('saved', await request(`/tasks/${taskId.value}`, { method: 'PATCH', body }))
+      return
+    }
+    const saved = await request(`/projects/${form.project_id}/tasks`, { method: 'POST', body })
+    // Now the files can go up
+    if (files.value?.hasQueued) {
+      created.value = saved
+      saving.value = false
+      const failed = await files.value.uploadQueued(saved.id)
+      if (failed) {
+        generalError.value = `The task was created, but ${failed === 1 ? 'a file' : `${failed} files`} couldn't be added. See the files above.`
+        return
+      }
+    }
     emit('saved', saved)
   } catch (e) {
     errors.value = validationErrors(e)
@@ -140,6 +163,12 @@ async function submit() {
   } finally {
     saving.value = false
   }
+}
+
+// Closing after files changed, or after creating a task, still refreshes the page
+function close() {
+  if (created.value || filesChanged.value) emit('saved', created.value ?? loaded.value)
+  else emit('close')
 }
 
 async function remove() {
@@ -158,7 +187,7 @@ async function remove() {
 </script>
 
 <template>
-  <AppModal :open="open" :title="isEdit ? (loaded?.code ?? task.code) : 'New task'" :persistent="busy" wide @close="emit('close')">
+  <AppModal :open="open" :title="isEdit ? (loaded?.code ?? task.code) : (created?.code ?? 'New task')" :persistent="busy" wide @close="close">
     <div v-if="loading" class="space-y-4" aria-busy="true">
       <div class="h-10 animate-pulse rounded-lg bg-surface-2"></div>
       <div class="h-24 animate-pulse rounded-lg bg-surface-2"></div>
@@ -168,7 +197,7 @@ async function remove() {
     <div v-else-if="loadError" class="flex flex-col items-center gap-3 py-6 text-center">
       <span class="material-symbols-outlined text-4xl text-muted" aria-hidden="true">error</span>
       <p class="text-fg">{{ loadError }}</p>
-      <button class="btn-secondary" @click="emit('close')">Close</button>
+      <button class="btn-secondary" @click="close">Close</button>
     </div>
 
     <div v-else-if="!isEdit && !project && !projects.length" class="flex flex-col items-center gap-3 py-6 text-center">
@@ -202,6 +231,16 @@ async function remove() {
         <textarea id="task-description" v-model="form.description" rows="4" class="field-input resize-y" maxlength="10000" placeholder="Details, steps to reproduce, links…"></textarea>
         <p v-if="errors.description" class="text-xs text-danger">{{ errors.description }}</p>
       </div>
+
+      <TaskAttachments
+        ref="files"
+        :key="openCount"
+        :task-id="taskId"
+        :attachments="loaded?.attachments ?? []"
+        :disabled="saving || deleting"
+        @busy="uploading = $event"
+        @changed="filesChanged = true"
+      />
 
       <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
         <div class="flex flex-col gap-1.5">
@@ -268,10 +307,10 @@ async function remove() {
           </template>
         </div>
         <div class="flex justify-end gap-3">
-          <button type="button" class="btn-secondary" :disabled="busy" @click="emit('close')">Cancel</button>
+          <button type="button" class="btn-secondary" :disabled="busy" @click="close">{{ created || filesChanged ? 'Close' : 'Cancel' }}</button>
           <button type="submit" class="btn-primary !py-2.5" :disabled="busy || !form.title.trim() || !form.project_id">
-            <span v-if="saving" class="material-symbols-outlined animate-spin text-[18px]" aria-hidden="true">progress_activity</span>
-            {{ saving ? 'Saving…' : isEdit ? 'Save changes' : 'Create task' }}
+            <span v-if="saving || (uploading && !isEdit)" class="material-symbols-outlined animate-spin text-[18px]" aria-hidden="true">progress_activity</span>
+            {{ saving ? 'Saving…' : uploading && !isEdit ? 'Uploading files…' : taskId ? 'Save changes' : 'Create task' }}
           </button>
         </div>
       </div>

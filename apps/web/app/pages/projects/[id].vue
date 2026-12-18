@@ -363,7 +363,12 @@ async function confirmDelete() {
                   <span class="flex size-5 shrink-0 items-center justify-center rounded-full bg-surface-2 text-[10px] font-semibold text-fg">{{ initials(task.assignee?.name) }}</span>
                   <span class="truncate">{{ task.assignee?.name ?? 'Unassigned' }}</span>
                 </span>
-                <span v-if="task.due_date" class="shrink-0 font-mono">{{ task.due_date }}</span>
+                <span class="flex shrink-0 items-center gap-2.5">
+                  <span v-if="task.attachments_count" class="flex items-center gap-0.5" :title="`${task.attachments_count} ${task.attachments_count === 1 ? 'file' : 'files'}`">
+                    <span class="material-symbols-outlined text-[15px]" aria-hidden="true">attach_file</span>{{ task.attachments_count }}<span class="sr-only"> {{ task.attachments_count === 1 ? 'file' : 'files' }}</span>
+                  </span>
+                  <span v-if="task.due_date" class="font-mono">{{ task.due_date }}</span>
+                </span>
               </div>
             </article>
             </template>
