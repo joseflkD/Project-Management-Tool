@@ -16,8 +16,48 @@ const status = computed(() => project.value && projectStatus(project.value.statu
 const overdue = computed(() => project.value && isOverdue(project.value))
 const columns = computed(() => TASK_COLUMNS.map(col => ({
   ...col,
-  tasks: tasks.value.filter(t => t.status === col.value && !isHidden(t.id)),
+  tasks: tasks.value.filter(t => t.status === col.value && !isHidden(t.id) && matches(t)),
 })))
+
+// Labels and filters. The filters live in the address (?q=&assignee=&priority=&label=),
+// so a filtered board survives a reload and can be shared.
+const { data: labels, refresh: refreshLabels } = useFetch(() => `/projects/${route.params.id}/labels`, { baseURL: apiBase, headers, default: () => [] })
+const showLabels = ref(false)
+const filters = computed(() => ({
+  q: String(route.query.q ?? '').trim().toLowerCase(),
+  assignee: String(route.query.assignee ?? ''),
+  priority: String(route.query.priority ?? ''),
+  label: String(route.query.label ?? ''),
+}))
+const filtering = computed(() => Object.values(filters.value).some(Boolean))
+function setFilter(key, value) {
+  navigateTo({ query: { ...route.query, [key]: value || undefined } }, { replace: true })
+}
+function clearFilters() {
+  search.value = ''
+  navigateTo({ query: { ...route.query, q: undefined, assignee: undefined, priority: undefined, label: undefined } }, { replace: true })
+}
+// The text box updates the address a moment after typing stops
+const search = ref(String(route.query.q ?? ''))
+let searchTimer
+watch(search, (value) => {
+  clearTimeout(searchTimer)
+  searchTimer = setTimeout(() => setFilter('q', value.trim()), 250)
+})
+watch(() => route.query.q, (q) => { if ((q ?? '') !== search.value.trim()) search.value = String(q ?? '') })
+
+function matches(task) {
+  const f = filters.value
+  if (f.q && !`${task.code} ${task.title}`.toLowerCase().includes(f.q)) return false
+  if (f.assignee === 'me' && task.assignee?.id !== user.value?.id) return false
+  if (f.assignee === 'none' && task.assignee) return false
+  if (/^\d+$/.test(f.assignee) && task.assignee?.id !== Number(f.assignee)) return false
+  if (f.priority && task.priority !== f.priority) return false
+  if (f.label && !task.labels?.some(l => l.id === Number(f.label))) return false
+  return true
+}
+const totalShown = computed(() => columns.value.reduce((n, c) => n + c.tasks.length, 0))
+const totalTasks = computed(() => tasks.value.filter(t => !isHidden(t.id)).length)
 
 // Task dialog: new (optionally in a column) or open an existing task
 const taskDialog = reactive({ open: false, task: null, status: 'todo' })
@@ -33,7 +73,7 @@ function openTaskById(id) {
 }
 async function onTaskChanged() {
   taskDialog.open = false
-  await Promise.all([refreshTasks(), refresh(), activityFeed.value?.refresh()]) // the board, progress/counts and activity
+  await Promise.all([refreshTasks(), refresh(), refreshLabels(), activityFeed.value?.refresh()]) // the board, progress/counts, labels and activity
 }
 
 // Quick actions from a card's ⋯ menu
@@ -96,6 +136,8 @@ const dropTarget = ref(null)  // { status, index } among the column's other task
 const boardError = ref('')
 
 function onDragStart(event, task) {
+  // Moving between hidden cards would land it in surprising places
+  if (filtering.value) return event.preventDefault()
   dragging.value = task
   event.dataTransfer.effectAllowed = 'move'
   event.dataTransfer.setData('text/plain', task.code)
@@ -295,7 +337,40 @@ async function confirmDelete() {
             New task
           </button>
         </div>
-        <p class="hidden md:block text-xs text-muted -mt-1">Drag cards to move them. Click a card to open it.</p>
+        <!-- Filters -->
+        <div class="flex flex-wrap items-center gap-2">
+          <label class="relative w-full sm:w-60">
+            <span class="sr-only">Filter tasks by title or code</span>
+            <span class="material-symbols-outlined pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-[18px] text-muted" aria-hidden="true">filter_list</span>
+            <input v-model="search" type="search" class="field-input !py-2 !pl-9 text-sm" placeholder="Filter by title or code" />
+          </label>
+          <select aria-label="Filter by assignee" :value="filters.assignee" class="field-input !w-auto !py-2 !pr-9 text-sm" @change="setFilter('assignee', $event.target.value)">
+            <option value="">Anyone</option>
+            <option value="me">Assigned to me</option>
+            <option value="none">Unassigned</option>
+            <option v-for="m in project.members" :key="m.id" :value="String(m.id)">{{ m.name }}</option>
+          </select>
+          <select aria-label="Filter by priority" :value="filters.priority" class="field-input !w-auto !py-2 !pr-9 text-sm" @change="setFilter('priority', $event.target.value)">
+            <option value="">Any priority</option>
+            <option value="urgent">Urgent</option>
+            <option value="high">High</option>
+            <option value="medium">Medium</option>
+            <option value="low">Low</option>
+          </select>
+          <select v-if="labels.length || filters.label" aria-label="Filter by label" :value="filters.label" class="field-input !w-auto !py-2 !pr-9 text-sm" @change="setFilter('label', $event.target.value)">
+            <option value="">Any label</option>
+            <option v-for="l in labels" :key="l.id" :value="String(l.id)">{{ l.name }}</option>
+          </select>
+          <button type="button" class="btn-secondary !px-3 !py-2 text-sm" @click="showLabels = true">
+            <span class="material-symbols-outlined text-[18px]" aria-hidden="true">label</span>
+            Labels
+          </button>
+          <button v-if="filtering" type="button" class="px-2 py-2 text-sm font-medium text-accent-fg hover:underline" @click="clearFilters">Clear filters</button>
+        </div>
+        <p v-if="filtering" class="text-xs text-muted" aria-live="polite">
+          Showing {{ totalShown }} of {{ totalTasks }} {{ totalTasks === 1 ? 'task' : 'tasks' }}.<span class="hidden md:inline"> Dragging is paused while filters are on.</span>
+        </p>
+        <p v-else class="hidden md:block text-xs text-muted">Drag cards to move them. Click a card to open it.</p>
         <p v-if="boardError" role="alert" class="rounded-lg border border-danger/30 bg-danger/10 px-4 py-2.5 text-sm text-danger">{{ boardError }}</p>
         <div class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
           <div
@@ -324,13 +399,13 @@ async function confirmDelete() {
               </button>
             </div>
             <div v-if="tasksPending && !tasks.length" class="h-20 animate-pulse rounded-lg bg-surface"></div>
-            <p v-else-if="!col.tasks.length && dropTarget?.status !== col.value" class="rounded-lg border border-dashed border-border py-6 text-center text-xs text-muted">No tasks</p>
+            <p v-else-if="!col.tasks.length && dropTarget?.status !== col.value" class="rounded-lg border border-dashed border-border py-6 text-center text-xs text-muted">{{ filtering ? 'No matching tasks' : 'No tasks' }}</p>
             <template v-for="task in col.tasks" :key="task.id">
             <div v-if="showMarkerBefore(col, task)" class="h-1 rounded-full bg-accent" aria-hidden="true"></div>
             <!-- The title is the card's button; clicking anywhere else on it opens it too -->
             <article
               :data-task-id="task.id"
-              draggable="true"
+              :draggable="!filtering"
               :class="[
                 'flex cursor-pointer flex-col gap-2 rounded-lg border border-border bg-surface p-3 transition hover:border-accent/40 focus-within:border-accent/60',
                 dragging?.id === task.id && 'opacity-40',
@@ -358,6 +433,10 @@ async function confirmDelete() {
                 <template v-if="task.type === 'bug'"><span class="material-symbols-outlined align-[-3px] mr-1 text-[16px] text-danger" title="Bug" aria-hidden="true">bug_report</span><span class="sr-only">Bug: </span></template>
                 <button type="button" class="text-left hover:text-accent-fg focus-visible:outline-none focus-visible:underline" @click.stop="openTask(task)"><span class="sr-only">{{ task.code }}: </span>{{ task.title }}</button>
               </p>
+              <ul v-if="task.labels?.length" class="flex flex-wrap gap-1" aria-label="Labels">
+                <li v-for="l in task.labels.slice(0, 3)" :key="l.id" :class="['rounded-full px-2 py-0.5 text-[11px] font-semibold', labelColor(l.color).chip]">{{ l.name }}</li>
+                <li v-if="task.labels.length > 3" class="rounded-full bg-surface-2 px-2 py-0.5 text-[11px] text-muted" :title="task.labels.slice(3).map(l => l.name).join(', ')">+{{ task.labels.length - 3 }}<span class="sr-only"> more: {{ task.labels.slice(3).map(l => l.name).join(', ') }}</span></li>
+              </ul>
               <div class="flex items-center justify-between gap-2 text-xs text-muted">
                 <span class="flex items-center gap-1.5 min-w-0">
                   <span class="flex size-5 shrink-0 items-center justify-center rounded-full bg-surface-2 text-[10px] font-semibold text-fg">{{ initials(task.assignee?.name) }}</span>
@@ -395,6 +474,14 @@ async function confirmDelete() {
         @close="showMembers = false"
         @changed="onMembersChanged"
         @left="onLeft"
+      />
+
+      <ProjectLabelsModal
+        :open="showLabels"
+        :project-id="project.id"
+        :can-delete="!!project.can?.delete"
+        @close="showLabels = false"
+        @changed="refreshLabels(); refreshTasks(); activityFeed?.refresh()"
       />
 
       <TaskFormModal

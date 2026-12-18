@@ -5,6 +5,7 @@ namespace App\Http\Requests\Tasks;
 use App\Enums\TaskPriority;
 use App\Enums\TaskStatus;
 use App\Enums\TaskType;
+use App\Models\Label;
 use App\Models\Project;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
@@ -48,6 +49,9 @@ class StoreTaskRequest extends FormRequest
             // Only people on the project can be assigned
             'assignee_id' => ['nullable', 'integer', Rule::exists('project_user', 'user_id')->where('project_id', $this->project()->id)],
             'due_date' => ['nullable', 'date'],
+            // The project's own labels, replacing the task's current ones
+            'label_ids' => ['sometimes', 'array', 'max:'.Label::MAX_PER_TASK],
+            'label_ids.*' => ['integer', 'distinct', Rule::exists('labels', 'id')->where('project_id', $this->project()->id)],
         ];
     }
 
@@ -58,6 +62,8 @@ class StoreTaskRequest extends FormRequest
     {
         return [
             'assignee_id.exists' => 'The assignee must be a member of this project.',
+            'label_ids.max' => 'A task can have up to '.Label::MAX_PER_TASK.' labels.',
+            'label_ids.*.exists' => 'One of the labels isn\'t in this project.',
         ];
     }
 }

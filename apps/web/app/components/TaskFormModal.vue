@@ -34,12 +34,13 @@ const PRIORITIES = [
 const isEdit = computed(() => !!props.task)
 const empty = () => ({
   project_id: '', title: '', description: '', type: 'task', status: 'todo',
-  priority: 'medium', assignee_id: '', due_date: '', story_points: '',
+  priority: 'medium', assignee_id: '', due_date: '', story_points: '', label_ids: [],
 })
 const form = reactive(empty())
 const loaded = ref(null)      // the task as the API returned it (edit)
 const projects = ref([])      // choices when no project was given
 const members = ref([])
+const labels = ref([])        // the project's labels
 const loading = ref(false)
 const loadError = ref('')
 const saving = ref(false)
@@ -61,6 +62,7 @@ watch(() => props.open, (open) => {
   loaded.value = null
   projects.value = []
   members.value = []
+  labels.value = []
   errors.value = {}
   generalError.value = ''
   loadError.value = ''
@@ -88,14 +90,21 @@ async function load() {
         assignee_id: t.assignee?.id ?? '',
         due_date: t.due_on ?? '',
         story_points: t.story_points ?? '',
+        label_ids: (t.labels ?? []).map(l => l.id),
       })
-      members.value = props.project?.id === t.project.id && props.project.members
-        ? props.project.members
-        : (await request(`/projects/${t.project.id}`)).members
+      ;[members.value, labels.value] = await Promise.all([
+        props.project?.id === t.project.id && props.project.members
+          ? props.project.members
+          : request(`/projects/${t.project.id}`).then(p => p.members),
+        request(`/projects/${t.project.id}/labels`),
+      ])
     } else if (props.project) {
       form.project_id = props.project.id
       form.status = props.defaultStatus
-      members.value = props.project.members ?? (await request(`/projects/${props.project.id}`)).members
+      ;[members.value, labels.value] = await Promise.all([
+        props.project.members ?? request(`/projects/${props.project.id}`).then(p => p.members),
+        request(`/projects/${props.project.id}/labels`),
+      ])
     } else {
       projects.value = (await request('/projects')).filter(p => p.status !== 'archived')
       form.project_id = projects.value[0]?.id ?? ''
@@ -112,12 +121,21 @@ async function load() {
   if (props.open) document.getElementById('task-title')?.focus()
 }
 
-// Picking a project (create anywhere) changes who can be assigned
-watch(() => form.project_id, (id) => {
+// Picking a project (create anywhere) changes who can be assigned and the labels
+watch(() => form.project_id, async (id) => {
   if (!projects.value.length) return
   members.value = projects.value.find(p => p.id === Number(id))?.members ?? []
   if (form.assignee_id && !members.value.some(m => m.id === Number(form.assignee_id))) form.assignee_id = ''
+  form.label_ids = []
+  labels.value = []
+  if (id) labels.value = await request(`/projects/${id}/labels`).catch(() => [])
 })
+// "label_ids" itself, or one of them ("label_ids.0")
+const labelError = computed(() => Object.entries(errors.value).find(([k]) => k.startsWith('label_ids'))?.[1])
+function onLabelCreated(label) {
+  labels.value = [...labels.value, label].sort((a, b) => a.name.localeCompare(b.name))
+  extrasChanged.value = true // the board's label filter needs it
+}
 
 const canAssignToMe = computed(() => user.value && members.value.some(m => m.id === user.value.id) && Number(form.assignee_id) !== user.value.id)
 const canDelete = computed(() => isEdit.value && loaded.value?.can?.delete)
@@ -135,6 +153,7 @@ async function submit() {
     assignee_id: form.assignee_id ? Number(form.assignee_id) : null,
     due_date: form.due_date || null,
     story_points: form.story_points === '' || form.story_points === null ? null : Number(form.story_points),
+    label_ids: form.label_ids,
   }
   try {
     if (taskId.value) {
@@ -231,6 +250,15 @@ async function remove() {
         <textarea id="task-description" v-model="form.description" rows="4" class="field-input resize-y" maxlength="10000" placeholder="Details, steps to reproduce, links…"></textarea>
         <p v-if="errors.description" class="text-xs text-danger">{{ errors.description }}</p>
       </div>
+
+      <TaskLabelPicker
+        v-model="form.label_ids"
+        :project-id="Number(form.project_id) || null"
+        :labels="labels"
+        :disabled="busy"
+        @created="onLabelCreated"
+      />
+      <p v-if="labelError" class="-mt-2 text-xs text-danger">{{ labelError }}</p>
 
       <TaskAttachments
         ref="files"

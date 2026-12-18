@@ -4,6 +4,7 @@ use App\Http\Controllers\Api\AccountController;
 use App\Http\Controllers\Api\ActivityController;
 use App\Http\Controllers\Api\AuthController;
 use App\Http\Controllers\Api\DashboardController;
+use App\Http\Controllers\Api\LabelController;
 use App\Http\Controllers\Api\PasswordResetController;
 use App\Http\Controllers\Api\ProjectController;
 use App\Http\Controllers\Api\ProjectInvitationController;
@@ -76,6 +77,10 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::apiResource('projects', ProjectController::class);
     Route::get('projects/{project}/tasks', [ProjectController::class, 'tasks']);
     Route::get('projects/{project}/activity', [ActivityController::class, 'project']);
+    Route::get('projects/{project}/labels', [LabelController::class, 'index']);
+    Route::post('projects/{project}/labels', [LabelController::class, 'store'])->middleware('throttle:30,1');
+    Route::patch('labels/{label}', [LabelController::class, 'update'])->whereNumber('label');
+    Route::delete('labels/{label}', [LabelController::class, 'destroy'])->whereNumber('label');
     // Adding by email says whether an account exists, so keep it slow to probe
     Route::post('projects/{project}/members', [ProjectMemberController::class, 'store'])->middleware('throttle:30,1');
     Route::delete('projects/{project}/members/{user}', [ProjectMemberController::class, 'destroy']);
