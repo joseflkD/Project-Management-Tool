@@ -364,6 +364,9 @@ async function confirmDelete() {
                   <span class="truncate">{{ task.assignee?.name ?? 'Unassigned' }}</span>
                 </span>
                 <span class="flex shrink-0 items-center gap-2.5">
+                  <span v-if="task.comments_count" class="flex items-center gap-0.5" :title="`${task.comments_count} ${task.comments_count === 1 ? 'comment' : 'comments'}`">
+                    <span class="material-symbols-outlined text-[15px]" aria-hidden="true">chat_bubble</span>{{ task.comments_count }}<span class="sr-only"> {{ task.comments_count === 1 ? 'comment' : 'comments' }}</span>
+                  </span>
                   <span v-if="task.attachments_count" class="flex items-center gap-0.5" :title="`${task.attachments_count} ${task.attachments_count === 1 ? 'file' : 'files'}`">
                     <span class="material-symbols-outlined text-[15px]" aria-hidden="true">attach_file</span>{{ task.attachments_count }}<span class="sr-only"> {{ task.attachments_count === 1 ? 'file' : 'files' }}</span>
                   </span>

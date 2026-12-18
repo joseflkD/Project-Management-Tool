@@ -92,7 +92,7 @@ class ProjectController extends Controller
 
         $tasks = $project->tasks()
             ->with(['project', 'assignee'])
-            ->withCount('attachments')
+            ->withCount(['attachments', 'comments'])
             ->orderByRaw("case status when 'todo' then 0 when 'in_progress' then 1 when 'review' then 2 else 3 end")
             ->orderBy('position')
             ->orderBy('id')

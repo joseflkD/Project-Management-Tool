@@ -5,7 +5,7 @@
     `defaultStatus` for the column it was opened from.
   - Create anywhere: pass neither, and pick the project in the form.
   Files can be added either way; when creating, they upload once the task
-  exists. Emits `saved` and `deleted` with the task.
+  exists. An existing task also shows its comments, below the form. Emits `saved` and `deleted` with the task.
 -->
 <script setup>
 const props = defineProps({
@@ -51,7 +51,7 @@ const uploading = ref(false)
 const busy = computed(() => saving.value || deleting.value || uploading.value)
 const files = ref(null)          // the TaskAttachments component
 const created = ref(null)        // a new task whose files didn't all upload: the dialog now edits it
-const filesChanged = ref(false)  // files added or removed: the page behind needs refreshing
+const extrasChanged = ref(false) // files or comments changed: the page behind needs refreshing
 const openCount = ref(0)         // a fresh file list each time the dialog opens
 const taskId = computed(() => props.task?.id ?? created.value?.id ?? null)
 
@@ -66,7 +66,7 @@ watch(() => props.open, (open) => {
   loadError.value = ''
   confirmingDelete.value = false
   created.value = null
-  filesChanged.value = false
+  extrasChanged.value = false
   uploading.value = false
   openCount.value++
   load()
@@ -167,7 +167,7 @@ async function submit() {
 
 // Closing after files changed, or after creating a task, still refreshes the page
 function close() {
-  if (created.value || filesChanged.value) emit('saved', created.value ?? loaded.value)
+  if (created.value || extrasChanged.value) emit('saved', created.value ?? loaded.value)
   else emit('close')
 }
 
@@ -239,7 +239,7 @@ async function remove() {
         :attachments="loaded?.attachments ?? []"
         :disabled="saving || deleting"
         @busy="uploading = $event"
-        @changed="filesChanged = true"
+        @changed="extrasChanged = true"
       />
 
       <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
@@ -307,7 +307,7 @@ async function remove() {
           </template>
         </div>
         <div class="flex justify-end gap-3">
-          <button type="button" class="btn-secondary" :disabled="busy" @click="close">{{ created || filesChanged ? 'Close' : 'Cancel' }}</button>
+          <button type="button" class="btn-secondary" :disabled="busy" @click="close">{{ created || extrasChanged ? 'Close' : 'Cancel' }}</button>
           <button type="submit" class="btn-primary !py-2.5" :disabled="busy || !form.title.trim() || !form.project_id">
             <span v-if="saving || (uploading && !isEdit)" class="material-symbols-outlined animate-spin text-[18px]" aria-hidden="true">progress_activity</span>
             {{ saving ? 'Saving…' : uploading && !isEdit ? 'Uploading files…' : taskId ? 'Save changes' : 'Create task' }}
@@ -315,5 +315,13 @@ async function remove() {
         </div>
       </div>
     </form>
+
+    <TaskComments
+      v-if="isEdit && loaded && !loading && !loadError"
+      :key="openCount"
+      :task-id="task.id"
+      class="mt-6 border-t border-border pt-5"
+      @changed="extrasChanged = true"
+    />
   </AppModal>
 </template>
