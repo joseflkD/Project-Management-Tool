@@ -88,7 +88,7 @@ class DashboardController extends Controller
     /**
      * The next three open tasks with a due date.
      *
-     * @return list<array{title: string, date: string, priority: string, color: string}>
+     * @return list<array{id: int, code: string, project_id: int, title: string, date: string, priority: string, color: string}>
      */
     private function upcomingDeadlines(User $user): array
     {
@@ -97,11 +97,15 @@ class DashboardController extends Controller
             ->whereDate('due_date', '>=', today())
             ->orderBy('due_date')
             ->limit(3)
+            ->with('project:id,key')
             ->get()
             ->map(function (Task $task) {
                 [$priority, $color] = $task->priority->badge();
 
                 return [
+                    'id' => $task->id,
+                    'code' => $task->code,
+                    'project_id' => $task->project_id,
                     'title' => $task->title,
                     'date' => $task->due_date->format('M j, Y'),
                     'priority' => $priority,

@@ -10,11 +10,6 @@ defineEmits(['close'])
 // The phone menu always shows labels, even if the desktop sidebar is collapsed
 const showLabels = computed(() => props.mobileOpen || !props.collapsed)
 
-const project = {
-  name: 'Project Manager',
-  version: 'Sprint v2.4',
-}
-
 const route = useRoute()
 
 // Open tasks assigned to the user, for the My Tasks badge
@@ -58,18 +53,6 @@ const navItems = computed(() => [
         >
           <span class="material-symbols-outlined text-[22px]" aria-hidden="true">close</span>
         </button>
-      </div>
-
-      <!-- Current project -->
-      <div
-        v-if="showLabels"
-        class="flex items-center gap-3 rounded-xl border border-border bg-surface-2 px-3 py-2.5"
-      >
-        <span class="material-symbols-outlined text-[20px] text-accent-fg" aria-hidden="true">view_kanban</span>
-        <div class="flex flex-col overflow-hidden">
-          <span class="text-sm font-semibold text-fg truncate">{{ project.name }}</span>
-          <span class="text-xs text-muted">{{ project.version }}</span>
-        </div>
       </div>
 
       <!-- Navigation -->

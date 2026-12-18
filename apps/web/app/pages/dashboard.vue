@@ -21,35 +21,18 @@ const openTaskCount = computed(() => (stats.value?.todo ?? 0) + (stats.value?.in
 // Compute greeting based on current hour
 const greeting = computed(() => {
   const hour = new Date().getHours()
-  if (hour >= 5 && hour < 12) return 'Good Morning'
-  if (hour >= 12 && hour < 17) return 'Good Afternoon'
-  if (hour >= 17 && hour < 21) return 'Good Evening'
-  return 'Good Night'
+  if (hour >= 5 && hour < 12) return 'Good morning'
+  if (hour >= 12 && hour < 17) return 'Good afternoon'
+  if (hour >= 17 && hour < 21) return 'Good evening'
+  return 'Good night'
 })
 
 const userName = computed(() => user.value?.name?.split(' ')[0] || 'there')
 
-// Burndown chart data (can come from stats later)
-const burnDownData = [
-  { day: 1, value: 42 }, { day: 2, value: 36 }, { day: 3, value: 30 },
-  { day: 4, value: 25 }, { day: 5, value: 20 }, { day: 6, value: 12 },
-  { day: 7, value: 8 },  { day: 8, value: 4 },  { day: 9, value: 2 }, { day: 10, value: 0 },
-]
-const maxX = 100
-const maxY = 50
-const stepX = maxX / (burnDownData.length - 1)
-
-const chartPath = computed(() => {
-  let path = `M0 ${maxY - burnDownData[0].value}`
-  for (let i = 1; i < burnDownData.length; i++) {
-    path += ` L${stepX * i} ${maxY - burnDownData[i].value}`
-  }
-  return path
-})
-const idealPath = computed(() => {
-  return `M0 ${maxY - burnDownData[0].value} L${maxX} ${maxY - burnDownData[burnDownData.length - 1].value}`
-})
-
+// What's on your plate: open tasks assigned to you, and how many are late
+const today = new Date().toLocaleDateString('en-CA') // YYYY-MM-DD, local
+const myOpen = computed(() => (tasksData.value ?? []).filter(t => t.status !== 'done'))
+const myOverdue = computed(() => myOpen.value.filter(t => t.due_on && t.due_on < today).length)
 
 // Colour classes per tone, written out in full so Tailwind keeps them
 const toneClasses = {
@@ -64,8 +47,8 @@ const toneClasses = {
 const kanbanColumns = computed(() => {
   const tasks = tasksData.value || []
   const cols = [
-    { column: 'To Do',       key: 'todo',        tone: 'muted' },
-    { column: 'In Progress', key: 'in_progress', tone: 'accent' },
+    { column: 'To do',       key: 'todo',        tone: 'muted' },
+    { column: 'In progress', key: 'in_progress', tone: 'accent' },
     { column: 'Review',      key: 'review',      tone: 'warning' },
   ]
   return cols.map(col => ({
@@ -76,28 +59,34 @@ const kanbanColumns = computed(() => {
 })
 
 
-// Stats fallback
-const kpiCards = computed(() => [
-  { label: 'Sprint Velocity', value: stats.value?.velocity ?? '–', unit: 'pts', change: stats.value?.velocity_change ?? null, icon: 'speed', tone: (stats.value?.velocity_change ?? 0) < 0 ? 'danger' : 'success' },
-  { label: 'Open Bugs', value: stats.value?.open_bugs ?? '–', sub: stats.value?.critical_bugs ? `${stats.value.critical_bugs} Critical` : '–', icon: 'bug_report', tone: 'danger' },
-  { label: 'Active Projects', value: stats.value?.active_projects ?? '–', sub: 'All on track', icon: 'rocket_launch', tone: 'accent' },
-])
+// The three numbers at the top. Velocity is story points finished in the
+// last 14 days, compared with the 14 days before (see DashboardController).
+const kpiCards = computed(() => {
+  const s = stats.value
+  const urgent = s?.critical_bugs ?? 0
+  return [
+    {
+      label: 'Points completed', value: s?.velocity, unit: 'pts', note: 'Last 14 days',
+      change: s?.velocity_change ?? null,
+    },
+    {
+      label: 'Open bugs', value: s?.open_bugs,
+      note: urgent ? `${urgent} urgent` : 'None urgent', noteTone: urgent ? 'danger' : 'muted',
+    },
+    { label: 'Active projects', value: s?.active_projects, link: { to: '/projects', label: 'View projects' } },
+  ]
+})
 
 const taskDistribution = computed(() => [
-  { label: 'To Do',   pct: stats.value?.todo_pct ?? 35, count: stats.value?.todo ?? 8,         tone: 'muted' },
-  { label: 'In Prog', pct: stats.value?.prog_pct ?? 55, count: stats.value?.in_progress ?? 12, tone: 'accent' },
-  { label: 'Review',  pct: stats.value?.rev_pct ?? 15,  count: stats.value?.review ?? 3,       tone: 'warning' },
-  { label: 'Done',    pct: stats.value?.done_pct ?? 45, count: stats.value?.done ?? 14,        tone: 'success' },
+  { label: 'To do',       pct: stats.value?.todo_pct ?? 0, count: stats.value?.todo ?? 0,        tone: 'muted' },
+  { label: 'In progress', pct: stats.value?.prog_pct ?? 0, count: stats.value?.in_progress ?? 0, tone: 'accent' },
+  { label: 'Review',      pct: stats.value?.rev_pct ?? 0,  count: stats.value?.review ?? 0,      tone: 'warning' },
+  { label: 'Done',        pct: stats.value?.done_pct ?? 0, count: stats.value?.done ?? 0,        tone: 'success' },
 ])
 
-// The API sends deadline colours as red / yellow / blue
+// The API sends deadline colours as red / yellow / blue, and priorities in capitals
 const deadlineTone = { red: 'danger', yellow: 'warning', blue: 'accent' }
-
-const deadlinesData = computed(() => stats.value?.deadlines || [
-  { title: 'Beta Release', date: 'Mar 24, 2026', priority: 'HIGH', color: 'red' },
-  { title: 'Client Demo', date: 'Feb 26, 2026', priority: 'MED', color: 'yellow' },
-  { title: 'Design Review', date: 'Jan 28, 2026', priority: 'LOW', color: 'blue' },
-])
+const sentenceCase = (word) => word ? word[0] + word.slice(1).toLowerCase() : ''
 </script>
 
 <template>
@@ -106,73 +95,75 @@ const deadlinesData = computed(() => stats.value?.deadlines || [
     <div class="flex flex-col sm:flex-row justify-between items-start sm:items-end gap-4">
       <div>
         <h1 class="text-3xl font-bold text-fg tracking-tight">{{ greeting }}, {{ userName }}</h1>
-        <p class="text-muted mt-1">Here is the latest update on your active sprints.</p>
+        <p class="text-muted mt-1">
+          <template v-if="!tasksData">&nbsp;</template>
+          <template v-else-if="!myOpen.length">Nothing is assigned to you right now.</template>
+          <template v-else>
+            You have {{ myOpen.length }} open {{ myOpen.length === 1 ? 'task' : 'tasks' }}<template v-if="myOverdue">, <NuxtLink to="/my-tasks" class="font-medium text-danger hover:underline">{{ myOverdue }} overdue</NuxtLink></template>.
+          </template>
+        </p>
       </div>
       <button type="button" @click="Object.assign(taskDialog, { open: true, task: null })" class="flex items-center gap-2 px-4 py-2.5 bg-accent hover:bg-accent-hover text-white text-sm font-semibold rounded-lg shadow-lg shadow-accent/25 transition-all active:scale-95">
         <span class="material-symbols-outlined text-[18px]" aria-hidden="true">add</span>
-        Create New Task
+        New task
       </button>
     </div>
 
     <!-- KPI Cards -->
     <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
-      <div v-for="card in kpiCards" :key="card.label"
-        class="bg-surface rounded-xl p-5 border border-border flex flex-col gap-1 relative overflow-hidden group">
-        <div class="absolute right-0 top-0 p-4 opacity-25 group-hover:opacity-15 transition-opacity">
-          <span :class="['material-symbols-outlined !text-7xl', toneClasses[card.tone].text]" aria-hidden="true">{{ card.icon }}</span>
-        </div>
+      <div v-for="card in kpiCards" :key="card.label" class="bg-surface rounded-xl p-5 border border-border flex flex-col">
         <p class="text-muted text-sm font-medium">{{ card.label }}</p>
-        <div class="flex items-end gap-3 mt-1">
-          <p class="text-fg text-3xl font-bold">{{ card.value }}{{ card.unit ? ' ' + card.unit : '' }}</p>
-          <span v-if="card.change" :class="['flex items-center text-xs font-semibold px-2 py-1 rounded-md mb-1 border', toneClasses[card.tone].soft]">
-            <span class="material-symbols-outlined text-[14px] mr-1" aria-hidden="true">{{ card.change > 0 ? 'trending_up' : 'trending_down' }}</span>{{ card.change > 0 ? '+' : '' }}{{ card.change }}%
+        <p class="mt-2 text-fg text-3xl font-bold tabular-nums">
+          <span v-if="card.value === undefined" class="inline-block h-8 w-16 animate-pulse rounded bg-surface-2 align-middle" aria-label="Loading"></span>
+          <template v-else>{{ card.value }}<span v-if="card.unit" class="ml-1 text-base font-semibold text-muted">{{ card.unit }}</span></template>
+        </p>
+        <p class="mt-1 flex flex-wrap items-center gap-x-2 text-sm">
+          <span v-if="card.note" :class="toneClasses[card.noteTone ?? 'muted'].text">{{ card.note }}</span>
+          <span v-if="card.change" :class="['w-full font-medium', card.change > 0 ? 'text-success' : 'text-danger']">
+            <span class="material-symbols-outlined align-[-3px] text-[16px]" aria-hidden="true">{{ card.change > 0 ? 'trending_up' : 'trending_down' }}</span>
+            {{ card.change > 0 ? '+' : '' }}{{ card.change }}% <span class="font-normal text-muted">vs the 14 days before</span>
           </span>
-          <span v-else-if="card.sub" :class="['text-sm font-medium mb-1', toneClasses[card.tone].text]">{{ card.sub }}</span>
-        </div>
+          <NuxtLink v-if="card.link" :to="card.link.to" class="font-medium text-accent-fg hover:underline">{{ card.link.label }}</NuxtLink>
+        </p>
       </div>
     </div>
 
     <!-- Charts Row -->
     <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
-      <!-- Burn Down -->
-      <div class="bg-surface rounded-xl border border-border p-6 flex flex-col justify-between">
-        <div class="flex justify-between items-start mb-4">
-          <div>
-            <h3 class="text-fg font-semibold text-lg">Sprint Burn-down</h3>
-            <p class="text-muted text-sm">85% Completed</p>
-          </div>
+      <!-- Upcoming deadlines -->
+      <div class="bg-surface rounded-xl border border-border p-6 flex flex-col">
+        <h3 class="text-fg font-semibold text-lg">Upcoming deadlines</h3>
+        <p class="text-muted text-sm">The next open tasks with a due date</p>
+        <div v-if="!stats" class="mt-5 flex flex-col gap-2" aria-hidden="true">
+          <div v-for="i in 3" :key="i" class="h-12 animate-pulse rounded-lg bg-surface-2"></div>
         </div>
-        <div class="relative h-48 w-full mt-2">
-          <svg class="w-full h-full overflow-visible" preserveAspectRatio="none" viewBox="0 0 100 50">
-            <line class="stroke-border" stroke-width="0.5" x1="0" x2="100" y1="0" y2="0"></line>
-            <line class="stroke-border" stroke-width="0.5" x1="0" x2="100" y1="25" y2="25"></line>
-            <line class="stroke-border" stroke-width="0.5" x1="0" x2="100" y1="50" y2="50"></line>
-            <path :d="idealPath" fill="none" class="stroke-muted" stroke-dasharray="2,2" stroke-width="1"></path>
-            <path :d="chartPath" fill="none" class="stroke-accent-fg" stroke-linecap="round" stroke-width="2"></path>
-            <defs>
-              <linearGradient id="chartGradient" x1="0" x2="0" y1="0" y2="1">
-                <stop offset="0%" stop-color="rgb(var(--accent))" stop-opacity="0.25"></stop>
-                <stop offset="100%" stop-color="rgb(var(--accent))" stop-opacity="0"></stop>
-              </linearGradient>
-            </defs>
-            <path :d="chartPath + ' L100 50 L0 50 Z'" fill="url(#chartGradient)"></path>
-          </svg>
-        </div>
-        <div class="flex justify-between text-xs text-muted font-medium mt-4 pt-4 border-t border-border">
-          <span v-for="point in burnDownData" :key="point.day" class="whitespace-nowrap">{{ point.day === 1 ? 'Day 1' : point.day }}</span>
-        </div>
+        <p v-else-if="!stats.deadlines?.length" class="mt-5 text-sm text-muted">No open task has a due date coming up.</p>
+        <ul v-else class="mt-4 -mx-2 flex flex-col">
+          <li v-for="deadline in stats.deadlines" :key="deadline.id">
+            <NuxtLink :to="`/projects/${deadline.project_id}?task=${deadline.id}`"
+              class="flex items-center gap-3 rounded-lg p-2 transition-colors hover:bg-surface-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent">
+              <span class="min-w-0 flex-1">
+                <span class="block truncate text-sm font-medium text-fg">{{ deadline.title }}</span>
+                <span class="text-xs text-muted"><span class="font-mono">{{ deadline.code }}</span> · due {{ deadline.date }}</span>
+              </span>
+              <span :class="['shrink-0 rounded px-2 py-0.5 text-xs font-semibold border', toneClasses[deadlineTone[deadline.color] ?? 'accent'].soft]">
+                {{ sentenceCase(deadline.priority) }}<span class="sr-only"> priority</span>
+              </span>
+            </NuxtLink>
+          </li>
+        </ul>
       </div>
 
       <!-- Task Distribution -->
       <div class="bg-surface rounded-xl border border-border p-6">
         <div class="flex justify-between items-start mb-6">
           <div>
-            <h3 class="text-fg font-semibold text-lg">Task Distribution</h3>
-            <p class="text-muted text-sm">{{ openTaskCount }} open {{ openTaskCount === 1 ? 'task' : 'tasks' }}</p>
+            <h3 class="text-fg font-semibold text-lg">Task distribution</h3>
+            <p class="text-muted text-sm">{{ openTaskCount }} open {{ openTaskCount === 1 ? 'task' : 'tasks' }} across your projects</p>
           </div>
         </div>
         <div class="space-y-5">
-          <div v-for="item in taskDistribution" :key="item.label" class="grid grid-cols-[80px_1fr_40px] items-center gap-4">
+          <div v-for="item in taskDistribution" :key="item.label" class="grid grid-cols-[88px_1fr_40px] items-center gap-4">
             <span class="text-sm font-medium text-muted">{{ item.label }}</span>
             <div class="h-2.5 w-full bg-surface-2 rounded-full overflow-hidden">
               <div :class="['h-full rounded-full', toneClasses[item.tone].bar]" :style="{ width: item.pct + '%' }"></div>
@@ -187,13 +178,13 @@ const deadlinesData = computed(() => stats.value?.deadlines || [
     <div class="grid grid-cols-1 xl:grid-cols-3 gap-6 pb-6">
       <div class="xl:col-span-2 flex flex-col gap-4">
         <div class="flex items-center justify-between">
-          <h3 class="text-fg text-lg font-bold">My Active Tasks</h3>
+          <h3 class="text-fg text-lg font-bold">My active tasks</h3>
           <NuxtLink class="text-accent-fg text-sm font-semibold hover:underline" to="/my-tasks">View all</NuxtLink>
         </div>
         <div class="grid grid-cols-1 sm:grid-cols-3 gap-4 h-full">
           <div v-for="column in kanbanColumns" :key="column.column" class="flex flex-col gap-3 rounded-xl bg-surface-2/60 p-3">
             <div class="flex items-center justify-between px-1">
-              <span :class="['flex items-center gap-2 text-xs font-bold uppercase tracking-wider', toneClasses[column.tone].text]">
+              <span :class="['flex items-center gap-2 text-sm font-semibold', toneClasses[column.tone].text]">
                 <span :class="['size-1.5 rounded-full', toneClasses[column.tone].bar]"></span>
                 {{ column.column }}
               </span>
@@ -237,7 +228,7 @@ const deadlinesData = computed(() => stats.value?.deadlines || [
       <div class="flex flex-col gap-6">
         <!-- Activity Feed -->
         <div class="bg-surface border border-border rounded-xl p-5 flex-1">
-          <h3 class="text-fg text-base font-bold mb-4">Team Activity</h3>
+          <h3 class="text-fg text-base font-bold mb-4">Team activity</h3>
           <div v-if="activityError" class="flex flex-col items-start gap-2 text-sm text-muted">
             Couldn't load the activity.
             <button type="button" class="font-semibold text-accent-fg hover:underline" @click="refreshActivity()">Try again</button>
@@ -251,26 +242,6 @@ const deadlinesData = computed(() => stats.value?.deadlines || [
           <ul v-else class="flex flex-col gap-4">
             <ActivityItem v-for="entry in activity" :key="entry.id" :entry="entry" />
           </ul>
-        </div>
-
-        <!-- Deadlines -->
-        <div class="bg-surface border border-border rounded-xl p-5">
-          <div class="flex justify-between items-center mb-4">
-            <h3 class="text-fg text-base font-bold">Deadlines</h3>
-            <span class="text-xs text-muted">Next 7 days</span>
-          </div>
-          <div class="flex flex-col gap-1">
-            <div v-for="(deadline, idx) in deadlinesData" :key="idx"
-              class="flex items-center justify-between p-2 hover:bg-surface-2 rounded-lg transition-colors cursor-pointer group">
-              <div class="flex flex-col">
-                <span class="text-sm font-medium text-fg group-hover:text-accent-fg transition-colors">{{ deadline.title }}</span>
-                <span class="text-xs text-muted">{{ deadline.date }}</span>
-              </div>
-              <span :class="['px-2 py-1 rounded text-[11px] font-bold border', toneClasses[deadlineTone[deadline.color] ?? 'accent'].soft]">
-                {{ deadline.priority }}
-              </span>
-            </div>
-          </div>
         </div>
       </div>
     </div>
