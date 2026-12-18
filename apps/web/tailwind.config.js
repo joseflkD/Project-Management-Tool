@@ -11,6 +11,13 @@ export default {
   ],
   theme: {
     extend: {
+      // Stronger than the built-in curves: quick to respond, gentle to settle.
+      // ease-out-strong for things appearing and leaving, ease-in-out-strong
+      // for things moving on screen.
+      transitionTimingFunction: {
+        'out-strong': 'cubic-bezier(0.23, 1, 0.32, 1)',
+        'in-out-strong': 'cubic-bezier(0.77, 0, 0.175, 1)',
+      },
       colors: {
         bg: token('bg'),
         surface: token('surface'),

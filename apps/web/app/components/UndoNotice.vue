@@ -22,11 +22,13 @@ watch(() => props.pending, async (now) => {
 <template>
   <Teleport to="body">
     <div class="pointer-events-none fixed inset-x-0 bottom-4 z-[70] flex justify-center px-4" role="status" aria-live="polite">
+      <!-- Rises from the bottom edge and leaves the same way. Transitions, not
+           keyframes, so a quick delete-undo-delete turns around mid-way. -->
       <Transition
-        enter-from-class="translate-y-2 opacity-0"
-        enter-active-class="transition duration-200 ease-out"
-        leave-to-class="opacity-0"
-        leave-active-class="transition duration-150 ease-in"
+        enter-from-class="translate-y-full opacity-0"
+        enter-active-class="transition-[opacity,transform] duration-[400ms] ease-[ease]"
+        leave-active-class="transition-[opacity,transform] duration-[400ms] ease-[ease]"
+        leave-to-class="translate-y-full opacity-0"
       >
         <div
           v-if="pending || error"
