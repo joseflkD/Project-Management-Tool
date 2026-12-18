@@ -87,6 +87,9 @@ class DashboardTest extends TestCase
         $this->assertSame(['Soonest', 'Middle', 'Later'], array_column($deadlines, 'title'));
         $this->assertSame(['HIGH', 'red'], [$deadlines[0]['priority'], $deadlines[0]['color']]);
         $this->assertSame(today()->addDay()->format('M j, Y'), $deadlines[0]['date']);
+        // Enough to link each one to its task
+        $soonest = Task::where('title', 'Soonest')->first();
+        $this->assertSame([$soonest->id, $soonest->code, $soonest->project_id], [$deadlines[0]['id'], $deadlines[0]['code'], $deadlines[0]['project_id']]);
     }
 
     public function test_my_tasks_are_the_users_open_assigned_tasks(): void

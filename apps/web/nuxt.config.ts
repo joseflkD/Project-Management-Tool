@@ -44,9 +44,10 @@ export default defineNuxtConfig({
   // Link Google Fonts + Material Symbols
   app: {
     head: {
+      htmlAttrs: { lang: 'en' },
       title: 'Tasklane – Project Management',
       meta: [
-        { name: 'description', content: 'Tasklane is a project management tool for developer teams: plan sprints, track work across lanes and ship on time.' },
+        { name: 'description', content: 'Tasklane is a project management tool for developer teams: plan work, track it across lanes and ship on time.' },
       ],
       link: [
         { rel: 'icon', type: 'image/svg+xml', href: '/favicon.svg' },

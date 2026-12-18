@@ -33,7 +33,7 @@
       <div class="relative max-w-lg">
         <h1 class="text-4xl font-bold leading-tight tracking-tight">Every task in its lane.</h1>
         <p class="mt-3 text-lg leading-relaxed text-white/80">
-          Plan sprints, track progress and ship on time, without the busywork.
+          Plan the work, see who is on what and ship on time, without the busywork.
         </p>
         <ul class="mt-8 flex flex-col gap-3">
           <li v-for="item in highlights" :key="item.text" class="flex items-center gap-3 text-sm text-white/90">
@@ -92,7 +92,7 @@
               />
               <button
                 type="button"
-                class="absolute right-3 top-1/2 -translate-y-1/2 text-muted hover:text-fg"
+                class="absolute right-1 top-1/2 -translate-y-1/2 inline-flex size-10 items-center justify-center rounded-md text-muted hover:text-fg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
                 :aria-label="showPassword ? 'Hide password' : 'Show password'"
                 @click="showPassword = !showPassword"
               >
@@ -148,7 +148,7 @@ const error = ref(null)
 // Left panel: what Tasklane does
 const highlights = [
   { icon: 'view_kanban', text: 'Boards that follow your workflow, from backlog to shipped' },
-  { icon: 'insights', text: 'Burn-down and velocity at a glance, every sprint' },
+  { icon: 'insights', text: 'Reports on what got done, and what is running late' },
   { icon: 'group', text: 'One place for the team to see who is on what' },
 ]
 
