@@ -59,16 +59,42 @@ onMounted(() => { if (calendarView.value) loadCalendar() })
 
 // Filters
 const projectId = ref('')
+const labelId = ref('')
 const search = ref('')
 const projects = computed(() => {
   const byId = new Map()
   for (const t of [...open.data.value, ...done.data.value, ...calendar.tasks]) byId.set(t.project.id, t.project)
   return [...byId.values()].sort((a, b) => a.name.localeCompare(b.name))
 })
+// Labels on your tasks, grouped by project (each project has its own), in
+// the chosen project only when one is picked
+const labelGroups = computed(() => {
+  const byProject = new Map()
+  for (const t of [...open.data.value, ...done.data.value, ...calendar.tasks]) {
+    if (projectId.value && t.project.id !== Number(projectId.value)) continue
+    for (const l of t.labels ?? []) {
+      if (!byProject.has(t.project.id)) byProject.set(t.project.id, { project: t.project, labels: new Map() })
+      byProject.get(t.project.id).labels.set(l.id, l)
+    }
+  }
+  return [...byProject.values()]
+    .sort((a, b) => a.project.name.localeCompare(b.project.name))
+    .map(g => ({ project: g.project, labels: [...g.labels.values()].sort((a, b) => a.name.localeCompare(b.name)) }))
+})
+// A label from another project can't match once a project is picked
+watch(projectId, () => {
+  if (labelId.value && !labelGroups.value.some(g => g.labels.some(l => l.id === Number(labelId.value)))) labelId.value = ''
+})
+function clearFilters() {
+  projectId.value = ''
+  labelId.value = ''
+  search.value = ''
+}
 function matches(t) {
   const q = search.value.trim().toLowerCase()
   return !isHidden(t.id)
     && (!projectId.value || t.project.id === Number(projectId.value))
+    && (!labelId.value || t.labels?.some(l => l.id === Number(labelId.value)))
     && (!q || t.title.toLowerCase().includes(q) || t.code.toLowerCase().includes(q))
 }
 const visible = computed(() => current.value.data.value.filter(matches))
@@ -96,7 +122,7 @@ async function moveDue(task, day) {
     saving.value = next
   }
 }
-const filtered = computed(() => !!projectId.value || !!search.value.trim())
+const filtered = computed(() => !!projectId.value || !!labelId.value || !!search.value.trim())
 
 // Open tasks grouped by when they're due. A task you just ticked off stays
 // in its group, struck through, until the list reloads, so a mis-click is
@@ -202,7 +228,7 @@ const tabs = computed(() => [
       </div>
     </div>
 
-    <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
+    <div class="flex flex-col xl:flex-row xl:items-center justify-between gap-3">
       <p v-if="calendarView" class="hidden md:block text-xs text-muted">Open and done tasks by due date. Drag a task to another day to change it, or use a day's + to add one.</p>
       <div v-else class="flex gap-1" role="tablist" aria-label="Open or done tasks">
         <button
@@ -220,12 +246,24 @@ const tabs = computed(() => [
           <span v-if="t.count != null" class="rounded-full bg-surface-2 px-1.5 text-[11px] text-muted">{{ t.count }}</span>
         </button>
       </div>
-      <div class="flex flex-col sm:flex-row gap-3">
+      <div class="flex flex-col sm:flex-row sm:flex-wrap gap-3">
         <label class="sm:w-48">
           <span class="sr-only">Project</span>
           <select v-model="projectId" class="field-input !py-2">
             <option value="">All projects</option>
             <option v-for="p in projects" :key="p.id" :value="p.id">{{ p.name }}</option>
+          </select>
+        </label>
+        <label v-if="labelGroups.length || labelId" class="sm:w-48">
+          <span class="sr-only">Label</span>
+          <select v-model="labelId" class="field-input !py-2">
+            <option value="">Any label</option>
+            <template v-if="labelGroups.length === 1">
+              <option v-for="l in labelGroups[0].labels" :key="l.id" :value="l.id">{{ l.name }}</option>
+            </template>
+            <optgroup v-for="g in labelGroups" v-else :key="g.project.id" :label="g.project.name">
+              <option v-for="l in g.labels" :key="l.id" :value="l.id">{{ l.name }}</option>
+            </optgroup>
           </select>
         </label>
         <label class="relative block sm:w-64">
@@ -290,7 +328,7 @@ const tabs = computed(() => [
     <!-- Filters hide everything -->
     <div v-else-if="!visible.length" class="rounded-xl border border-dashed border-border p-10 text-center text-sm text-muted">
       No tasks match.
-      <button class="text-accent-fg hover:underline" @click="projectId = ''; search = ''">Clear filters</button>
+      <button class="text-accent-fg hover:underline" @click="clearFilters">Clear filters</button>
     </div>
 
     <!-- Open: grouped by due date -->
