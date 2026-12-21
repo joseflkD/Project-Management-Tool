@@ -95,6 +95,9 @@ class TaskResource extends JsonResource
             'attachments' => TaskAttachmentResource::collection($this->whenLoaded('attachments')),
             'attachments_count' => $this->whenCounted('attachments'),
             'comments_count' => $this->whenCounted('comments'),
+            'checklist' => ChecklistItemResource::collection($this->whenLoaded('checklistItems')),
+            'checklist_total' => $this->whenHas('checklist_total'),
+            'checklist_done' => $this->whenHas('checklist_done'),
             'created_at' => $this->created_at?->toIso8601String(),
             'updated_at' => $this->updated_at?->toIso8601String(),
             'can' => $this->when($this->abilities || $this->deleteAbility, fn () => [

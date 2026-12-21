@@ -29,7 +29,11 @@ All under `/api`. Every route except register and login needs an `Authorization:
 | `GET /tasks/my/counts` | ✓ | `{ open, overdue, done }` for those tasks |
 | `POST /projects/{id}/tasks` (title, description?, type?, status?, priority?, assignee_id?, due_date?, story_points?, label_ids?) | member | `201`, the new task at the bottom of its column; the user is its reporter. The assignee must be on the project; `label_ids` must be the project's own labels, up to 10 |
 | `GET /tasks/{id}` | member | The task, with `description`, `reporter`, `attachments`, `comments_count` and `can` (`update`, `delete`). Board and My tasks lists give `attachments_count` and `comments_count` |
-| `PATCH /tasks/{id}` (any of the fields above) | member | The updated task. Setting `done` stamps `completed_at`; moving it back clears it. A new status puts it at the bottom of that column. `label_ids` replaces the task's labels. Tasks in lists and in full include `labels` (`id`, `name`, `color`) |
+| `PATCH /tasks/{id}` (any of the fields above) | member | The updated task. Setting `done` stamps `completed_at`; moving it back clears it. A new status puts it at the bottom of that column. `label_ids` replaces the task's labels. Tasks in lists and in full include `labels` (`id`, `name`, `color`) and `checklist_total`/`checklist_done`; a single task also has its `checklist` |
+| `POST /tasks/{id}/checklist` (body) | member | `201`, the new step at the end of the task's checklist: `id`, `body`, `done`. Up to 300 characters and 50 steps a task |
+| `PATCH /checklist-items/{id}` (body?, done?) | member | The step, renamed or ticked. Ticking the last open step records `task.checklist_completed` |
+| `PUT /tasks/{id}/checklist/order` (ids) | member | The steps in their new order; `ids` must list every step of the task |
+| `DELETE /checklist-items/{id}` | member | `204` |
 | `GET /projects/{id}/labels` | member | The project's labels, A–Z: `id`, `name`, `color` |
 | `POST /projects/{id}/labels` (name, color) | member | `201`, the label. Names are up to 30 characters and unique in the project whatever their case; colors are `gray`, `red`, `orange`, `amber`, `green`, `teal`, `blue`, `violet`, `pink`. Up to 50 per project. Limited to 30 a minute |
 | `PATCH /labels/{id}` (name?, color?) | member | The label, renamed or recolored for every task |

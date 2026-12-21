@@ -43,7 +43,7 @@ class TaskController extends Controller
 
         $tasks = $this->assignedTo($request)
             ->with(['project', 'assignee', 'labels'])
-            ->withCount(['attachments', 'comments'])
+            ->withCount(Task::listCounts())
             ->when($status === 'open', fn (Builder $q) => $q
                 ->where('status', '!=', TaskStatus::Done)
                 ->orderByRaw('due_date is null')
@@ -214,7 +214,7 @@ class TaskController extends Controller
 
     private function present(Task $task): TaskResource
     {
-        $task->load(['project', 'assignee', 'reporter', 'labels', 'attachments.user'])->loadCount(['attachments', 'comments']);
+        $task->load(['project', 'assignee', 'reporter', 'labels', 'checklistItems', 'attachments.user'])->loadCount(Task::listCounts());
         // The delete check on each file asks for its task and project: hand them over
         $task->attachments->each->setRelation('task', $task);
 

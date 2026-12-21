@@ -51,6 +51,7 @@ const ICONS: Record<string, string> = {
   'task.updated': 'edit',
   'task.deleted': 'delete',
   'task.commented': 'chat_bubble',
+  'task.checklist_completed': 'checklist',
   'task.attachment_added': 'attach_file',
   'task.attachment_removed': 'scan_delete',
   'member.added': 'person_add',
@@ -92,6 +93,8 @@ export function describeActivity(entry: ActivityEntry, inProject = false): Activ
       return [t('assigned '), task, t(' to '), t(d.assignee.name, true), ...inWhere]
     case 'task.updated':
       return [t(`changed the ${fields(d.fields)} of `), task, ...inWhere]
+    case 'task.checklist_completed':
+      return [t('completed the checklist on '), task, ...inWhere]
     case 'task.commented':
       return [t('commented on '), task, ...inWhere]
     case 'task.attachment_added':
