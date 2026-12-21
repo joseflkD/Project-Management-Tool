@@ -140,4 +140,28 @@ class Task extends Model
     {
         return $this->belongsToMany(Label::class)->orderBy('name');
     }
+
+    /**
+     * @return HasMany<ChecklistItem, $this>
+     */
+    public function checklistItems(): HasMany
+    {
+        return $this->hasMany(ChecklistItem::class)->orderBy('position')->orderBy('id');
+    }
+
+    /**
+     * The counts shown on cards in task lists: files, comments, and the
+     * checklist's steps and how many are done.
+     *
+     * @return array<int|string, mixed>
+     */
+    public static function listCounts(): array
+    {
+        return [
+            'attachments',
+            'comments',
+            'checklistItems as checklist_total',
+            'checklistItems as checklist_done' => fn ($query) => $query->where('done', true),
+        ];
+    }
 }

@@ -443,6 +443,13 @@ async function confirmDelete() {
                   <span class="truncate">{{ task.assignee?.name ?? 'Unassigned' }}</span>
                 </span>
                 <span class="flex shrink-0 items-center gap-2.5">
+                  <span
+                    v-if="task.checklist_total"
+                    :class="['flex items-center gap-0.5 tabular-nums', task.checklist_done === task.checklist_total && 'font-semibold text-success']"
+                    :title="`Checklist: ${task.checklist_done} of ${task.checklist_total} done`"
+                  >
+                    <span class="material-symbols-outlined text-[15px]" aria-hidden="true">{{ task.checklist_done === task.checklist_total ? 'check_box' : 'checklist' }}</span>{{ task.checklist_done }}/{{ task.checklist_total }}<span class="sr-only"> checklist steps done</span>
+                  </span>
                   <span v-if="task.comments_count" class="flex items-center gap-0.5" :title="`${task.comments_count} ${task.comments_count === 1 ? 'comment' : 'comments'}`">
                     <span class="material-symbols-outlined text-[15px]" aria-hidden="true">chat_bubble</span>{{ task.comments_count }}<span class="sr-only"> {{ task.comments_count === 1 ? 'comment' : 'comments' }}</span>
                   </span>

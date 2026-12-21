@@ -3,6 +3,7 @@
 use App\Http\Controllers\Api\AccountController;
 use App\Http\Controllers\Api\ActivityController;
 use App\Http\Controllers\Api\AuthController;
+use App\Http\Controllers\Api\ChecklistItemController;
 use App\Http\Controllers\Api\DashboardController;
 use App\Http\Controllers\Api\LabelController;
 use App\Http\Controllers\Api\PasswordResetController;
@@ -57,6 +58,11 @@ Route::middleware('auth:sanctum')->group(function () {
 
     Route::post('tasks/{task}/attachments', [TaskAttachmentController::class, 'store'])->whereNumber('task')->middleware('throttle:30,1');
     Route::delete('attachments/{attachment}', [TaskAttachmentController::class, 'destroy'])->whereNumber('attachment');
+
+    Route::post('tasks/{task}/checklist', [ChecklistItemController::class, 'store'])->whereNumber('task')->middleware('throttle:60,1');
+    Route::put('tasks/{task}/checklist/order', [ChecklistItemController::class, 'reorder'])->whereNumber('task')->middleware('throttle:60,1');
+    Route::patch('checklist-items/{checklistItem}', [ChecklistItemController::class, 'update'])->whereNumber('checklistItem')->middleware('throttle:120,1');
+    Route::delete('checklist-items/{checklistItem}', [ChecklistItemController::class, 'destroy'])->whereNumber('checklistItem');
 
     Route::get('tasks/{task}/comments', [TaskCommentController::class, 'index'])->whereNumber('task');
     Route::post('tasks/{task}/comments', [TaskCommentController::class, 'store'])->whereNumber('task')->middleware('throttle:30,1');

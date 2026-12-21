@@ -49,7 +49,9 @@ const confirmingDelete = ref(false)
 const errors = ref({})
 const generalError = ref('')
 const uploading = ref(false)
-const busy = computed(() => saving.value || deleting.value || uploading.value)
+const savingSteps = ref(false)   // a new task's checklist being saved
+const busy = computed(() => saving.value || deleting.value || uploading.value || savingSteps.value)
+const checklist = ref(null)      // the TaskChecklist component
 const files = ref(null)          // the TaskAttachments component
 const created = ref(null)        // a new task whose files didn't all upload: the dialog now edits it
 const extrasChanged = ref(false) // files or comments changed: the page behind needs refreshing
@@ -70,6 +72,7 @@ watch(() => props.open, (open) => {
   created.value = null
   extrasChanged.value = false
   uploading.value = false
+  savingSteps.value = false
   openCount.value++
   load()
 }, { immediate: true })
@@ -161,13 +164,21 @@ async function submit() {
       return
     }
     const saved = await request(`/projects/${form.project_id}/tasks`, { method: 'POST', body })
-    // Now the files can go up
-    if (files.value?.hasQueued) {
+    // Now the checklist and the files can be saved to it
+    if (checklist.value?.hasQueued || files.value?.hasQueued) {
       created.value = saved
       saving.value = false
-      const failed = await files.value.uploadQueued(saved.id)
-      if (failed) {
-        generalError.value = `The task was created, but ${failed === 1 ? 'a file' : `${failed} files`} couldn't be added. See the files above.`
+      const problems = []
+      if (checklist.value?.hasQueued) {
+        const n = await checklist.value.saveQueued(saved.id)
+        if (n) problems.push(n === 1 ? 'a checklist step' : `${n} checklist steps`)
+      }
+      if (files.value?.hasQueued) {
+        const n = await files.value.uploadQueued(saved.id)
+        if (n) problems.push(n === 1 ? 'a file' : `${n} files`)
+      }
+      if (problems.length) {
+        generalError.value = `The task was created, but ${problems.join(' and ')} couldn't be added. See above.`
         return
       }
     }
@@ -250,6 +261,16 @@ async function remove() {
         <textarea id="task-description" v-model="form.description" rows="4" class="field-input resize-y" maxlength="10000" placeholder="Details, steps to reproduce, links…"></textarea>
         <p v-if="errors.description" class="text-xs text-danger">{{ errors.description }}</p>
       </div>
+
+      <TaskChecklist
+        ref="checklist"
+        :key="openCount"
+        :task-id="taskId"
+        :items="loaded?.checklist ?? []"
+        :disabled="saving || deleting || savingSteps"
+        @busy="savingSteps = $event"
+        @changed="extrasChanged = true"
+      />
 
       <TaskLabelPicker
         v-model="form.label_ids"
@@ -337,8 +358,8 @@ async function remove() {
         <div class="flex justify-end gap-3">
           <button type="button" class="btn-secondary" :disabled="busy" @click="close">{{ created || extrasChanged ? 'Close' : 'Cancel' }}</button>
           <button type="submit" class="btn-primary !py-2.5" :disabled="busy || !form.title.trim() || !form.project_id">
-            <span v-if="saving || (uploading && !isEdit)" class="material-symbols-outlined animate-spin text-[18px]" aria-hidden="true">progress_activity</span>
-            {{ saving ? 'Saving…' : uploading && !isEdit ? 'Uploading files…' : taskId ? 'Save changes' : 'Create task' }}
+            <span v-if="saving || savingSteps || (uploading && !isEdit)" class="material-symbols-outlined animate-spin text-[18px]" aria-hidden="true">progress_activity</span>
+            {{ saving ? 'Saving…' : savingSteps ? 'Saving the checklist…' : uploading && !isEdit ? 'Uploading files…' : taskId ? 'Save changes' : 'Create task' }}
           </button>
         </div>
       </div>
