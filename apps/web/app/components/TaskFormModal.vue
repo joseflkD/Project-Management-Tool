@@ -4,6 +4,8 @@
   - Create in a project: pass `project` (with its members) and optionally
     `defaultStatus` for the column it was opened from.
   - Create anywhere: pass neither, and pick the project in the form.
+  - When creating, `defaultDueDate` ("YYYY-MM-DD") fills in the due date
+    and `assignToMe` assigns the task to you.
   Files can be added either way; when creating, they upload once the task
   exists. An existing task also shows its comments, below the form. Emits `saved` and `deleted` with the task.
 -->
@@ -13,6 +15,8 @@ const props = defineProps({
   task:          { type: Object, default: null },
   project:       { type: Object, default: null },
   defaultStatus: { type: String, default: 'todo' },
+  defaultDueDate: { type: String, default: '' },
+  assignToMe:    { type: Boolean, default: false },
 })
 const emit = defineEmits(['close', 'saved', 'deleted'])
 
@@ -104,6 +108,7 @@ async function load() {
     } else if (props.project) {
       form.project_id = props.project.id
       form.status = props.defaultStatus
+      form.due_date = props.defaultDueDate
       ;[members.value, labels.value] = await Promise.all([
         props.project.members ?? request(`/projects/${props.project.id}`).then(p => p.members),
         request(`/projects/${props.project.id}/labels`),
@@ -111,6 +116,8 @@ async function load() {
     } else {
       projects.value = (await request('/projects')).filter(p => p.status !== 'archived')
       form.project_id = projects.value[0]?.id ?? ''
+      form.due_date = props.defaultDueDate
+      if (props.assignToMe && user.value) form.assignee_id = user.value.id
     }
   } catch (e) {
     loadError.value = [403, 404].includes(e?.statusCode)

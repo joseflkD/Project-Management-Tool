@@ -59,13 +59,44 @@ function matches(task) {
 const totalShown = computed(() => columns.value.reduce((n, c) => n + c.tasks.length, 0))
 const totalTasks = computed(() => tasks.value.filter(t => !isHidden(t.id)).length)
 
-// Task dialog: new (optionally in a column) or open an existing task
-const taskDialog = reactive({ open: false, task: null, status: 'todo' })
-function newTask(status = 'todo') {
-  Object.assign(taskDialog, { open: true, task: null, status })
+// Board or calendar, and the calendar's month, also kept in the address (?view=calendar&month=2027-03)
+const calendarView = computed(() => route.query.view === 'calendar')
+const month = computed(() => calendarMonth(route.query.month))
+function setView(view) {
+  navigateTo({ query: { ...route.query, view: view === 'calendar' ? 'calendar' : undefined, month: undefined } }, { replace: true })
+}
+function setMonth(value) {
+  navigateTo({ query: { ...route.query, month: value === calendarMonth() ? undefined : value } }, { replace: true })
+}
+const shownTasks = computed(() => tasks.value.filter(t => !isHidden(t.id) && matches(t)))
+const undatedShown = computed(() => shownTasks.value.filter(t => !t.due_on).length)
+
+// Dragging a task to another day changes its due date
+async function moveDue(task, day) {
+  const before = { due_on: task.due_on, due_date: task.due_date }
+  task.due_on = day // show it straight away
+  savingIds.value = new Set(savingIds.value).add(task.id)
+  boardError.value = ''
+  try {
+    Object.assign(task, await request(`/tasks/${task.id}`, { method: 'PATCH', body: { due_date: day } }))
+    activityFeed.value?.refresh()
+  } catch {
+    Object.assign(task, before)
+    boardError.value = `Couldn't change the due date of ${task.code}. Please try again.`
+  } finally {
+    const next = new Set(savingIds.value)
+    next.delete(task.id)
+    savingIds.value = next
+  }
+}
+
+// Task dialog: new (optionally in a column or on a day) or open an existing task
+const taskDialog = reactive({ open: false, task: null, status: 'todo', dueDate: '' })
+function newTask(status = 'todo', dueDate = '') {
+  Object.assign(taskDialog, { open: true, task: null, status, dueDate })
 }
 function openTask(task) {
-  Object.assign(taskDialog, { open: true, task, status: task.status })
+  Object.assign(taskDialog, { open: true, task, status: task.status, dueDate: '' })
 }
 function openTaskById(id) {
   const task = tasks.value.find(t => t.id === Number(id))
@@ -331,7 +362,24 @@ async function confirmDelete() {
       <!-- Tasks by column -->
       <section aria-labelledby="tasks-heading" class="space-y-3">
         <div class="flex items-center justify-between gap-3">
-          <h2 id="tasks-heading" class="text-lg font-bold text-fg">Tasks</h2>
+          <div class="flex items-center gap-3">
+            <h2 id="tasks-heading" class="text-lg font-bold text-fg">Tasks</h2>
+            <div class="flex rounded-lg border border-border bg-surface p-0.5" role="group" aria-label="View">
+              <button
+                v-for="v in [{ value: 'board', label: 'Board', icon: 'view_kanban' }, { value: 'calendar', label: 'Calendar', icon: 'calendar_month' }]"
+                :key="v.value" type="button"
+                :aria-pressed="(v.value === 'calendar') === calendarView"
+                :class="[
+                  'flex items-center gap-1.5 rounded-md px-2.5 py-1 text-sm font-medium transition-colors',
+                  (v.value === 'calendar') === calendarView ? 'bg-accent/10 text-accent-fg' : 'text-muted hover:text-fg',
+                ]"
+                @click="setView(v.value)"
+              >
+                <span class="material-symbols-outlined text-[18px]" aria-hidden="true">{{ v.icon }}</span>
+                <span class="hidden sm:inline">{{ v.label }}</span><span class="sr-only sm:hidden">{{ v.label }}</span>
+              </button>
+            </div>
+          </div>
           <button class="btn-primary !py-2" @click="newTask()">
             <span class="material-symbols-outlined text-[18px]" aria-hidden="true">add</span>
             New task
@@ -368,11 +416,24 @@ async function confirmDelete() {
           <button v-if="filtering" type="button" class="px-2 py-2 text-sm font-medium text-accent-fg hover:underline" @click="clearFilters">Clear filters</button>
         </div>
         <p v-if="filtering" class="text-xs text-muted" aria-live="polite">
-          Showing {{ totalShown }} of {{ totalTasks }} {{ totalTasks === 1 ? 'task' : 'tasks' }}.<span class="hidden md:inline"> Dragging is paused while filters are on.</span>
+          Showing {{ totalShown }} of {{ totalTasks }} {{ totalTasks === 1 ? 'task' : 'tasks' }}.<span v-if="!calendarView" class="hidden md:inline"> Dragging is paused while filters are on.</span>
         </p>
+        <p v-else-if="calendarView" class="hidden md:block text-xs text-muted">Drag a task to another day to change its due date. Use a day's + to add a task due then.</p>
         <p v-else class="hidden md:block text-xs text-muted">Drag cards to move them. Click a card to open it.</p>
         <p v-if="boardError" role="alert" class="rounded-lg border border-danger/30 bg-danger/10 px-4 py-2.5 text-sm text-danger">{{ boardError }}</p>
-        <div class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
+        <TaskCalendar
+          v-if="calendarView"
+          :tasks="shownTasks"
+          :month="month"
+          :saving-ids="savingIds"
+          :loading="tasksPending"
+          :undated="undatedShown"
+          @update:month="setMonth"
+          @open="openTask"
+          @create="newTask('todo', $event)"
+          @move="moveDue"
+        />
+        <div v-else class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
           <div
             v-for="col in columns"
             :key="col.value"
@@ -496,6 +557,7 @@ async function confirmDelete() {
         :task="taskDialog.task"
         :project="project"
         :default-status="taskDialog.status"
+        :default-due-date="taskDialog.dueDate"
         @close="taskDialog.open = false"
         @saved="onTaskChanged"
         @deleted="onTaskChanged"
