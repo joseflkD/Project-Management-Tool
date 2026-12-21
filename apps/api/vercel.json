@@ -1,11 +1,11 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
-  "ignoreCommand": "sh scripts/vercel-ignore-build.sh",
   "services": {
     "app": {
       "root": ".",
       "entrypoint": "Dockerfile",
-      "runtime": "container"
+      "runtime": "container",
+      "ignoreCommand": "sh scripts/vercel-ignore-build.sh"
     }
   },
   "rewrites": [
