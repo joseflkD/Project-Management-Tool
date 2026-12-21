@@ -18,9 +18,11 @@ use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
 use Illuminate\Http\Response;
 use Illuminate\Support\Arr;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Validation\Rule;
+use Illuminate\Validation\ValidationException;
 
 class TaskController extends Controller
 {
@@ -30,16 +32,44 @@ class TaskController extends Controller
     /** Most open tasks it lists. */
     private const OPEN_LIMIT = 200;
 
+    /** Most tasks a calendar range lists, and the longest range in days. */
+    private const RANGE_LIMIT = 500;
+
+    private const RANGE_DAYS = 62;
+
     /**
      * Tasks assigned to the user in projects they're a member of.
      * ?status=open (default): not done, soonest due first, undated last.
      * ?status=done: most recently completed first.
+     * ?from=&to= (dates, for the calendar): open and done tasks due in that
+     * range, up to 62 days, by due date.
      */
     public function mine(Request $request): AnonymousResourceCollection
     {
-        $status = $request->validate([
+        $input = $request->validate([
             'status' => ['sometimes', Rule::in(['open', 'done'])],
-        ])['status'] ?? 'open';
+            'from' => ['required_with:to', 'date_format:Y-m-d'],
+            'to' => ['required_with:from', 'date_format:Y-m-d', 'after_or_equal:from'],
+        ]);
+
+        if (isset($input['from'])) {
+            if (Carbon::parse($input['from'])->diffInDays(Carbon::parse($input['to'])) > self::RANGE_DAYS) {
+                throw ValidationException::withMessages(['to' => 'Pick a range of up to '.self::RANGE_DAYS.' days.']);
+            }
+
+            return TaskResource::listWithDeleteAbility($this->assignedTo($request)
+                ->with(['project', 'assignee', 'labels'])
+                ->withCount(Task::listCounts())
+                ->whereDate('due_date', '>=', $input['from'])
+                ->whereDate('due_date', '<=', $input['to'])
+                ->orderBy('due_date')
+                ->orderBy('position')
+                ->orderBy('id')
+                ->limit(self::RANGE_LIMIT)
+                ->get());
+        }
+
+        $status = $input['status'] ?? 'open';
 
         $tasks = $this->assignedTo($request)
             ->with(['project', 'assignee', 'labels'])

@@ -75,6 +75,25 @@ class TaskApiTest extends TestCase
         $this->getJson('/api/tasks/my')->assertJsonCount(1)->assertJsonPath('0.title', 'Mine');
     }
 
+    public function test_a_date_range_lists_open_and_done_tasks_due_in_it(): void
+    {
+        $this->myTask(['due_date' => '2027-03-01', 'title' => 'First']);
+        $this->myTask(['due_date' => '2027-03-31', 'title' => 'Last'], TaskStatus::Done);
+        $this->myTask(['due_date' => '2027-02-28', 'title' => 'Before']);
+        $this->myTask(['due_date' => '2027-04-01', 'title' => 'After']);
+        $this->myTask(['due_date' => null, 'title' => 'Undated']);
+        Task::factory()->for($this->project)->create(['due_date' => '2027-03-10', 'assignee_id' => User::factory()->create()->id]);
+
+        $response = $this->getJson('/api/tasks/my?from=2027-03-01&to=2027-03-31')->assertOk();
+        $this->assertSame(['First', 'Last'], array_column($response->json(), 'title'));
+        $response->assertJsonPath('1.status', 'done');
+
+        $this->getJson('/api/tasks/my?from=2027-03-01')->assertUnprocessable();
+        $this->getJson('/api/tasks/my?from=2027-03-31&to=2027-03-01')->assertUnprocessable();
+        $this->getJson('/api/tasks/my?from=2027-03-01&to=2027-06-01')->assertUnprocessable();
+        $this->getJson('/api/tasks/my?from=March&to=2027-03-31')->assertUnprocessable();
+    }
+
     public function test_counts(): void
     {
         $this->myTask(['due_date' => today()->subDays(2)]);

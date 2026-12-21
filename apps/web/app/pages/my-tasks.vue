@@ -28,22 +28,74 @@ watch(tab, () => {
   refreshCounts()
 })
 
+// List or calendar, and the calendar's month, kept in the URL (?view=calendar&month=2027-03)
+const calendarView = computed(() => route.query.view === 'calendar')
+const month = computed(() => calendarMonth(route.query.month))
+function setView(view) {
+  router.replace({ query: { ...route.query, view: view === 'calendar' ? 'calendar' : undefined, month: undefined } })
+}
+function setMonth(value) {
+  router.replace({ query: { ...route.query, month: value === calendarMonth() ? undefined : value } })
+}
+
+// The calendar shows open and done tasks due in the weeks on screen
+const calendar = reactive({ tasks: [], loading: false, failed: false })
+async function loadCalendar() {
+  const days = calendarDays(month.value)
+  const wanted = month.value
+  calendar.loading = true
+  calendar.failed = false
+  try {
+    const list = await request('/tasks/my', { query: { from: days[0], to: days[days.length - 1] } })
+    if (wanted === month.value) calendar.tasks = list
+  } catch {
+    if (wanted === month.value) calendar.failed = true
+  } finally {
+    if (wanted === month.value) calendar.loading = false
+  }
+}
+watch([calendarView, month], ([on]) => { if (on) loadCalendar() })
+onMounted(() => { if (calendarView.value) loadCalendar() })
+
 // Filters
 const projectId = ref('')
 const search = ref('')
 const projects = computed(() => {
   const byId = new Map()
-  for (const t of [...open.data.value, ...done.data.value]) byId.set(t.project.id, t.project)
+  for (const t of [...open.data.value, ...done.data.value, ...calendar.tasks]) byId.set(t.project.id, t.project)
   return [...byId.values()].sort((a, b) => a.name.localeCompare(b.name))
 })
-const visible = computed(() => {
+function matches(t) {
   const q = search.value.trim().toLowerCase()
-  return current.value.data.value.filter(t =>
-    !isHidden(t.id)
+  return !isHidden(t.id)
     && (!projectId.value || t.project.id === Number(projectId.value))
-    && (!q || t.title.toLowerCase().includes(q) || t.code.toLowerCase().includes(q)),
-  )
-})
+    && (!q || t.title.toLowerCase().includes(q) || t.code.toLowerCase().includes(q))
+}
+const visible = computed(() => current.value.data.value.filter(matches))
+const calendarTasks = computed(() => calendar.tasks.filter(matches))
+const undatedOpen = computed(() => open.data.value.filter(t => !t.due_on && matches(t)).length)
+
+// Dragging a task to another day changes its due date
+async function moveDue(task, day) {
+  const before = { due_on: task.due_on, due_date: task.due_date }
+  task.due_on = day // show it straight away
+  saving.value = new Set(saving.value).add(task.id)
+  error.value = ''
+  try {
+    Object.assign(task, await request(`/tasks/${task.id}`, { method: 'PATCH', body: { due_date: day } }))
+    refreshCounts() // it may no longer be overdue, or now be
+    open.refresh()
+  } catch (e) {
+    Object.assign(task, before)
+    error.value = e?.statusCode === 403
+      ? `You're no longer a member of ${task.project.name}, so ${task.code} can't be changed.`
+      : `Couldn't change the due date of ${task.code}. Please try again.`
+  } finally {
+    const next = new Set(saving.value)
+    next.delete(task.id)
+    saving.value = next
+  }
+}
 const filtered = computed(() => !!projectId.value || !!search.value.trim())
 
 // Open tasks grouped by when they're due. A task you just ticked off stays
@@ -101,14 +153,20 @@ async function changeTask(task, fields) {
 // Deleting from the menu can be undone for a few seconds
 const { pending: pendingDelete, error: undoError, isHidden, remove, undo } = useUndoableDelete()
 function deleteTask(task) {
-  remove(task, { onDeleted: () => { current.value.refresh(); refreshCounts() } })
+  remove(task, { onDeleted: () => { current.value.refresh(); refreshCounts(); if (calendarView.value) loadCalendar() } })
 }
 
-// Task dialog, opened by clicking a task's title
-const taskDialog = reactive({ open: false, task: null })
+// Task dialog: open a task, or (calendar) add one due on a day, assigned to you
+const taskDialog = reactive({ open: false, task: null, dueDate: '' })
+function openTask(task) {
+  Object.assign(taskDialog, { open: true, task, dueDate: '' })
+}
+function newTaskOn(day) {
+  Object.assign(taskDialog, { open: true, task: null, dueDate: day })
+}
 async function onTaskChanged() {
   taskDialog.open = false
-  await Promise.all([current.value.refresh(), refreshCounts()])
+  await Promise.all([current.value.refresh(), refreshCounts(), calendarView.value && loadCalendar()])
 }
 
 const tabs = computed(() => [
@@ -127,10 +185,26 @@ const tabs = computed(() => [
           <span v-if="counts?.overdue" class="text-danger font-medium">{{ counts.overdue }} overdue.</span>
         </p>
       </div>
+      <div class="flex self-start sm:self-auto rounded-lg border border-border bg-surface p-0.5" role="group" aria-label="View">
+        <button
+          v-for="v in [{ value: 'list', label: 'List', icon: 'list' }, { value: 'calendar', label: 'Calendar', icon: 'calendar_month' }]"
+          :key="v.value" type="button"
+          :aria-pressed="(v.value === 'calendar') === calendarView"
+          :class="[
+            'flex items-center gap-1.5 rounded-md px-3 py-1.5 text-sm font-medium transition-colors',
+            (v.value === 'calendar') === calendarView ? 'bg-accent/10 text-accent-fg' : 'text-muted hover:text-fg',
+          ]"
+          @click="setView(v.value)"
+        >
+          <span class="material-symbols-outlined text-[18px]" aria-hidden="true">{{ v.icon }}</span>
+          {{ v.label }}
+        </button>
+      </div>
     </div>
 
     <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
-      <div class="flex gap-1" role="tablist" aria-label="Open or done tasks">
+      <p v-if="calendarView" class="hidden md:block text-xs text-muted">Open and done tasks by due date. Drag a task to another day to change it, or use a day's + to add one.</p>
+      <div v-else class="flex gap-1" role="tablist" aria-label="Open or done tasks">
         <button
           v-for="t in tabs"
           :key="t.value"
@@ -167,8 +241,30 @@ const tabs = computed(() => [
       <button class="material-symbols-outlined text-[18px]" aria-label="Dismiss" @click="error = ''">close</button>
     </p>
 
+    <!-- Calendar -->
+    <template v-if="calendarView">
+      <div v-if="calendar.failed" class="flex flex-col items-center gap-3 rounded-xl border border-danger/30 bg-danger/5 p-10 text-center">
+        <span class="material-symbols-outlined text-4xl text-danger" aria-hidden="true">cloud_off</span>
+        <p class="text-fg font-medium">Couldn't load your calendar.</p>
+        <button class="btn-secondary" @click="loadCalendar()">Try again</button>
+      </div>
+      <TaskCalendar
+        v-else
+        :tasks="calendarTasks"
+        :month="month"
+        show-project
+        :saving-ids="saving"
+        :loading="calendar.loading"
+        :undated="undatedOpen"
+        @update:month="setMonth"
+        @open="openTask"
+        @create="newTaskOn"
+        @move="moveDue"
+      />
+    </template>
+
     <!-- Loading -->
-    <div v-if="current.pending.value && !current.data.value.length" class="space-y-3">
+    <div v-else-if="current.pending.value && !current.data.value.length" class="space-y-3">
       <div v-for="n in 4" :key="n" class="h-16 animate-pulse rounded-xl border border-border bg-surface"></div>
     </div>
 
@@ -206,23 +302,25 @@ const tabs = computed(() => [
           <span class="font-normal normal-case tracking-normal">{{ g.tasks.length }}</span>
         </h2>
         <ul class="divide-y divide-border overflow-hidden rounded-xl border border-border bg-surface">
-          <MyTaskRow v-for="task in g.tasks" :key="task.id" :task="task" :saving="saving.has(task.id)" @status="setStatus(task, $event)" @open="Object.assign(taskDialog, { open: true, task })" @change="changeTask(task, $event)" @delete="deleteTask(task)" />
+          <MyTaskRow v-for="task in g.tasks" :key="task.id" :task="task" :saving="saving.has(task.id)" @status="setStatus(task, $event)" @open="openTask(task)" @change="changeTask(task, $event)" @delete="deleteTask(task)" />
         </ul>
       </section>
     </div>
 
     <!-- Done: newest first -->
     <ul v-else class="divide-y divide-border overflow-hidden rounded-xl border border-border bg-surface">
-      <MyTaskRow v-for="task in visible" :key="task.id" :task="task" :saving="saving.has(task.id)" @status="setStatus(task, $event)" @open="Object.assign(taskDialog, { open: true, task })" @change="changeTask(task, $event)" @delete="deleteTask(task)" />
+      <MyTaskRow v-for="task in visible" :key="task.id" :task="task" :saving="saving.has(task.id)" @status="setStatus(task, $event)" @open="openTask(task)" @change="changeTask(task, $event)" @delete="deleteTask(task)" />
     </ul>
 
-    <p v-if="tab === 'done' && !filtered && current.data.value.length >= 100" class="text-center text-xs text-muted">Showing your 100 most recently completed tasks.</p>
+    <p v-if="!calendarView && tab === 'done' && !filtered && current.data.value.length >= 100" class="text-center text-xs text-muted">Showing your 100 most recently completed tasks.</p>
 
     <UndoNotice :pending="pendingDelete" :error="undoError" @undo="undo" @dismiss="undoError = ''" />
 
     <TaskFormModal
       :open="taskDialog.open"
       :task="taskDialog.task"
+      :default-due-date="taskDialog.dueDate"
+      :assign-to-me="!!taskDialog.dueDate"
       @close="taskDialog.open = false"
       @saved="onTaskChanged"
       @deleted="onTaskChanged"
