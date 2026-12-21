@@ -1,5 +1,7 @@
 #!/bin/sh
-# Vercel "Ignored Build Step" for the API project (vercel.json ignoreCommand).
+# Vercel "Ignored Build Step" for the API project. It's set in the project's
+# settings (Settings → Git → Ignored Build Step: sh scripts/vercel-ignore-build.sh),
+# because Vercel doesn't run an ignoreCommand placed in vercel.json's services.
 # Vercel runs it in apps/api. Exit 0 skips the build, exit 1 builds.
 #
 # Each API build stores a container image, and the Hobby plan keeps at most
