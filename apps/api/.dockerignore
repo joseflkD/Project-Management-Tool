@@ -14,3 +14,4 @@ database/*.sqlite
 public/css/filament
 public/js/filament
 public/fonts/filament
+scripts/vercel-ignore-build.sh

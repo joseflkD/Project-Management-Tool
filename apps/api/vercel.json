@@ -4,7 +4,8 @@
     "app": {
       "root": ".",
       "entrypoint": "Dockerfile",
-      "runtime": "container"
+      "runtime": "container",
+      "ignoreCommand": "sh scripts/vercel-ignore-build.sh"
     }
   },
   "rewrites": [
