@@ -494,29 +494,14 @@ async function confirmDelete() {
                 <template v-if="task.type === 'bug'"><span class="material-symbols-outlined align-[-3px] mr-1 text-[16px] text-danger" title="Bug" aria-hidden="true">bug_report</span><span class="sr-only">Bug: </span></template>
                 <button type="button" class="text-left hover:text-accent-fg focus-visible:outline-none focus-visible:underline" @click.stop="openTask(task)"><span class="sr-only">{{ task.code }}: </span>{{ task.title }}</button>
               </p>
-              <ul v-if="task.labels?.length" class="flex flex-wrap gap-1" aria-label="Labels">
-                <li v-for="l in task.labels.slice(0, 3)" :key="l.id" :class="['rounded-full px-2 py-0.5 text-[11px] font-semibold', labelColor(l.color).chip]">{{ l.name }}</li>
-                <li v-if="task.labels.length > 3" class="rounded-full bg-surface-2 px-2 py-0.5 text-[11px] text-muted" :title="task.labels.slice(3).map(l => l.name).join(', ')">+{{ task.labels.length - 3 }}<span class="sr-only"> more: {{ task.labels.slice(3).map(l => l.name).join(', ') }}</span></li>
-              </ul>
+              <TaskLabelChips :labels="task.labels ?? []" />
               <div class="flex items-center justify-between gap-2 text-xs text-muted">
                 <span class="flex items-center gap-1.5 min-w-0">
                   <span class="flex size-5 shrink-0 items-center justify-center rounded-full bg-surface-2 text-[10px] font-semibold text-fg">{{ initials(task.assignee?.name) }}</span>
                   <span class="truncate">{{ task.assignee?.name ?? 'Unassigned' }}</span>
                 </span>
                 <span class="flex shrink-0 items-center gap-2.5">
-                  <span
-                    v-if="task.checklist_total"
-                    :class="['flex items-center gap-0.5 tabular-nums', task.checklist_done === task.checklist_total && 'font-semibold text-success']"
-                    :title="`Checklist: ${task.checklist_done} of ${task.checklist_total} done`"
-                  >
-                    <span class="material-symbols-outlined text-[15px]" aria-hidden="true">{{ task.checklist_done === task.checklist_total ? 'check_box' : 'checklist' }}</span>{{ task.checklist_done }}/{{ task.checklist_total }}<span class="sr-only"> checklist steps done</span>
-                  </span>
-                  <span v-if="task.comments_count" class="flex items-center gap-0.5" :title="`${task.comments_count} ${task.comments_count === 1 ? 'comment' : 'comments'}`">
-                    <span class="material-symbols-outlined text-[15px]" aria-hidden="true">chat_bubble</span>{{ task.comments_count }}<span class="sr-only"> {{ task.comments_count === 1 ? 'comment' : 'comments' }}</span>
-                  </span>
-                  <span v-if="task.attachments_count" class="flex items-center gap-0.5" :title="`${task.attachments_count} ${task.attachments_count === 1 ? 'file' : 'files'}`">
-                    <span class="material-symbols-outlined text-[15px]" aria-hidden="true">attach_file</span>{{ task.attachments_count }}<span class="sr-only"> {{ task.attachments_count === 1 ? 'file' : 'files' }}</span>
-                  </span>
+                  <TaskCounts :task="task" />
                   <span v-if="task.due_date" class="font-mono">{{ task.due_date }}</span>
                 </span>
               </div>

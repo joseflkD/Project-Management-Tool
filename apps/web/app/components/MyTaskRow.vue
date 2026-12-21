@@ -1,6 +1,6 @@
 <!--
-  One task in My Tasks: a done checkbox, the title and where it belongs,
-  then priority, a status picker, the due (or completed) date and the ⋯
+  One task in My Tasks: a done checkbox, the title, where it belongs, its
+  labels and its checklist, comment and file counts, then priority, a status picker, the due (or completed) date and the ⋯
   actions menu (`change` and `delete` are passed on from TaskActionsMenu).
 -->
 <script setup>
@@ -55,7 +55,9 @@ function toggle() {
         <span class="font-mono font-semibold text-accent-fg">{{ task.code }}</span>
         <span aria-hidden="true">·</span>
         <NuxtLink :to="`/projects/${task.project.id}`" class="truncate hover:text-fg hover:underline">{{ task.project.name }}</NuxtLink>
+        <TaskCounts :task="task" class="ml-1.5" />
       </p>
+      <TaskLabelChips :labels="task.labels ?? []" class="mt-1.5" />
     </div>
 
     <div class="flex w-full sm:w-auto items-center gap-2 pl-8 sm:pl-0 shrink-0">
