@@ -301,4 +301,24 @@ class TaskApiTest extends TestCase
         $this->assertTrue($board[$theirs->id]['can']['delete']);
         $this->getJson('/api/tasks/my')->assertOk()->assertJsonPath('0.can.delete', true);
     }
+
+    public function test_a_new_task_is_yours_when_you_are_alone_on_the_project(): void
+    {
+        $url = "/api/projects/{$this->project->id}/tasks";
+
+        $this->postJson($url, ['title' => 'Mine by default'])
+            ->assertCreated()
+            ->assertJsonPath('assignee.id', $this->user->id);
+
+        // Choosing "unassigned" is respected
+        $this->postJson($url, ['title' => 'Nobody yet', 'assignee_id' => null])
+            ->assertCreated()
+            ->assertJsonPath('assignee', null);
+
+        // With someone else on it, nobody is assumed
+        $this->project->members()->attach(User::factory()->create());
+        $this->postJson($url, ['title' => 'Up for grabs'])
+            ->assertCreated()
+            ->assertJsonPath('assignee', null);
+    }
 }
