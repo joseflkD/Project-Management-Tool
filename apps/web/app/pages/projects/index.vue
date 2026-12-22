@@ -26,6 +26,9 @@ const visible = computed(() => {
   )
 })
 
+// One or two projects: taller lanes, and nothing to filter
+const few = computed(() => projects.value.length > 0 && projects.value.length < 3)
+
 // "New project" dialog; ?new=1 (from Home) opens it
 const showCreate = ref(false)
 watch(() => route.query.new, (v) => {
@@ -54,7 +57,7 @@ async function onCreated(project) {
       </button>
     </div>
 
-    <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
+    <div v-if="!few" class="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
       <div class="flex gap-1 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden -mx-1 px-1" role="tablist" aria-label="Filter by status">
         <button
           v-for="tab in tabs"
@@ -110,7 +113,8 @@ async function onCreated(project) {
     </div>
 
     <ul v-else class="-mx-4 flex flex-col gap-[3px] sm:-mx-8">
-      <ProjectCard v-for="project in visible" :key="project.id" :project="project" />
+      <ProjectCard v-for="project in visible" :key="project.id" :project="project" :tall="few" />
+      <li v-if="few"><NewProjectLane /></li>
     </ul>
 
     <ProjectFormModal :open="showCreate" @close="showCreate = false" @saved="onCreated" />

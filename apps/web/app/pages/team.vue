@@ -85,15 +85,13 @@ async function onTaskChanged() {
 
     <template v-else>
       <!-- Just you so far -->
-      <div v-if="!others.length" class="flex flex-col items-center gap-3 rounded-xl border border-dashed border-border p-10 text-center">
-        <span class="flex size-14 items-center justify-center rounded-2xl bg-accent/10 text-accent-fg">
-          <span class="material-symbols-outlined text-3xl" aria-hidden="true">group_add</span>
-        </span>
-        <p class="text-lg font-semibold text-fg">It's just you so far</p>
-        <p class="max-w-md text-sm text-muted">
-          Open a project and use <span class="text-fg font-medium">Manage team</span> at the top to add people by email. They need a Tasklane account first.
-        </p>
-        <NuxtLink to="/projects" class="btn-secondary mt-2">Go to projects</NuxtLink>
+      <div v-if="!others.length" class="-mx-4 bg-surface-2 px-4 py-10 sm:-mx-8 sm:px-8">
+        <p class="section-title">It's just you so far.</p>
+        <p class="mt-2 max-w-xl text-base text-muted">Add people to a project by email, and see here what each of them has on their plate. They need a Tasklane account first.</p>
+        <div class="mt-5 flex flex-wrap gap-2">
+          <NuxtLink v-for="(p, i) in projects.slice(0, 3)" :key="p.id" :to="`/projects/${p.id}?team=1`" :class="i ? 'btn-secondary' : 'btn-primary'">Add people to {{ p.name }}</NuxtLink>
+          <NuxtLink v-if="!projects.length" to="/projects?new=1" class="btn-primary">Create a project</NuxtLink>
+        </div>
       </div>
 
       <div v-if="people.length && !visible.length" class="rounded-xl border border-dashed border-border p-10 text-center text-sm text-muted">

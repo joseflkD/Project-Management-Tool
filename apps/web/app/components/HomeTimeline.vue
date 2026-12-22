@@ -115,7 +115,7 @@ const who = t => t.assignee ? (t.assignee.id === props.myId ? 'You' : t.assignee
           <!-- Starts at today's column, or as near as it fits -->
           <div v-if="wantsTasks(b.project, projects.length)" class="pointer-events-none relative grid grid-cols-[repeat(14,minmax(0,1fr))] py-3.5">
             <div class="pointer-events-auto px-1.5" :style="{ gridColumn: `${Math.min(Math.max(todayIndex, 0), 6) + 1} / span 8` }">
-              <HomeQuickAdd :project="b.project" :today="today" :assignee-id="assigneeId" @added="emit('added', $event)" />
+              <TaskQuickAdd :project="b.project" :today="today" :assignee-id="assigneeId" @added="emit('added', $event)" />
             </div>
           </div>
         </div>
@@ -134,7 +134,7 @@ const who = t => t.assignee ? (t.assignee.id === props.myId ? 'You' : t.assignee
           </button>
         </div>
       </section>
-      <HomeNewLane v-if="projects.length < 3" />
+      <NewProjectLane v-if="projects.length < 3" />
     </div>
   </section>
 </template>
