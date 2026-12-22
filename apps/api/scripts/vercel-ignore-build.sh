@@ -21,9 +21,11 @@ if [ -n "$base" ] && git cat-file -e "${base}^{commit}" 2>/dev/null; then
 fi
 
 # First deployment of this branch (or the last one is older than Vercel's
-# shallow clone): look at the latest commit only.
-if git rev-parse -q --verify HEAD^ >/dev/null && git diff --quiet HEAD^ HEAD -- .; then
-  echo "The latest commit doesn't touch apps/api: skipping the API build."
+# shallow clone): compare with the pull request merge the branch started from,
+# so every commit on it counts, not just the latest.
+start="$(git log --first-parent --grep='^Merge pull request #' -n 1 --format=%H HEAD^ 2>/dev/null)"
+if [ -n "$start" ] && git diff --quiet "$start" HEAD -- .; then
+  echo "No changes in apps/api since ${start}, where this branch started: skipping the API build."
   exit 0
 fi
 echo "Building the API."
