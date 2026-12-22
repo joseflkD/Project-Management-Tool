@@ -63,6 +63,9 @@ const tiles = computed(() => {
   ]
 })
 
+// No task was open, made or finished: say so instead of charting zeros
+const quiet = computed(() => !!s.value && !s.value.open && !s.value.created && !s.value.completed)
+
 const showFlowTable = ref(false)
 const maxPersonDone = computed(() => Math.max(1, ...(report.value?.people ?? []).map(p => p.completed)))
 </script>
@@ -114,6 +117,13 @@ const maxPersonDone = computed(() => Math.max(1, ...(report.value?.people ?? [])
       <p class="text-lg font-semibold text-fg">Nothing to report yet</p>
       <p class="max-w-md text-sm text-muted">Reports cover the projects you're on. Create a project and add some tasks to see them here.</p>
       <NuxtLink to="/projects?new=1" class="btn-primary mt-2">New project</NuxtLink>
+    </div>
+
+    <!-- Projects, but no tasks in this period -->
+    <div v-else-if="quiet" class="-mx-4 bg-surface-2 px-4 py-14 sm:-mx-8 sm:px-8" :aria-busy="pending">
+      <p class="section-title">Nothing to report {{ projectId ? 'for this project' : 'yet' }}.</p>
+      <p class="mt-2 max-w-xl text-base text-muted">No tasks are open, and none were added or finished in these {{ period.label }}. Once there's work, you'll see here how fast it gets done, where it piles up and who's carrying it.</p>
+      <NuxtLink :to="report.projects.length === 1 || projectId ? `/projects/${projectId || report.projects[0].id}` : '/projects'" class="btn-primary mt-6">Add some tasks</NuxtLink>
     </div>
 
     <div v-else-if="report" :class="['space-y-8 transition-opacity', pending && 'opacity-60']" :aria-busy="pending">

@@ -64,9 +64,9 @@ const all = computed(() => showUndated.value ? [...groups.value, { key: 'none', 
     <div v-if="sparse.length || projects.length < 3" :class="['flex flex-col gap-[3px]', tasks.length && 'mt-6']">
       <section v-for="p in sparse" :key="p.id" :aria-label="p.name" :class="['bg-lane px-4 py-5 sm:px-8', laneClass(p.color)]">
         <h2 class="mb-3 text-xl font-bold leading-tight text-fg"><NuxtLink :to="`/projects/${p.id}`" class="hover:underline">{{ p.name }}</NuxtLink></h2>
-        <HomeQuickAdd :project="p" :today="today" :assignee-id="assigneeId" @added="emit('added', $event)" />
+        <TaskQuickAdd :project="p" :today="today" :assignee-id="assigneeId" @added="emit('added', $event)" />
       </section>
-      <HomeNewLane v-if="projects.length < 3" />
+      <NewProjectLane v-if="projects.length < 3" />
     </div>
   </div>
 </template>

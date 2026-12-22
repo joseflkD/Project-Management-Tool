@@ -1,7 +1,7 @@
 <!--
   Add a task right in a project's lane: a title and when it's due. Shown on
-  Home while a project has little in it. Emits `added` with the new task; the
-  cursor stays here, ready for the next one.
+  Home and the project's page while it has little in it. Emits `added` with
+  the new task; the cursor stays here, ready for the next one.
 -->
 <script setup>
 const props = defineProps({

@@ -2,6 +2,7 @@
 <script setup>
 const props = defineProps({
   project: { type: Object, required: true },
+  tall:    { type: Boolean, default: false }, // when there are only one or two
 })
 const status = computed(() => projectStatus(props.project.status))
 const overdue = computed(() => isOverdue(props.project))
@@ -17,10 +18,10 @@ const people = computed(() => {
     <div class="absolute inset-0 origin-left bg-lane" :style="{ transform: `scaleX(${project.progress / 100})` }" aria-hidden="true"></div>
     <NuxtLink
       :to="`/projects/${project.id}`"
-      class="group relative flex flex-col gap-3 px-4 py-5 focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-inset focus-visible:ring-fg sm:px-8 lg:min-h-[112px] lg:flex-row lg:items-center lg:justify-between lg:gap-10"
+      :class="['group relative flex flex-col gap-3 px-4 py-5 focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-inset focus-visible:ring-fg sm:px-8 lg:flex-row lg:items-center lg:justify-between lg:gap-10', tall ? 'min-h-[180px] justify-center lg:min-h-[clamp(180px,27vh,300px)]' : 'lg:min-h-[112px]']"
     >
       <div class="min-w-0">
-        <h2 class="break-words text-[28px] font-bold leading-none tracking-[-0.02em] underline-offset-4 group-hover:underline sm:text-[34px]">{{ project.name }}</h2>
+        <h2 class="break-words text-[28px] font-bold leading-none tracking-[-0.02em] underline-offset-4 group-hover:underline" :class="tall ? 'sm:text-[48px]' : 'sm:text-[34px]'">{{ project.name }}</h2>
         <p v-if="project.description" class="mt-2 line-clamp-1 max-w-2xl text-sm">{{ project.description }}</p>
       </div>
       <dl class="flex shrink-0 flex-wrap gap-x-9 gap-y-2 text-sm">

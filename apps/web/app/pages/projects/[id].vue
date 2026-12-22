@@ -40,6 +40,13 @@ const lanes = computed(() => {
 })
 const tuckedAway = computed(() => shownTasks.value.length - lanes.value.length)
 const stages = computed(() => TASK_COLUMNS.map(col => ({ ...col, count: shownTasks.value.filter(t => t.status === col.value).length })))
+// With little to do, the page offers to add tasks right in the lane, and a
+// project with only a task or two has nothing worth filtering
+const today = useToday()
+const tasksLoaded = useLoadedOnce(tasksPending)
+const openTasks = computed(() => tasks.value.filter(t => t.status !== 'done' && !isHidden(t.id)).length)
+const sparse = computed(() => project.value?.status === 'active' && !filtering.value && tasksLoaded.value && openTasks.value < 3)
+const canFilter = computed(() => filtering.value || totalTasks.value > 2)
 const filtersOpen = ref(false) // on phones
 const announcement = ref('') // for screen readers, after a move
 
@@ -264,6 +271,12 @@ async function onDrop() {
 
 // Members
 const showMembers = ref(false)
+// ?team=1 (from Team) opens it
+watch([project, () => route.query.team], ([loaded, open]) => {
+  if (!import.meta.client || !loaded || !open) return
+  showMembers.value = true
+  navigateTo({ query: { ...route.query, team: undefined } }, { replace: true })
+}, { immediate: true })
 function onMembersChanged(updated) {
   project.value = updated
   refreshTasks() // removed people's tasks are now unassigned
@@ -357,8 +370,8 @@ async function confirmDelete() {
             <button type="button" :aria-pressed="calendarView" @click="setView('calendar')">Calendar</button>
           </div>
           <!-- Phones: the filters wait behind a button, so the tasks come first -->
-          <button type="button" class="link-button sm:hidden" :aria-expanded="filtersOpen" aria-controls="task-filters" @click="filtersOpen = !filtersOpen">{{ filtersOpen ? 'Hide filters' : 'Filter and sort' }}</button>
-          <div id="task-filters" :class="['flex-wrap items-center gap-2 sm:contents', filtersOpen ? 'flex w-full' : 'hidden']">
+          <button v-if="canFilter" type="button" class="link-button sm:hidden" :aria-expanded="filtersOpen" aria-controls="task-filters" @click="filtersOpen = !filtersOpen">{{ filtersOpen ? 'Hide filters' : 'Filter and sort' }}</button>
+          <div v-if="canFilter" id="task-filters" :class="['flex-wrap items-center gap-2 sm:contents', filtersOpen ? 'flex w-full' : 'hidden']">
           <label class="relative w-full sm:w-56">
             <span class="sr-only">Filter tasks by title or code</span>
             <input v-model="search" type="search" class="field-input min-h-11 !rounded-full !py-2" placeholder="Filter by title or code" />
@@ -417,12 +430,13 @@ async function confirmDelete() {
               </button>
             </div>
           </div>
-          <p class="px-4 pb-3 pt-4 text-sm text-muted sm:px-8 lg:hidden">The fuller the bar, the closer to done.</p>
+          <p v-if="lanes.length" class="px-4 pb-3 pt-4 text-sm text-muted sm:px-8 lg:hidden">The fuller the bar, the closer to done.</p>
+          <div v-else class="h-5 lg:hidden"></div>
 
-          <div v-if="tasksPending && !tasks.length" class="space-y-[3px]" aria-hidden="true">
+          <div v-if="!tasksLoaded" class="space-y-[3px]" aria-hidden="true">
             <div v-for="n in 4" :key="n" class="h-[76px] animate-pulse bg-lane-soft"></div>
           </div>
-          <div v-else-if="!lanes.length" class="bg-lane-soft px-4 py-14 text-center text-fg sm:px-8">
+          <div v-else-if="!lanes.length && !sparse" class="bg-lane-soft px-4 py-14 text-center text-fg sm:px-8">
             <template v-if="filtering">No tasks match these filters.</template>
             <template v-else-if="tuckedAway">Everything here is finished.</template>
             <template v-else>
@@ -430,7 +444,7 @@ async function confirmDelete() {
               <p class="mt-1 text-sm">Add the first task and it starts at To do.</p>
             </template>
           </div>
-          <div v-else class="relative" @dragover="onDragOver" @drop.prevent="onDrop">
+          <div v-else-if="lanes.length" class="relative" @dragover="onDragOver" @drop.prevent="onDrop">
             <ul class="flex flex-col gap-[3px]" aria-label="Tasks">
               <TaskLane
                 v-for="task in lanes" :key="task.id"
@@ -448,6 +462,15 @@ async function confirmDelete() {
             </ul>
             <!-- Where a dragged task would land -->
             <div v-if="dropTarget" class="pointer-events-none absolute inset-y-0 w-1/4 border-x-2 border-fg bg-fg/10" :style="{ left: `${TASK_COLUMNS.findIndex(c => c.value === dropTarget.status) * 25}%` }" aria-hidden="true"></div>
+          </div>
+
+          <!-- The next lane, waiting for a task: it starts at To do -->
+          <div v-if="sparse" :class="['relative bg-lane-soft px-4 py-5 sm:px-8', lanes.length ? 'mt-[3px]' : 'lg:min-h-[clamp(260px,40vh,440px)] lg:py-8']">
+            <div class="absolute inset-y-0 left-0 w-[12.5%] bg-lane" aria-hidden="true"></div>
+            <div class="relative">
+              <TaskQuickAdd :project="{ id: project.id, name: project.name, open: openTasks }" :today="today" @added="onTaskChanged" />
+              <p v-if="!lanes.length" class="mt-4 max-w-xl text-sm text-fg max-lg:sr-only">{{ tuckedAway ? 'Everything so far is finished.' : 'Each task gets its own lane and moves right, from To do to Done.' }}</p>
+            </div>
           </div>
 
           <div class="flex flex-wrap items-center gap-x-6 gap-y-3 px-4 pt-5 sm:px-8">

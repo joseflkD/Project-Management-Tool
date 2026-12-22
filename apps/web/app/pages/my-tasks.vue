@@ -7,6 +7,8 @@ const router = useRouter()
 const apiBase = useRuntimeConfig().public.apiBase
 const headers = useApiHeaders()
 const { request } = useApi()
+const { user } = useAuth()
+const today = useToday()
 const { counts, refresh: refreshCounts } = useMyTaskCounts()
 
 // Open or done, kept in the URL (?tab=done) so it survives a reload
@@ -135,6 +137,36 @@ const groups = computed(() => DUE_GROUPS
   .map(g => ({ ...g, tasks: visible.value.filter(t => dueGroup(t.due_on) === g.key) }))
   .filter(g => g.tasks.length))
 
+// With little on your list, offer open tasks that nobody has yet
+const { data: timeline, refresh: refreshTimeline } = useFetch('/timeline', { baseURL: apiBase, headers, immediate: false })
+const openLoaded = useLoadedOnce(open.pending)
+const roomForMore = computed(() => tab.value === 'open' && !calendarView.value && !filtered.value
+  && openLoaded.value && !open.error.value && open.data.value.length < 3)
+watch([roomForMore, open.data], ([yes]) => { if (yes) refreshTimeline() })
+onMounted(() => { if (roomForMore.value) refreshTimeline() })
+const unclaimed = computed(() => (roomForMore.value ? timeline.value?.tasks ?? [] : []).filter(t => !t.assignee && !taken.value.has(t.id)))
+const taken = ref(new Set()) // gone from the list at once, before it reloads
+async function take(task) {
+  saving.value = new Set(saving.value).add(task.id)
+  error.value = ''
+  try {
+    await request(`/tasks/${task.id}`, { method: 'PATCH', body: { assignee_id: user.value.id } })
+    taken.value = new Set(taken.value).add(task.id)
+    // Its button is gone: keep keyboard focus nearby
+    await nextTick()
+    document.getElementById('unclaimed-heading')?.focus()
+    await Promise.all([open.refresh(), refreshCounts()])
+    await refreshTimeline()
+    taken.value = new Set([...taken.value].filter(id => id !== task.id))
+  } catch {
+    error.value = `Couldn't give you ${task.code}. Please try again.`
+  } finally {
+    const next = new Set(saving.value)
+    next.delete(task.id)
+    saving.value = next
+  }
+}
+
 // Changing a task
 const saving = ref(new Set())
 const error = ref('')
@@ -186,17 +218,17 @@ function deleteTask(task) {
   remove(task, { onDeleted: () => { current.value.refresh(); refreshCounts(); if (calendarView.value) loadCalendar() } })
 }
 
-// Task dialog: open a task, or (calendar) add one due on a day, assigned to you
+// Task dialog: open a task, or add one assigned to you, due on a day if given
 const taskDialog = reactive({ open: false, task: null, dueDate: '' })
 function openTask(task) {
   Object.assign(taskDialog, { open: true, task, dueDate: '' })
 }
-function newTaskOn(day) {
+function newTaskOn(day = '') {
   Object.assign(taskDialog, { open: true, task: null, dueDate: day })
 }
 async function onTaskChanged() {
   taskDialog.open = false
-  await Promise.all([current.value.refresh(), refreshCounts(), calendarView.value && loadCalendar()])
+  await Promise.all([current.value.refresh(), refreshCounts(), calendarView.value && loadCalendar(), timeline.value && refreshTimeline()])
 }
 
 const tabs = computed(() => [
@@ -239,7 +271,7 @@ const tabs = computed(() => [
           <span v-if="t.count != null" class="text-xs font-normal tabular-nums">{{ t.count }}</span>
         </button>
       </div>
-      <div class="flex flex-col sm:flex-row sm:flex-wrap gap-3">
+      <div v-if="calendarView || filtered || current.data.value.length" class="flex flex-col sm:flex-row sm:flex-wrap gap-3">
         <label class="sm:w-48">
           <span class="sr-only">Project</span>
           <select v-model="projectId" class="field-input !py-2">
@@ -307,15 +339,12 @@ const tabs = computed(() => [
     </div>
 
     <!-- Nothing at all -->
-    <div v-else-if="!current.data.value.length" class="flex flex-col items-center gap-3 rounded-xl border border-dashed border-border p-12 text-center">
-      <span class="flex size-14 items-center justify-center rounded-2xl bg-success/10 text-success">
-        <span class="material-symbols-outlined text-3xl" aria-hidden="true">{{ tab === 'open' ? 'task_alt' : 'checklist' }}</span>
-      </span>
-      <p class="text-lg font-semibold text-fg">{{ tab === 'open' ? "You're all caught up" : 'Nothing finished yet' }}</p>
-      <p class="max-w-sm text-sm text-muted">
-        {{ tab === 'open' ? 'No open tasks are assigned to you.' : 'Tasks you complete show up here.' }}
+    <div v-else-if="!current.data.value.length" class="-mx-4 bg-surface-2 px-4 py-10 sm:-mx-8 sm:px-8">
+      <p class="section-title">{{ tab === 'open' ? 'Nothing is on your plate.' : 'Nothing finished yet.' }}</p>
+      <p class="mt-2 max-w-xl text-base text-muted">
+        {{ tab === 'done' ? 'Tasks you complete show up here.' : unclaimed.length ? 'Take one of the tasks below, or add your own.' : 'Tasks assigned to you show up here, soonest due first.' }}
       </p>
-      <NuxtLink to="/projects" class="btn-secondary mt-2">Go to projects</NuxtLink>
+      <button v-if="tab === 'open'" type="button" class="btn-primary mt-5" @click="newTaskOn()">Add a task for yourself</button>
     </div>
 
     <!-- Filters hide everything -->
@@ -344,13 +373,28 @@ const tabs = computed(() => [
 
     <p v-if="!calendarView && tab === 'done' && !filtered && current.data.value.length >= 100" class="text-center text-xs text-muted">Showing your 100 most recently completed tasks.</p>
 
+    <!-- Tasks without anyone, while there's room on your list -->
+    <section v-if="unclaimed.length" aria-labelledby="unclaimed-heading">
+      <h2 id="unclaimed-heading" tabindex="-1" class="outline-none flex items-baseline gap-2 py-2 text-lg font-bold text-fg">Nobody has these yet <span class="text-sm font-normal tabular-nums">{{ unclaimed.length }}</span></h2>
+      <ul class="-mx-4 flex flex-col gap-[3px] sm:-mx-8">
+        <li v-for="t in unclaimed.slice(0, 5)" :key="t.id" :class="['flex items-center justify-between gap-4 bg-lane-soft px-4 py-3 text-fg sm:px-8', laneClass(t.project.color)]">
+          <button type="button" class="min-w-0 text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-fg" @click="openTask(t)">
+            <span class="block break-words text-base font-semibold hover:underline">{{ t.title }}</span>
+            <span class="mt-0.5 block text-sm">{{ t.project.name }}, {{ duePhrase(t, today) }}</span>
+          </button>
+          <button type="button" class="btn-secondary shrink-0" :disabled="saving.has(t.id)" :aria-label="`I'll take ${t.code}, ${t.title}`" @click="take(t)">{{ saving.has(t.id) ? 'Taking…' : "I'll take it" }}</button>
+        </li>
+      </ul>
+      <p v-if="unclaimed.length > 5" class="pt-3 text-sm text-muted">And {{ unclaimed.length - 5 }} more in <NuxtLink to="/projects" class="underline underline-offset-4">your projects</NuxtLink>.</p>
+    </section>
+
     <UndoNotice :pending="pendingDelete" :error="undoError" @undo="undo" @dismiss="undoError = ''" />
 
     <TaskFormModal
       :open="taskDialog.open"
       :task="taskDialog.task"
       :default-due-date="taskDialog.dueDate"
-      :assign-to-me="!!taskDialog.dueDate"
+      :assign-to-me="!taskDialog.task"
       @close="taskDialog.open = false"
       @saved="onTaskChanged"
       @deleted="onTaskChanged"

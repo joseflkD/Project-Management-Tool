@@ -1,4 +1,4 @@
-<!-- The lane a next project would take, shown on Home while there are only one or two. -->
+<!-- The lane a next project would take, shown on Home and Projects while there are only one or two. -->
 <template>
   <NuxtLink
     to="/projects?new=1"
@@ -7,7 +7,7 @@
     <span class="flex size-11 shrink-0 items-center justify-center rounded-full border-2 border-fg" aria-hidden="true"><span class="material-symbols-outlined text-[22px]">add</span></span>
     <span>
       <span class="block text-xl font-bold leading-tight">Start another project</span>
-      <span class="mt-0.5 block text-sm text-muted">It gets its own color and its own lane here.</span>
+      <span class="mt-0.5 block text-sm text-muted">It gets its own color and its own lane.</span>
     </span>
   </NuxtLink>
 </template>
