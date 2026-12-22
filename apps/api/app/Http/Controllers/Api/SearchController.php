@@ -37,7 +37,7 @@ class SearchController extends Controller
         $code = preg_match('/^([A-Za-z][A-Za-z0-9]*)[\s-]+(\d+)$/', $q, $m) ? [strtoupper($m[1]), (int) $m[2]] : null;
 
         $tasks = Task::visibleTo($user)
-            ->with('project:id,name,key')
+            ->with('project:id,name,key,color')
             ->where(function (Builder $query) use ($contains, $code) {
                 $contains($query, 'title');
                 if ($code) {
@@ -60,15 +60,15 @@ class SearchController extends Controller
                 'title' => $task->title,
                 'status' => $task->status->value,
                 'status_label' => $task->status->getLabel(),
-                'project' => ['id' => $task->project->id, 'name' => $task->project->name],
+                'project' => ['id' => $task->project->id, 'name' => $task->project->name, 'color' => $task->project->color],
             ]);
 
         $projects = Project::visibleTo($user)
             ->where(fn (Builder $query) => $contains($contains($query, 'name'), 'key'))
             ->orderBy('name')
             ->limit(self::PROJECT_LIMIT)
-            ->get(['id', 'name', 'key'])
-            ->map(fn (Project $project) => $project->only(['id', 'name', 'key']));
+            ->get(['id', 'name', 'key', 'color'])
+            ->map(fn (Project $project) => $project->only(['id', 'name', 'key', 'color']));
 
         return response()->json(['tasks' => $tasks, 'projects' => $projects]);
     }

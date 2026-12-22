@@ -2,6 +2,7 @@
 
 namespace App\Http\Resources;
 
+use App\Models\User;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
 
@@ -9,7 +10,7 @@ use Illuminate\Http\Resources\Json\JsonResource;
  * Someone the current user shares projects with, and their workload in
  * those projects.
  *
- * @mixin \App\Models\User
+ * @mixin User
  */
 class TeamMemberResource extends JsonResource
 {
@@ -27,6 +28,7 @@ class TeamMemberResource extends JsonResource
                 'id' => $project->id,
                 'name' => $project->name,
                 'key' => $project->key,
+                'color' => $project->color,
                 'role' => $project->pivot->role,
             ])->values(),
             'open_tasks' => (int) $this->open_tasks_count,

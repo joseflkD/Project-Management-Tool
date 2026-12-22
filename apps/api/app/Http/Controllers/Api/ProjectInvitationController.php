@@ -54,7 +54,7 @@ class ProjectInvitationController extends Controller
 
         return response()->json([
             'email' => $invitation->email,
-            'project' => ['name' => $invitation->project->name, 'key' => $invitation->project->key],
+            'project' => ['name' => $invitation->project->name, 'key' => $invitation->project->key, 'color' => $invitation->project->color],
             'invited_by' => $invitation->invitedBy?->name,
             'expires_at' => $invitation->expires_at->toIso8601String(),
             'expired' => $invitation->isExpired(),

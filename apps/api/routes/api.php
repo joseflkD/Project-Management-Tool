@@ -16,6 +16,7 @@ use App\Http\Controllers\Api\TaskAttachmentController;
 use App\Http\Controllers\Api\TaskCommentController;
 use App\Http\Controllers\Api\TaskController;
 use App\Http\Controllers\Api\TeamController;
+use App\Http\Controllers\Api\TimelineController;
 use Illuminate\Support\Facades\Route;
 
 Route::prefix('auth')->group(function () {
@@ -51,6 +52,7 @@ Route::middleware('auth:sanctum')->prefix('account')->group(function () {
 });
 
 Route::middleware('auth:sanctum')->group(function () {
+    Route::get('timeline', TimelineController::class);
     Route::get('dashboard/stats', [DashboardController::class, 'stats']);
     Route::get('dashboard/activity', [ActivityController::class, 'recent']);
     Route::get('reports', ReportController::class);

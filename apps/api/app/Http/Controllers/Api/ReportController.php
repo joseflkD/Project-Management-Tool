@@ -214,6 +214,7 @@ class ReportController extends Controller
                 'id' => $p->id,
                 'name' => $p->name,
                 'key' => $p->key,
+                'color' => $p->color,
                 'status_label' => $p->status->getLabel(),
                 'total' => (int) $p->total,
                 'open' => (int) $p->open,
