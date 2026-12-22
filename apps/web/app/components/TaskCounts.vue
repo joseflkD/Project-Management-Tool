@@ -9,7 +9,7 @@ const plural = (n, one, many) => `${n} ${n === 1 ? one : many}`
   <span v-if="task.checklist_total || task.comments_count || task.attachments_count" class="flex shrink-0 items-center gap-2.5">
     <span
       v-if="task.checklist_total"
-      :class="['flex items-center gap-0.5 tabular-nums', complete && 'font-semibold text-success']"
+      :class="['flex items-center gap-0.5 tabular-nums', complete && 'font-semibold']"
       :title="`Checklist: ${task.checklist_done} of ${task.checklist_total} done`"
     >
       <span class="material-symbols-outlined text-[15px]" aria-hidden="true">{{ complete ? 'check_box' : 'checklist' }}</span>{{ task.checklist_done }}/{{ task.checklist_total }}<span class="sr-only"> checklist steps done</span>

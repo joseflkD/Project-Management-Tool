@@ -57,6 +57,10 @@ async function loadCalendar() {
 watch([calendarView, month], ([on]) => { if (on) loadCalendar() })
 onMounted(() => { if (calendarView.value) loadCalendar() })
 
+// A task added from the top bar: the lists reload by themselves, the calendar here
+const { version: tasksVersion } = useTasksChanged()
+watch(tasksVersion, () => { if (calendarView.value) loadCalendar() })
+
 // Filters
 const projectId = ref('')
 const labelId = ref('')
@@ -202,29 +206,18 @@ const tabs = computed(() => [
 </script>
 
 <template>
-  <div class="p-6 lg:px-10 space-y-6">
+  <div class="page space-y-6">
     <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
       <div>
-        <h1 class="text-3xl font-bold text-fg tracking-tight">My Tasks</h1>
+        <h1 class="page-title">My Tasks</h1>
         <p class="text-muted mt-1">
           Assigned to you across your projects.
-          <span v-if="counts?.overdue" class="text-danger font-medium">{{ counts.overdue }} overdue.</span>
+          <span v-if="counts?.overdue" class="text-danger font-medium">{{ counts.overdue }} late.</span>
         </p>
       </div>
-      <div class="flex self-start sm:self-auto rounded-lg border border-border bg-surface p-0.5" role="group" aria-label="View">
-        <button
-          v-for="v in [{ value: 'list', label: 'List', icon: 'list' }, { value: 'calendar', label: 'Calendar', icon: 'calendar_month' }]"
-          :key="v.value" type="button"
-          :aria-pressed="(v.value === 'calendar') === calendarView"
-          :class="[
-            'flex items-center gap-1.5 rounded-md px-3 py-1.5 text-sm font-medium transition-colors',
-            (v.value === 'calendar') === calendarView ? 'bg-accent/10 text-accent-fg' : 'text-muted hover:text-fg',
-          ]"
-          @click="setView(v.value)"
-        >
-          <span class="material-symbols-outlined text-[18px]" aria-hidden="true">{{ v.icon }}</span>
-          {{ v.label }}
-        </button>
+      <div class="segmented self-start sm:self-auto" role="group" aria-label="View">
+        <button type="button" :aria-pressed="!calendarView" @click="setView('list')">List</button>
+        <button type="button" :aria-pressed="calendarView" @click="setView('calendar')">Calendar</button>
       </div>
     </div>
 
@@ -237,13 +230,13 @@ const tabs = computed(() => [
           role="tab"
           :aria-selected="tab === t.value"
           :class="[
-            'flex items-center gap-2 rounded-lg px-3 py-1.5 text-sm font-medium transition-colors',
-            tab === t.value ? 'bg-accent/10 text-accent-fg' : 'text-muted hover:bg-surface-2 hover:text-fg',
+            'flex min-h-11 items-center gap-2 rounded-full px-4 text-sm font-semibold transition-colors',
+            tab === t.value ? 'bg-accent text-bg' : 'text-fg hover:bg-surface-2',
           ]"
           @click="tab = t.value"
         >
           {{ t.label }}
-          <span v-if="t.count != null" class="rounded-full bg-surface-2 px-1.5 text-[11px] text-muted">{{ t.count }}</span>
+          <span v-if="t.count != null" class="text-xs font-normal tabular-nums">{{ t.count }}</span>
         </button>
       </div>
       <div class="flex flex-col sm:flex-row sm:flex-wrap gap-3">
@@ -333,20 +326,19 @@ const tabs = computed(() => [
 
     <!-- Open: grouped by due date -->
     <div v-else-if="tab === 'open'" class="space-y-6">
-      <section v-for="g in groups" :key="g.key" :aria-labelledby="`group-${g.key}`" class="space-y-2">
-        <h2 :id="`group-${g.key}`" class="flex items-center gap-2 text-xs font-bold uppercase tracking-wide text-muted">
-          <span :class="['size-2 rounded-full', TONE_CLASSES[g.tone].dot]"></span>
+      <section v-for="g in groups" :key="g.key" :aria-labelledby="`group-${g.key}`" class="space-y-0">
+        <h2 :id="`group-${g.key}`" :class="['-mx-4 flex items-baseline gap-2 px-4 py-2 text-lg font-bold sm:-mx-8 sm:px-8', g.key === 'overdue' ? 'bg-fg text-bg' : 'text-fg']">
           {{ g.label }}
-          <span class="font-normal normal-case tracking-normal">{{ g.tasks.length }}</span>
+          <span class="text-sm font-normal tabular-nums">{{ g.tasks.length }}</span>
         </h2>
-        <ul class="divide-y divide-border overflow-hidden rounded-xl border border-border bg-surface">
+        <ul class="-mx-4 flex flex-col gap-[3px] sm:-mx-8">
           <MyTaskRow v-for="task in g.tasks" :key="task.id" :task="task" :saving="saving.has(task.id)" @status="setStatus(task, $event)" @open="openTask(task)" @change="changeTask(task, $event)" @delete="deleteTask(task)" />
         </ul>
       </section>
     </div>
 
     <!-- Done: newest first -->
-    <ul v-else class="divide-y divide-border overflow-hidden rounded-xl border border-border bg-surface">
+    <ul v-else class="-mx-4 flex flex-col gap-[3px] sm:-mx-8">
       <MyTaskRow v-for="task in visible" :key="task.id" :task="task" :saving="saving.has(task.id)" @status="setStatus(task, $event)" @open="openTask(task)" @change="changeTask(task, $event)" @delete="deleteTask(task)" />
     </ul>
 

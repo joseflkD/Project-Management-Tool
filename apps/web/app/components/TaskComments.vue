@@ -133,7 +133,7 @@ function onEditKeydown(e, c) {
       <ol v-else ref="list" class="flex flex-col gap-4">
         <li v-for="c in comments" :key="c.id" class="flex gap-3">
           <span
-            class="flex size-8 shrink-0 items-center justify-center rounded-full bg-surface-2 text-[11px] font-semibold text-fg"
+            class="flex size-8 shrink-0 items-center justify-center rounded-full bg-surface-2 text-xs font-semibold text-fg"
             aria-hidden="true"
           >{{ c.user ? initials(c.user.name) : '?' }}</span>
           <div class="min-w-0 flex-1">
@@ -160,7 +160,7 @@ function onEditKeydown(e, c) {
               <div v-if="c.can?.update || c.can?.delete" class="mt-1 flex items-center gap-3 text-xs">
                 <template v-if="confirmingId === c.id">
                   <span class="text-fg">Delete this comment?</span>
-                  <button type="button" class="rounded bg-danger px-2 py-0.5 font-semibold text-white hover:bg-danger/90 disabled:opacity-60" :disabled="deletingId === c.id" @click="remove(c)">
+                  <button type="button" class="rounded bg-danger px-2 py-0.5 font-semibold text-bg hover:bg-danger/90 disabled:opacity-60" :disabled="deletingId === c.id" @click="remove(c)">
                     {{ deletingId === c.id ? 'Deleting…' : 'Delete' }}
                   </button>
                   <button type="button" class="text-muted hover:text-fg" @click="confirmingId = null">Keep</button>

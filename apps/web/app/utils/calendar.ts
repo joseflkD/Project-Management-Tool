@@ -9,6 +9,18 @@ const parseDay = (value: string) => {
 
 export const WEEKDAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat']
 
+/** A day some days later (or earlier) */
+export function shiftDay(day: string, by: number) {
+  const d = parseDay(day)
+  d.setDate(d.getDate() + by)
+  return toDay(d)
+}
+
+/** 0 for Sunday to 6 for Saturday, as in WEEKDAYS */
+export function weekday(day: string) {
+  return parseDay(day).getDay()
+}
+
 /** This month, or the given one when it's a real "YYYY-MM" */
 export function calendarMonth(value?: unknown) {
   if (typeof value === 'string' && /^\d{4}-(0[1-9]|1[0-2])$/.test(value)) return value

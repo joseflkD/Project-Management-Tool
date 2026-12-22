@@ -1,20 +1,20 @@
 <template>
-  <div class="relative flex min-h-screen flex-col items-center justify-center overflow-hidden p-4">
-    <div aria-hidden="true" class="pointer-events-none absolute left-1/2 top-[-12rem] h-[32rem] w-[48rem] -translate-x-1/2 rounded-full bg-accent/20 blur-3xl"></div>
+  <div class="relative flex min-h-screen flex-col items-center justify-center overflow-hidden px-4 pb-32 pt-16">
+    <AuthLanes />
 
     <div class="relative w-full max-w-[420px] flex flex-col gap-8">
       <div class="flex justify-center">
-        <BrandLogo :size="40" />
+        <BrandLogo :size="32" />
       </div>
 
-      <div class="rounded-2xl border border-border bg-surface p-8 shadow-xl shadow-black/5 flex flex-col gap-6">
+      <div class="flex flex-col gap-6">
         <!-- The link is broken, expired or already used -->
         <template v-if="!token || !email || linkError">
           <div class="flex flex-col items-center gap-3 text-center">
             <span class="flex size-12 items-center justify-center rounded-full bg-warning/15 text-warning">
               <span class="material-symbols-outlined" aria-hidden="true">link_off</span>
             </span>
-            <h1 class="text-2xl font-bold tracking-tight text-fg">This link doesn't work</h1>
+            <h1 class="text-[32px] font-semibold leading-tight tracking-[-0.02em] text-fg">This link doesn't work</h1>
             <p class="text-sm text-muted">
               {{ linkError || "It's missing part of the address. Open the link from the email again, or ask for a new one." }}
             </p>
@@ -24,7 +24,7 @@
 
         <template v-else>
           <div class="text-center">
-            <h1 class="text-2xl font-bold tracking-tight text-fg">Choose a new password</h1>
+            <h1 class="text-[32px] font-semibold leading-tight tracking-[-0.02em] text-fg">Choose a new password</h1>
             <p class="mt-1 text-sm text-muted">For <span class="font-medium text-fg">{{ email }}</span>. You'll be logged out on your other devices.</p>
           </div>
 

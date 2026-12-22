@@ -27,13 +27,13 @@ onMounted(() => { mounted.value = true })
 <template>
   <li class="flex gap-3">
     <div class="relative shrink-0">
-      <span class="flex size-8 items-center justify-center rounded-full bg-surface-2 text-[11px] font-semibold text-fg" :title="entry.user?.name ?? 'Deleted user'">
+      <span class="flex size-8 items-center justify-center rounded-full bg-surface-2 text-xs font-semibold text-fg" :title="entry.user?.name ?? 'Deleted user'">
         {{ entry.user ? initials(entry.user.name) : '?' }}
       </span>
       <span
         :class="[
-          'absolute -bottom-1 -right-1 flex size-[18px] items-center justify-center rounded-full ring-2 ring-surface',
-          doneMove ? 'bg-success text-white' : removal ? 'bg-danger text-white' : 'bg-accent text-white',
+          'absolute -bottom-1 -right-1 flex size-[18px] items-center justify-center rounded-full ring-2 ring-bg',
+          removal ? 'bg-danger text-bg' : doneMove ? 'bg-success text-bg' : 'bg-fg text-bg',
         ]"
         aria-hidden="true"
       >
@@ -49,17 +49,17 @@ onMounted(() => { mounted.value = true })
             <button
               v-if="part.task.id && onOpenTask"
               type="button"
-              class="text-left font-medium text-fg hover:text-accent-fg hover:underline"
+              class="text-left font-medium text-fg hover:underline"
               @click="onOpenTask(part.task.id)"
-            ><span class="font-mono text-xs text-accent-fg">{{ part.task.code }}</span> {{ part.task.title }}</button>
+            ><span class="text-xs text-muted">{{ part.task.code }}</span> {{ part.task.title }}</button>
             <NuxtLink
               v-else-if="part.task.id"
               :to="{ path: `/projects/${part.projectId}`, query: { task: part.task.id } }"
-              class="font-medium text-fg hover:text-accent-fg hover:underline"
-            ><span class="font-mono text-xs text-accent-fg">{{ part.task.code }}</span> {{ part.task.title }}</NuxtLink>
+              class="font-medium text-fg hover:underline"
+            ><span class="text-xs text-muted">{{ part.task.code }}</span> {{ part.task.title }}</NuxtLink>
             <span v-else class="font-medium text-fg"><span class="font-mono text-xs">{{ part.task.code }}</span> {{ part.task.title }}</span>
           </template>
-          <NuxtLink v-else-if="'project' in part" :to="`/projects/${part.project.id}`" class="font-medium text-fg hover:text-accent-fg hover:underline">{{ part.project.name }}</NuxtLink>
+          <NuxtLink v-else-if="'project' in part" :to="`/projects/${part.project.id}`" class="font-medium text-fg hover:underline">{{ part.project.name }}</NuxtLink>
           <span v-else :class="part.strong && 'font-medium text-fg'">{{ part.text }}</span>
         </template>
       </p>

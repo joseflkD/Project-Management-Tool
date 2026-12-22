@@ -32,8 +32,6 @@ const taskOptions = computed(() => options.value.filter(o => o.kind === 'task'))
 const projectOptions = computed(() => options.value.filter(o => o.kind === 'project'))
 const indexOf = (option) => options.value.indexOf(option)
 
-const statusDot = (status) => TONE_CLASSES[TASK_COLUMNS.find(c => c.value === status)?.tone ?? 'muted']?.dot
-
 // Ask the API a moment after typing stops; ignore answers that arrive late
 let timer = null
 let latest = 0
@@ -114,7 +112,7 @@ function onFocusOut(e) {
 
 // "/" or Ctrl/Cmd+K focuses the search, unless you're typing somewhere else
 async function focusSearch() {
-  phoneOpen.value = window.matchMedia('(max-width: 767px)').matches
+  phoneOpen.value = window.matchMedia('(max-width: 1023px)').matches
   await nextTick()
   input.value?.focus()
   input.value?.select()
@@ -139,12 +137,12 @@ watch(() => route.fullPath, () => { open.value = false; phoneOpen.value = false 
 </script>
 
 <template>
-  <div class="flex flex-1 justify-start md:max-w-xl">
+  <div class="flex justify-end lg:w-72 lg:max-w-full">
     <!-- Phones: an icon that opens the field -->
     <button
       v-if="!phoneOpen"
       type="button"
-      class="inline-flex h-9 w-9 items-center justify-center rounded-lg text-muted transition-colors hover:bg-surface-2 hover:text-fg md:hidden"
+      class="inline-flex size-11 items-center justify-center rounded-full bg-surface-2 text-fg transition-colors hover:bg-border focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-fg lg:hidden"
       aria-label="Search"
       @click="focusSearch"
     >
@@ -153,7 +151,7 @@ watch(() => route.fullPath, () => { open.value = false; phoneOpen.value = false 
 
     <div
       :class="[
-        phoneOpen ? 'fixed inset-x-0 top-0 z-50 flex h-16 items-center gap-2 border-b border-border bg-surface px-3' : 'relative hidden w-full md:block',
+        phoneOpen ? 'fixed inset-x-0 top-0 z-50 flex h-[68px] items-center gap-2 bg-bg px-4 sm:px-8' : 'relative hidden w-full lg:block',
       ]"
       @focusout="onFocusOut"
     >
@@ -174,12 +172,12 @@ watch(() => route.fullPath, () => { open.value = false; phoneOpen.value = false 
           aria-autocomplete="list"
           :aria-activedescendant="active >= 0 ? options[active]?.id : undefined"
           placeholder="Search tasks and projects"
-          class="w-full rounded-lg border border-border bg-surface-2 py-2 pl-10 pr-12 text-sm text-fg placeholder:text-muted transition-colors focus:border-accent focus:outline-none focus:ring-1 focus:ring-accent"
+          class="min-h-11 w-full rounded-full border border-transparent bg-surface-2 py-2 pl-10 pr-10 text-sm text-fg placeholder:text-muted transition-colors focus:border-fg focus:bg-surface focus:outline-none focus:ring-1 focus:ring-fg"
           @focus="open = true"
           @input="open = true"
           @keydown="onKeydown"
         />
-        <kbd v-if="!query" class="pointer-events-none absolute inset-y-0 right-2 my-auto hidden h-6 items-center rounded border border-border px-1.5 font-sans text-xs text-muted md:flex" aria-hidden="true">/</kbd>
+        <kbd v-if="!query" class="pointer-events-none absolute inset-y-0 right-2 my-auto hidden h-6 items-center rounded-md border border-border px-1.5 font-sans text-xs text-muted md:flex" aria-hidden="true">/</kbd>
       </label>
       <button
         v-if="phoneOpen"
@@ -194,8 +192,8 @@ watch(() => route.fullPath, () => { open.value = false; phoneOpen.value = false 
       <div
         v-show="showPanel"
         :class="[
-          'absolute z-50 mt-2 max-h-[min(70vh,480px)] overflow-y-auto overscroll-contain rounded-xl border border-border bg-surface p-1 shadow-xl shadow-black/20',
-          phoneOpen ? 'inset-x-3 top-full' : 'inset-x-0 top-full',
+          'absolute z-50 mt-2 max-h-[min(70vh,480px)] overflow-y-auto overscroll-contain rounded-2xl border border-border bg-surface p-1 shadow-xl shadow-black/20',
+          phoneOpen ? 'inset-x-3 top-full' : 'right-0 top-full w-[26rem]',
         ]"
       >
         <ul :id="listId" role="listbox" aria-label="Search results">
@@ -212,7 +210,7 @@ watch(() => route.fullPath, () => { open.value = false; phoneOpen.value = false 
               @mousemove="active = indexOf(option)"
               @click="go(option)"
             >
-              <span :class="['size-2 shrink-0 rounded-full', statusDot(option.item.status)]" aria-hidden="true"></span>
+              <span :class="['h-8 w-2 shrink-0 rounded-full bg-lane', laneClass(option.item.project.color)]" aria-hidden="true"></span>
               <span class="min-w-0 flex-1">
                 <span class="block truncate text-sm font-medium text-fg">{{ option.item.title }}</span>
                 <span class="block truncate text-xs text-muted">
@@ -234,7 +232,7 @@ watch(() => route.fullPath, () => { open.value = false; phoneOpen.value = false 
               @mousemove="active = indexOf(option)"
               @click="go(option)"
             >
-              <span class="flex size-7 shrink-0 items-center justify-center rounded-md bg-accent/15 font-mono text-[11px] font-semibold text-accent-fg" aria-hidden="true">{{ option.item.key }}</span>
+              <ProjectKey :project="option.item" />
               <span class="min-w-0 flex-1 truncate text-sm font-medium text-fg">{{ option.item.name }}</span>
             </li>
           </template>

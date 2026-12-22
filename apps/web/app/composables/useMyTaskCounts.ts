@@ -1,6 +1,6 @@
 /**
  * useMyTaskCounts – how many of the user's tasks are open, overdue and done.
- * Shared state, so the sidebar badge updates when My Tasks changes a task.
+ * Shared state, so the top bar's badge updates when My Tasks changes a task.
  */
 export function useMyTaskCounts() {
   const counts = useState<{ open: number, overdue: number, done: number } | null>('my-task-counts', () => null)

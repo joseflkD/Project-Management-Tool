@@ -9,6 +9,8 @@ export default {
   content: [
     './app/**/*.{vue,js,ts}',
   ],
+  // Project colours come from the API as a name (utils/lanes.ts)
+  safelist: ['lane-amber', 'lane-blue', 'lane-coral', 'lane-green', 'lane-violet', 'lane-teal', 'lane-pink', 'lane-sand'],
   theme: {
     extend: {
       // Stronger than the built-in curves: quick to respond, gentle to settle.
@@ -30,12 +32,22 @@ export default {
           hover: token('accent-hover'),
           fg: token('accent-fg'),
         },
+        brand: token('brand'),
+        lane: { DEFAULT: token('lane'), soft: token('lane-soft') },
         success: token('success'),
         warning: token('warning'),
         danger: token('danger'),
       },
       fontFamily: {
-        display: ['Inter', 'sans-serif'],
+        sans: ['"Schibsted Grotesk"', '"Segoe UI"', 'sans-serif'],
+        display: ['"Schibsted Grotesk"', '"Segoe UI"', 'sans-serif'],
+        // Task codes use the same face; font-mono just marks them as codes
+        mono: ['"Schibsted Grotesk"', '"Segoe UI"', 'sans-serif'],
+      },
+      // A step larger than Tailwind's, so nothing is set below 13px
+      fontSize: {
+        xs: ['0.8125rem', '1.125rem'],
+        sm: ['0.9375rem', '1.375rem'],
       },
       borderRadius: {
         DEFAULT: '0.25rem',

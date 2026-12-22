@@ -75,7 +75,7 @@ export function shortDate(value?: string | null) {
 
 /** Where an open task's due date falls, for grouping My Tasks */
 export const DUE_GROUPS = [
-  { key: 'overdue', label: 'Overdue',     tone: 'danger' },
+  { key: 'overdue', label: 'Late',        tone: 'danger' },
   { key: 'today',   label: 'Today',       tone: 'warning' },
   { key: 'week',    label: 'Next 7 days', tone: 'accent' },
   { key: 'later',   label: 'Later',       tone: 'muted' },
@@ -98,4 +98,29 @@ export function safeRedirect(value: unknown) {
   return typeof value === 'string' && value.startsWith('/') && !value.startsWith('//') && !value.startsWith('/\\')
     ? value
     : '/dashboard'
+}
+
+/** Past its due date and not done. In a page, pass useToday()'s date. */
+export function isTaskLate(task: { status: string, due_on?: string | null }, today = localDate()) {
+  return task.status !== 'done' && !!task.due_on && task.due_on < today
+}
+
+/** When a task is due, to follow a name: "late, was Dec 18", "due today", "no date" */
+export function duePhrase(task: { status: string, due_on?: string | null, completed_at?: string | null }, today = localDate()) {
+  if (task.status === 'done') return task.completed_at ? `finished ${shortDate(task.completed_at)}` : 'finished'
+  if (!task.due_on) return 'no date'
+  if (isTaskLate(task, today)) return `late, was ${shortDate(task.due_on)}`
+  if (task.due_on === today) return 'due today'
+  if (task.due_on === shiftDay(today, 1)) return 'due tomorrow'
+  return `due ${shortDate(task.due_on)}`
+}
+
+const PRIORITY_ORDER = ['urgent', 'high', 'medium', 'low']
+
+/** Soonest due first, undated last; the more urgent first on the same day */
+export function byDue(a: any, b: any) {
+  return (a.due_on ?? '9999').localeCompare(b.due_on ?? '9999') || byPriority(a, b)
+}
+export function byPriority(a: any, b: any) {
+  return PRIORITY_ORDER.indexOf(a.priority) - PRIORITY_ORDER.indexOf(b.priority)
 }

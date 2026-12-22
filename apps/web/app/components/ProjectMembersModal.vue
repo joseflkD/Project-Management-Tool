@@ -157,7 +157,7 @@ async function remove(member) {
 
     <ul class="divide-y divide-border rounded-xl border border-border">
       <li v-for="m in members" :key="m.id" class="flex flex-wrap items-center gap-3 px-4 py-3">
-        <span :class="['flex size-9 shrink-0 items-center justify-center rounded-full text-xs font-semibold', m.role === 'owner' ? 'bg-accent text-white' : 'bg-surface-2 text-fg']">{{ initials(m.name) }}</span>
+        <span :class="['flex size-9 shrink-0 items-center justify-center rounded-full text-xs font-semibold', m.role === 'owner' ? 'bg-accent text-bg' : 'bg-surface-2 text-fg']">{{ initials(m.name) }}</span>
         <div class="min-w-0 flex-1">
           <p class="truncate text-sm font-medium text-fg">
             {{ m.name }}<span v-if="m.id === user?.id" class="text-muted font-normal"> (you)</span>
@@ -165,12 +165,12 @@ async function remove(member) {
           <p class="truncate text-xs text-muted">{{ m.email }}</p>
         </div>
 
-        <span v-if="m.role === 'owner'" class="rounded-md border border-accent/20 bg-accent/10 px-2 py-0.5 text-[11px] font-semibold text-accent-fg">Owner</span>
+        <span v-if="m.role === 'owner'" class="rounded-md border border-accent/20 bg-accent/10 px-2 py-0.5 text-xs font-semibold text-accent-fg">Owner</span>
 
         <template v-else-if="canManage || m.id === user?.id">
           <span v-if="confirming === m.id" class="flex items-center gap-2 text-sm">
             <span class="text-fg">{{ m.id === user?.id ? 'Leave?' : 'Remove?' }}</span>
-            <button type="button" class="rounded-md bg-danger px-2.5 py-1 text-xs font-semibold text-white hover:bg-danger/90 disabled:opacity-60" :disabled="busy" @click="remove(m)">
+            <button type="button" class="rounded-md bg-danger px-2.5 py-1 text-xs font-semibold text-bg hover:bg-danger/90 disabled:opacity-60" :disabled="busy" @click="remove(m)">
               {{ removing === m.id ? '…' : 'Yes' }}
             </button>
             <button type="button" class="text-xs text-muted hover:text-fg" :disabled="busy" @click="confirming = null">No</button>
@@ -191,7 +191,7 @@ async function remove(member) {
 
     <!-- Pending invitations (owner only) -->
     <template v-if="canManage && invitations.length">
-      <h3 class="mb-2 mt-5 text-xs font-semibold uppercase tracking-wide text-muted">Invited · {{ invitations.length }}</h3>
+      <h3 class="mb-2 mt-5 text-xs font-semibold text-muted">Invited · {{ invitations.length }}</h3>
       <ul class="divide-y divide-border rounded-xl border border-dashed border-border">
         <li v-for="inv in invitations" :key="inv.id" class="flex flex-wrap items-center gap-x-3 gap-y-2 px-4 py-3">
           <span class="flex size-9 shrink-0 items-center justify-center rounded-full border border-dashed border-border text-muted">
@@ -204,7 +204,7 @@ async function remove(member) {
 
           <span v-if="confirming === `inv-${inv.id}`" class="flex items-center gap-2 text-sm">
             <span class="text-fg">Cancel invite?</span>
-            <button type="button" class="rounded-md bg-danger px-2.5 py-1 text-xs font-semibold text-white hover:bg-danger/90 disabled:opacity-60" :disabled="busy" @click="cancel(inv)">
+            <button type="button" class="rounded-md bg-danger px-2.5 py-1 text-xs font-semibold text-bg hover:bg-danger/90 disabled:opacity-60" :disabled="busy" @click="cancel(inv)">
               {{ inviteBusy === inv.id ? '…' : 'Yes' }}
             </button>
             <button type="button" class="text-xs text-muted hover:text-fg" :disabled="busy" @click="confirming = null">No</button>

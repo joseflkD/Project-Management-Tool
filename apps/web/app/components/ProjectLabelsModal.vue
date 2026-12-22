@@ -136,7 +136,7 @@ function onKeydown(e, submit) {
             <span :class="['inline-flex min-h-7 items-center rounded-full px-3 text-xs font-semibold', labelColor(l.color).chip]">{{ l.name }}</span>
             <span v-if="confirmingId === l.id" class="flex items-center gap-2 text-sm">
               <span class="hidden sm:inline text-fg">Remove from all tasks?</span>
-              <button type="button" class="rounded-md bg-danger px-2.5 py-1 font-semibold text-white hover:bg-danger/90 disabled:opacity-60" :disabled="saving" @click="remove(l)">Delete</button>
+              <button type="button" class="rounded-md bg-danger px-2.5 py-1 font-semibold text-bg hover:bg-danger/90 disabled:opacity-60" :disabled="saving" @click="remove(l)">Delete</button>
               <button type="button" class="px-1 text-muted hover:text-fg" @click="confirmingId = null">Keep</button>
             </span>
             <span v-else class="flex items-center gap-1">

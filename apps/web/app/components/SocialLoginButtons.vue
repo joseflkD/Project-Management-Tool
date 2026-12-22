@@ -3,7 +3,7 @@
   <div class="flex flex-col gap-4">
     <div class="flex items-center gap-4">
       <div class="grow border-t border-border"></div>
-      <span class="text-xs uppercase tracking-wider text-muted">Or continue with</span>
+      <span class="text-xs text-muted">Or continue with</span>
       <div class="grow border-t border-border"></div>
     </div>
     <div class="grid grid-cols-2 gap-3">

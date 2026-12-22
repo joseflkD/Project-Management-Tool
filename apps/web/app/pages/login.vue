@@ -1,19 +1,18 @@
 <template>
-  <div class="relative flex min-h-screen flex-col items-center justify-center overflow-hidden p-4">
-    <!-- Soft violet glow behind the card -->
-    <div aria-hidden="true" class="pointer-events-none absolute left-1/2 top-[-12rem] h-[32rem] w-[48rem] -translate-x-1/2 rounded-full bg-accent/20 blur-3xl"></div>
+  <div class="relative flex min-h-screen flex-col items-center justify-center overflow-hidden px-4 pb-32 pt-16">
+    <AuthLanes />
 
     <div class="relative w-full max-w-[420px] flex flex-col gap-8">
       <!-- Logo -->
       <div class="flex justify-center">
-        <BrandLogo :size="40" />
+        <BrandLogo :size="32" />
       </div>
 
       <!-- Login Card -->
-      <div class="rounded-2xl border border-border bg-surface p-8 shadow-xl shadow-black/5 flex flex-col gap-6">
+      <div class="flex flex-col gap-6">
         <!-- Header -->
         <div class="text-center">
-          <h1 class="text-2xl font-bold tracking-tight text-fg">Welcome back</h1>
+          <h1 class="text-[32px] font-semibold leading-tight tracking-[-0.02em] text-fg">Welcome back</h1>
           <p class="mt-1 text-sm text-muted">{{ forInvite ? 'Log in to accept your invitation.' : 'Log in to pick up where your team left off.' }}</p>
         </div>
 
@@ -72,7 +71,7 @@
 
           <!-- Remember me -->
           <label class="flex items-center gap-2 text-sm text-muted">
-            <input v-model="rememberMe" type="checkbox" class="rounded border-border bg-surface-2 text-accent-fg focus:ring-accent/40" />
+            <input v-model="rememberMe" type="checkbox" class="rounded border-muted bg-bg text-accent-fg focus:ring-accent/40" />
             Keep me logged in for 30 days
           </label>
 

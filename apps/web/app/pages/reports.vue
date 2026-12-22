@@ -32,6 +32,9 @@ watch(error, (e) => {
   if (e?.statusCode === 404 && projectId.value) projectId.value = ''
 })
 
+// Story points and bugs aren't split by period or project
+const { data: stats } = useFetch('/dashboard/stats', { baseURL: useRuntimeConfig().public.apiBase, headers: useApiHeaders() })
+
 const s = computed(() => report.value?.summary)
 const scope = computed(() => {
   const one = report.value?.projects.find(p => p.id === report.value.project_id)
@@ -51,7 +54,7 @@ const tiles = computed(() => {
     { label: 'Completed', value: s.value.completed, delta: delta(s.value.completed, s.value.completed_prev) },
     { label: 'Created', value: s.value.created, delta: delta(s.value.created, s.value.created_prev) },
     { label: 'Open now', value: s.value.open, note: s.value.unassigned ? `${s.value.unassigned} unassigned` : 'All assigned' },
-    { label: 'Overdue now', value: s.value.overdue, danger: s.value.overdue > 0, note: s.value.overdue ? 'Open and past their due date' : 'Nothing overdue' },
+    { label: 'Late now', value: s.value.overdue, danger: s.value.overdue > 0, note: s.value.overdue ? 'Open and past their due date' : 'Nothing is late' },
     {
       label: 'Median time to done',
       value: s.value.cycle_days_median === null ? '—' : `${s.value.cycle_days_median} ${s.value.cycle_days_median === 1 ? 'day' : 'days'}`,
@@ -65,10 +68,10 @@ const maxPersonDone = computed(() => Math.max(1, ...(report.value?.people ?? [])
 </script>
 
 <template>
-  <div class="p-6 lg:px-10 space-y-6">
+  <div class="page space-y-6">
     <div class="flex flex-col gap-4 xl:flex-row xl:items-end xl:justify-between">
       <div>
-        <h1 class="text-3xl font-bold text-fg tracking-tight">Reports</h1>
+        <h1 class="page-title">Reports</h1>
         <p class="text-muted mt-1">
           <template v-if="report">{{ shortDate(report.from) }} – {{ shortDate(report.to) }}, {{ scope }}.</template>
           <template v-else>How work is moving across your projects.</template>
@@ -77,18 +80,8 @@ const maxPersonDone = computed(() => Math.max(1, ...(report.value?.people ?? [])
 
       <!-- Filters -->
       <div class="flex flex-col sm:flex-row gap-3">
-        <div class="inline-flex rounded-lg border border-border bg-surface p-1" role="group" aria-label="Period">
-          <button
-            v-for="p in PERIODS"
-            :key="p.days"
-            type="button"
-            :aria-pressed="days === p.days"
-            :class="[
-              'whitespace-nowrap rounded-md px-3 py-1.5 text-sm font-medium transition-colors',
-              days === p.days ? 'bg-accent text-white' : 'text-muted hover:text-fg hover:bg-surface-2',
-            ]"
-            @click="days = p.days"
-          >{{ p.label }}</button>
+        <div class="segmented self-start" role="group" aria-label="Period">
+          <button v-for="p in PERIODS" :key="p.days" type="button" :aria-pressed="days === p.days" @click="days = p.days">{{ p.label }}</button>
         </div>
         <label class="sm:w-56">
           <span class="sr-only">Project</span>
@@ -123,26 +116,28 @@ const maxPersonDone = computed(() => Math.max(1, ...(report.value?.people ?? [])
       <NuxtLink to="/projects?new=1" class="btn-primary mt-2">New project</NuxtLink>
     </div>
 
-    <div v-else-if="report" :class="['space-y-6 transition-opacity', pending && 'opacity-60']" :aria-busy="pending">
+    <div v-else-if="report" :class="['space-y-8 transition-opacity', pending && 'opacity-60']" :aria-busy="pending">
       <!-- Headline numbers -->
-      <div class="grid grid-cols-2 md:grid-cols-3 2xl:grid-cols-5 gap-4">
-        <div v-for="t in tiles" :key="t.label" class="rounded-xl border border-border bg-surface p-4">
-          <p class="text-xs font-medium text-muted">{{ t.label }}</p>
-          <p :class="['mt-1 text-2xl font-bold', t.danger ? 'text-danger' : 'text-fg']">
-            <span v-if="t.danger" class="material-symbols-outlined align-[-3px] mr-1 text-[22px]" aria-hidden="true">warning</span>{{ t.value }}
-          </p>
-          <p v-if="t.delta" class="mt-1 flex items-center gap-1 text-xs text-muted">
+      <dl class="grid grid-cols-2 gap-x-8 gap-y-7 border-y border-border py-7 md:grid-cols-3 xl:grid-cols-5">
+        <div v-for="t in tiles" :key="t.label">
+          <dt class="text-sm text-muted">{{ t.label }}</dt>
+          <dd :class="['mt-1 text-[40px] font-semibold leading-none tracking-[-0.02em]', t.danger ? 'text-danger' : 'text-fg']">{{ t.value }}</dd>
+          <dd v-if="t.delta" class="mt-2 flex items-center gap-1 text-xs text-muted">
             <span class="material-symbols-outlined text-[16px]" aria-hidden="true">{{ t.delta.icon }}</span>{{ t.delta.text }}
-          </p>
-          <p v-else-if="t.note" class="mt-1 text-xs text-muted">{{ t.note }}</p>
+          </dd>
+          <dd v-else-if="t.note" class="mt-2 text-xs text-muted">{{ t.note }}</dd>
         </div>
-      </div>
+      </dl>
+      <p v-if="stats" class="text-sm text-muted">
+        Across all your projects: <b class="font-semibold text-fg">{{ stats.velocity ?? 0 }} story points</b> finished in the last 14 days<template v-if="stats.velocity_change != null"> ({{ stats.velocity_change > 0 ? '+' : '' }}{{ stats.velocity_change }}% on the 14 before)</template>,
+        and <b class="font-semibold text-fg">{{ stats.open_bugs ?? 0 }} open {{ stats.open_bugs === 1 ? 'bug' : 'bugs' }}</b><template v-if="stats.critical_bugs">, {{ stats.critical_bugs }} urgent</template>.
+      </p>
 
       <!-- Flow -->
-      <section class="rounded-xl border border-border bg-surface p-5">
+      <section class="border-b border-border pb-8">
         <div class="mb-4 flex flex-wrap items-start justify-between gap-2">
           <div>
-            <h2 class="font-semibold text-fg">Created and completed</h2>
+            <h2 class="section-title">Created and completed</h2>
             <p class="text-xs text-muted">Tasks per {{ days === 84 ? 'week' : 'day' }}. When created stays above completed, the backlog is growing.</p>
           </div>
           <button type="button" class="text-xs font-medium text-accent-fg hover:underline" :aria-expanded="showFlowTable" @click="showFlowTable = !showFlowTable">
@@ -172,39 +167,39 @@ const maxPersonDone = computed(() => Math.max(1, ...(report.value?.people ?? [])
 
       <!-- Open work -->
       <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
-        <section class="rounded-xl border border-border bg-surface p-5">
-          <h2 class="font-semibold text-fg">Open work by status</h2>
+        <section class="border-b border-border pb-8">
+          <h2 class="section-title">Open work by status</h2>
           <p class="mb-4 text-xs text-muted">Everything not done yet, right now.</p>
           <ReportBars :rows="report.open_by_status" />
         </section>
-        <section class="rounded-xl border border-border bg-surface p-5">
-          <h2 class="font-semibold text-fg">Open work by priority</h2>
+        <section class="border-b border-border pb-8">
+          <h2 class="section-title">Open work by priority</h2>
           <p class="mb-4 text-xs text-muted">Everything not done yet, right now.</p>
           <ReportBars :rows="report.open_by_priority" />
         </section>
       </div>
 
       <!-- People -->
-      <section class="rounded-xl border border-border bg-surface">
-        <div class="p-5 pb-3">
-          <h2 class="font-semibold text-fg">People</h2>
+      <section class="border-b border-border pb-8">
+        <div class="pb-3">
+          <h2 class="section-title">People</h2>
           <p class="text-xs text-muted">Tasks they finished in the last {{ period.label }}, and what they have open now.</p>
         </div>
         <div class="overflow-x-auto">
           <table class="w-full min-w-[32rem] text-sm" style="font-variant-numeric: tabular-nums">
-            <thead class="border-y border-border bg-surface-2/60 text-xs text-muted">
+            <thead class="border-b border-border text-xs text-muted">
               <tr>
-                <th class="px-5 py-2 text-left font-medium">Person</th>
+                <th class="px-2 py-2 text-left font-medium">Person</th>
                 <th class="px-3 py-2 text-left font-medium">Completed</th>
                 <th class="px-3 py-2 text-right font-medium">Open</th>
-                <th class="px-5 py-2 text-right font-medium">Overdue</th>
+                <th class="px-2 py-2 text-right font-medium">Late</th>
               </tr>
             </thead>
             <tbody class="divide-y divide-border">
               <tr v-for="p in report.people" :key="p.id">
-                <td class="px-5 py-2.5">
+                <td class="px-2 py-2.5">
                   <span class="flex items-center gap-2.5">
-                    <span class="flex size-7 shrink-0 items-center justify-center rounded-full bg-surface-2 text-[11px] font-semibold text-fg">{{ initials(p.name) }}</span>
+                    <span class="flex size-7 shrink-0 items-center justify-center rounded-full bg-surface-2 text-xs font-semibold text-fg">{{ initials(p.name) }}</span>
                     <span class="truncate text-fg">{{ p.name }}</span>
                   </span>
                 </td>
@@ -217,48 +212,48 @@ const maxPersonDone = computed(() => Math.max(1, ...(report.value?.people ?? [])
                   </span>
                 </td>
                 <td class="px-3 py-2.5 text-right text-fg">{{ p.open }}</td>
-                <td :class="['px-5 py-2.5 text-right', p.overdue ? 'font-semibold text-danger' : 'text-muted']">{{ p.overdue }}</td>
+                <td :class="['px-2 py-2.5 text-right', p.overdue ? 'font-semibold text-danger' : 'text-muted']">{{ p.overdue }}</td>
               </tr>
             </tbody>
           </table>
         </div>
-        <p v-if="s.unassigned" class="border-t border-border px-5 py-3 text-xs text-muted">
+        <p v-if="s.unassigned" class="px-2 pt-3 text-xs text-muted">
           {{ s.unassigned }} open {{ s.unassigned === 1 ? 'task has' : 'tasks have' }} no assignee.
         </p>
       </section>
 
       <!-- Projects (only when looking at all of them) -->
-      <section v-if="!report.project_id && report.by_project.length > 1" class="rounded-xl border border-border bg-surface">
-        <div class="p-5 pb-3">
-          <h2 class="font-semibold text-fg">Projects</h2>
+      <section v-if="!report.project_id && report.by_project.length > 1">
+        <div class="pb-3">
+          <h2 class="section-title">Projects</h2>
           <p class="text-xs text-muted">Completed is for the last {{ period.label }}; the rest is now.</p>
         </div>
         <div class="overflow-x-auto">
           <table class="w-full min-w-[36rem] text-sm" style="font-variant-numeric: tabular-nums">
-            <thead class="border-y border-border bg-surface-2/60 text-xs text-muted">
+            <thead class="border-b border-border text-xs text-muted">
               <tr>
-                <th class="px-5 py-2 text-left font-medium">Project</th>
+                <th class="px-2 py-2 text-left font-medium">Project</th>
                 <th class="px-3 py-2 text-right font-medium">Completed</th>
                 <th class="px-3 py-2 text-right font-medium">Open</th>
-                <th class="px-3 py-2 text-right font-medium">Overdue</th>
-                <th class="px-5 py-2 text-left font-medium">Progress</th>
+                <th class="px-3 py-2 text-right font-medium">Late</th>
+                <th class="px-2 py-2 text-left font-medium">Progress</th>
               </tr>
             </thead>
             <tbody class="divide-y divide-border">
-              <tr v-for="p in report.by_project" :key="p.id">
-                <td class="px-5 py-2.5">
-                  <NuxtLink :to="`/projects/${p.id}`" class="text-fg hover:text-accent-fg hover:underline">
-                    <span class="font-mono text-xs font-semibold text-accent-fg">{{ p.key }}</span> {{ p.name }}
+              <tr v-for="p in report.by_project" :key="p.id" :class="laneClass(p.color)">
+                <td class="px-2 py-2.5">
+                  <NuxtLink :to="`/projects/${p.id}`" class="font-medium text-fg hover:underline">
+                    <ProjectKey :project="p" class="mr-1.5" />{{ p.name }}
                   </NuxtLink>
                   <span v-if="p.status_label !== 'Active'" class="ml-2 text-xs text-muted">{{ p.status_label }}</span>
                 </td>
                 <td class="px-3 py-2.5 text-right text-fg">{{ p.completed }}</td>
                 <td class="px-3 py-2.5 text-right text-fg">{{ p.open }}</td>
                 <td :class="['px-3 py-2.5 text-right', p.overdue ? 'font-semibold text-danger' : 'text-muted']">{{ p.overdue }}</td>
-                <td class="px-5 py-2.5">
+                <td class="px-2 py-2.5">
                   <span class="flex items-center gap-2" :title="`${p.total - p.open} of ${p.total} tasks done`">
                     <span class="h-2 w-28 rounded-sm bg-surface-2">
-                      <span v-if="p.progress" class="block h-full rounded-r" :style="{ width: `${p.progress}%`, minWidth: '4px', background: 'rgb(var(--chart-1))' }"></span>
+                      <span v-if="p.progress" class="block h-full rounded-r" :style="{ width: `${p.progress}%`, minWidth: '4px', background: 'rgb(var(--lane))' }"></span>
                     </span>
                     <span class="w-10 text-right text-fg">{{ p.progress }}%</span>
                   </span>

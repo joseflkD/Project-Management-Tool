@@ -129,7 +129,7 @@ const tip = computed(() => {
         @blur="active = null"
       >
         <!-- Grid and axis -->
-        <g class="text-[11px]" style="font-variant-numeric: tabular-nums">
+        <g class="text-xs" style="font-variant-numeric: tabular-nums">
           <template v-for="t in axis.ticks" :key="t">
             <line :x1="PAD.left" :x2="PAD.left + plotW" :y1="y(t)" :y2="y(t)"
                   :stroke="t === 0 ? 'rgb(var(--muted) / 0.45)' : 'rgb(var(--border))'" stroke-width="1" shape-rendering="crispEdges" />

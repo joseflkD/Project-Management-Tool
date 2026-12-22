@@ -5,25 +5,27 @@
 /*
  * Tasklane design tokens.
  * Each value is "R G B" so Tailwind can add opacity (e.g. bg-accent/10).
- * accent is for fills (buttons, bars); accent-fg is for violet text and links,
- * so both pass WCAG AA contrast in each theme.
+ * The interface itself is black on white (and the reverse in dark mode), so
+ * the only strong colour on a page is a project's own: see the lanes below.
+ * On a solid accent, success or danger fill, use text-bg: it is white in
+ * light mode and near-black in dark, where those fills are light.
  * Light is the default; .dark (set on <html> by @nuxtjs/color-mode) overrides it.
- * Change a colour here and it updates everywhere.
  */
 @layer base {
   :root {
-    --bg: 247 247 251;           /* #F7F7FB page background */
-    --surface: 255 255 255;      /* #FFFFFF cards, sidebar, header */
-    --surface-2: 240 241 247;    /* #F0F1F7 inputs, hovers, columns */
-    --border: 228 230 239;       /* #E4E6EF */
-    --fg: 18 20 28;              /* #12141C main text */
-    --muted: 94 102 122;         /* #5E667A secondary text */
-    --accent: 106 76 245;        /* #6A4CF5 violet */
-    --accent-hover: 90 61 224;   /* #5A3DE0 */
-    --accent-fg: 106 76 245;     /* #6A4CF5 violet for text and links */
+    --bg: 255 255 255;           /* page background */
+    --surface: 255 255 255;      /* dialogs and menus */
+    --surface-2: 241 241 238;    /* #F1F1EE fields and hovers */
+    --border: 220 220 215;       /* #DCDCD7 */
+    --fg: 20 20 20;              /* #141414 main text */
+    --muted: 92 92 88;           /* #5C5C58 secondary text */
+    --accent: 20 20 20;          /* buttons and selected things */
+    --accent-hover: 62 62 59;
+    --accent-fg: 20 20 20;       /* links; they're underlined or bold, not coloured */
+    --brand: 107 76 240;         /* #6B4CF0 the logo only */
     --success: 10 122 80;        /* #0A7A50 */
-    --warning: 148 96 0;         /* #946000 */
-    --danger: 207 42 49;         /* #CF2A31 */
+    --warning: 143 91 0;         /* #8F5B00 */
+    --danger: 196 38 46;         /* #C4262E */
     /* Chart series, checked together for colour-blind separation and contrast
        against --surface in each theme. Text never uses these. */
     --chart-1: 37 125 224;       /* #257DE0 blue */
@@ -32,49 +34,125 @@
   }
 
   .dark {
-    --bg: 11 13 20;              /* #0B0D14 */
-    --surface: 20 24 36;         /* #141824 */
-    --surface-2: 27 32 48;       /* #1B2030 */
-    --border: 35 42 59;          /* #232A3B */
-    --fg: 230 233 242;           /* #E6E9F2 */
-    --muted: 138 147 168;        /* #8A93A8 */
-    --accent: 108 77 240;        /* #6C4DF0 fills (white text passes AA) */
-    --accent-hover: 93 63 224;   /* #5D3FE0 */
-    --accent-fg: 165 146 255;    /* #A592FF violet for text and links */
+    --bg: 22 22 21;              /* #161615 */
+    --surface: 28 28 27;         /* #1C1C1B */
+    --surface-2: 38 38 36;       /* #262624 */
+    --border: 58 58 54;          /* #3A3A36 */
+    --fg: 243 242 238;           /* #F3F2EE */
+    --muted: 174 173 166;        /* #AEADA6 */
+    --accent: 243 242 238;
+    --accent-hover: 214 213 207;
+    --accent-fg: 243 242 238;
+    --brand: 143 118 255;        /* #8F76FF */
     --success: 43 212 154;       /* #2BD49A */
     --warning: 245 181 68;       /* #F5B544 */
-    --danger: 242 85 90;         /* #F2555A */
+    --danger: 255 122 120;       /* #FF7A78 */
     --chart-1: 51 140 237;       /* #338CED */
     --chart-2: 231 102 36;       /* #E76624 */
     color-scheme: dark;
   }
 
+  /*
+   * Lanes: one colour per project (the API's Project::COLORS), used wherever
+   * that project appears. Put lane-<name> on an element, then bg-lane or
+   * bg-lane-soft on it or inside it. Main text on them passes AA (5.9:1 or
+   * better); muted text does not, so use text-fg there.
+   */
+  .lane-amber { --lane: 244 185 62; --lane-soft: 253 238 201; }
+  .lane-blue { --lane: 141 184 247; --lane-soft: 224 236 253; }
+  .lane-coral { --lane: 247 154 134; --lane-soft: 253 227 221; }
+  .lane-green { --lane: 143 208 138; --lane-soft: 222 243 220; }
+  .lane-violet { --lane: 185 165 247; --lane-soft: 236 230 253; }
+  .lane-teal { --lane: 114 207 198; --lane-soft: 216 243 240; }
+  .lane-pink { --lane: 243 163 207; --lane-soft: 252 228 241; }
+  .lane-sand { --lane: 208 195 165; --lane-soft: 241 236 223; }
+  .dark .lane-amber { --lane: 122 86 0; --lane-soft: 46 36 14; }
+  .dark .lane-blue { --lane: 35 79 143; --lane-soft: 20 35 59; }
+  .dark .lane-coral { --lane: 140 56 40; --lane-soft: 52 25 15; }
+  .dark .lane-green { --lane: 44 98 51; --lane-soft: 20 40 23; }
+  .dark .lane-violet { --lane: 87 64 159; --lane-soft: 36 28 61; }
+  .dark .lane-teal { --lane: 27 98 92; --lane-soft: 15 40 38; }
+  .dark .lane-pink { --lane: 138 47 99; --lane-soft: 51 21 38; }
+  .dark .lane-sand { --lane: 97 85 57; --lane-soft: 40 36 26; }
+
+  /* A late task's card on a lane: the page's colours swapped, so it stands out
+     without another colour. Everything inside follows. Wide screens only;
+     on phones tasks are rows on the lane itself. */
+  @media (min-width: 1024px) {
+    .late-card {
+      --bg: 20 20 20;
+      --surface-2: 58 58 55;
+      --border: 92 92 88;
+      --fg: 255 255 255;
+      --muted: 200 200 195;
+      --success: 43 212 154;
+      background-color: rgb(var(--bg));
+      color: rgb(var(--fg));
+    }
+    .dark .late-card {
+      --bg: 243 242 238;
+      --surface-2: 220 220 215;
+      --border: 174 173 166;
+      --fg: 22 22 21;
+      --muted: 82 82 78;
+      --success: 10 122 80;
+    }
+  }
+
   body {
-    @apply bg-bg text-fg font-display antialiased;
+    @apply bg-bg text-fg font-sans antialiased;
   }
 }
 
 /* Shared form and button styles */
 @layer components {
+  .page {
+    @apply px-4 pb-16 pt-8 sm:px-8 sm:pt-9;
+  }
+  .page-title {
+    @apply text-[32px] font-semibold leading-[1.08] tracking-[-0.02em] text-fg [text-wrap:balance] sm:text-[44px];
+  }
+  .section-title {
+    @apply text-xl font-bold leading-tight text-fg;
+  }
   .field-label {
-    @apply text-sm font-medium text-fg;
+    @apply text-sm font-semibold text-fg;
   }
   .field-input {
-    @apply w-full rounded-lg border border-border bg-surface-2 px-4 py-3 text-sm text-fg
+    @apply w-full rounded-xl border border-transparent bg-surface-2 px-4 py-3 text-sm text-fg
       placeholder:text-muted transition-colors
-      focus:border-accent focus:bg-surface focus:ring-2 focus:ring-accent/30;
+      focus:border-fg focus:bg-surface focus:ring-1 focus:ring-fg;
   }
   .btn-primary {
-    @apply inline-flex items-center justify-center gap-2 rounded-lg bg-accent px-4 py-3 text-sm font-semibold text-white
-      shadow-lg shadow-accent/25 transition-colors hover:bg-accent-hover
-      focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 focus-visible:ring-offset-bg
+    @apply inline-flex min-h-11 items-center justify-center gap-2 rounded-full bg-accent px-5 py-2 text-sm font-semibold text-bg
+      transition-colors hover:bg-accent-hover
+      focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-fg focus-visible:ring-offset-2 focus-visible:ring-offset-bg
       disabled:cursor-not-allowed disabled:opacity-60;
   }
   .btn-secondary {
-    @apply inline-flex items-center justify-center gap-2 rounded-lg border border-border bg-surface px-4 py-2.5 text-sm font-medium text-fg
-      transition-colors hover:bg-surface-2
-      focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 focus-visible:ring-offset-bg
+    @apply inline-flex min-h-11 items-center justify-center gap-2 rounded-full border-2 border-fg px-5 py-2 text-sm font-semibold text-fg
+      transition-colors hover:bg-fg/10
+      focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-fg focus-visible:ring-offset-2 focus-visible:ring-offset-bg
       disabled:cursor-not-allowed disabled:opacity-60;
+  }
+  /* A dropdown in a row of filters: as wide as its choice */
+  .filter {
+    @apply min-h-11 !w-auto max-w-full !rounded-full !py-2 !pr-9;
+  }
+  .link-button {
+    @apply min-h-11 rounded-lg px-2 text-sm font-semibold text-fg underline decoration-border decoration-2 underline-offset-4 transition-colors
+      hover:decoration-fg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-fg;
+  }
+  /* A pill with two or three choices, one of them on (aria-pressed or aria-selected) */
+  .segmented {
+    @apply inline-flex shrink-0 gap-1 rounded-full bg-surface-2 p-1;
+  }
+  .segmented > button {
+    @apply inline-flex min-h-10 items-center gap-1.5 whitespace-nowrap rounded-full px-4 text-sm font-semibold text-fg transition-colors
+      hover:bg-fg/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-fg;
+  }
+  .segmented > button[aria-pressed="true"], .segmented > button[aria-selected="true"] {
+    @apply bg-accent text-bg;
   }
 }
 

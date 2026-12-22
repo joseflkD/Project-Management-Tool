@@ -1,20 +1,20 @@
 <template>
-  <div class="relative flex min-h-screen flex-col items-center justify-center overflow-hidden p-4">
-    <div aria-hidden="true" class="pointer-events-none absolute left-1/2 top-[-12rem] h-[32rem] w-[48rem] -translate-x-1/2 rounded-full bg-accent/20 blur-3xl"></div>
+  <div class="relative flex min-h-screen flex-col items-center justify-center overflow-hidden px-4 pb-32 pt-16">
+    <AuthLanes />
 
     <div class="relative w-full max-w-[420px] flex flex-col gap-8">
       <div class="flex justify-center">
-        <BrandLogo :size="40" />
+        <BrandLogo :size="32" />
       </div>
 
-      <div class="rounded-2xl border border-border bg-surface p-8 shadow-xl shadow-black/5 flex flex-col gap-6">
+      <div class="flex flex-col gap-6">
         <!-- Sent -->
         <template v-if="sentTo">
           <div class="flex flex-col items-center gap-3 text-center">
             <span class="flex size-12 items-center justify-center rounded-full bg-accent/15 text-accent-fg">
               <span class="material-symbols-outlined" aria-hidden="true">mark_email_read</span>
             </span>
-            <h1 class="text-2xl font-bold tracking-tight text-fg">Check your email</h1>
+            <h1 class="text-[32px] font-semibold leading-tight tracking-[-0.02em] text-fg">Check your email</h1>
             <p class="text-sm text-muted">
               If there's a Tasklane account for <span class="font-medium text-fg">{{ sentTo }}</span>, we've sent it a link to choose a new password. The link works for an hour.
             </p>
@@ -28,7 +28,7 @@
         <!-- Ask for a link -->
         <template v-else>
           <div class="text-center">
-            <h1 class="text-2xl font-bold tracking-tight text-fg">Forgot your password?</h1>
+            <h1 class="text-[32px] font-semibold leading-tight tracking-[-0.02em] text-fg">Forgot your password?</h1>
             <p class="mt-1 text-sm text-muted">Enter your email and we'll send you a link to choose a new one.</p>
           </div>
 

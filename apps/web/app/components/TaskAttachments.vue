@@ -200,7 +200,7 @@ defineExpose({ uploadQueued, hasQueued, uploading })
           <template v-if="item.status === 'done'">
             <span v-if="confirmingKey === item.key" class="flex items-center gap-2">
               <span class="hidden sm:inline text-fg">Remove for everyone?</span>
-              <button type="button" class="rounded-md bg-danger px-2.5 py-1 font-semibold text-white hover:bg-danger/90 disabled:opacity-60" :disabled="removingKey === item.key" @click="remove(item)">
+              <button type="button" class="rounded-md bg-danger px-2.5 py-1 font-semibold text-bg hover:bg-danger/90 disabled:opacity-60" :disabled="removingKey === item.key" @click="remove(item)">
                 {{ removingKey === item.key ? 'Removing…' : 'Remove' }}
               </button>
               <button type="button" class="px-1 text-muted hover:text-fg" @click="confirmingKey = null">Keep</button>

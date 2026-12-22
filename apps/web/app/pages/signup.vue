@@ -1,49 +1,19 @@
 <template>
   <div class="min-h-screen flex flex-col lg:flex-row">
 
-    <!-- Left: brand panel -->
-    <div class="relative hidden lg:flex w-1/2 flex-col justify-between overflow-hidden bg-gradient-to-br from-accent via-accent-hover to-[rgb(30_20_80)] p-12 text-white">
-      <div aria-hidden="true" class="pointer-events-none absolute -right-24 -top-24 h-96 w-96 rounded-full bg-white/10 blur-3xl"></div>
-      <div aria-hidden="true" class="pointer-events-none absolute -bottom-32 -left-16 h-96 w-96 rounded-full bg-black/20 blur-3xl"></div>
-
-      <!-- Wordmark on the gradient -->
-      <div class="relative flex items-center gap-2.5">
-        <span class="flex h-9 w-9 items-center justify-center rounded-lg bg-white/15 ring-1 ring-white/25 backdrop-blur">
-          <span class="material-symbols-outlined text-[22px]" aria-hidden="true">view_kanban</span>
-        </span>
-        <span class="text-xl font-bold tracking-tight">Tasklane</span>
-      </div>
-
-      <!-- Board mock -->
-      <div class="relative mx-auto w-full max-w-md rounded-2xl bg-white/10 p-4 ring-1 ring-white/20 backdrop-blur-sm">
-        <div class="grid grid-cols-3 gap-3">
-          <div v-for="lane in mockLanes" :key="lane.title" class="flex flex-col gap-2 rounded-xl bg-black/15 p-2.5">
-            <div class="flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wider text-white/80">
-              <span :class="['size-1.5 rounded-full', lane.dot]"></span>{{ lane.title }}
-            </div>
-            <div v-for="(w, i) in lane.cards" :key="i" class="rounded-lg bg-white/90 p-2 shadow-sm">
-              <div class="h-1.5 rounded-full bg-accent/70" :style="{ width: w + '%' }"></div>
-              <div class="mt-1.5 h-1.5 w-1/2 rounded-full bg-black/10"></div>
-            </div>
+    <!-- Left: what Tasklane looks like -->
+    <div class="hidden w-1/2 flex-col justify-between gap-12 py-12 lg:flex">
+      <BrandLogo class="px-12" />
+      <h1 class="max-w-xl px-12 text-[56px] font-semibold leading-[1.02] tracking-[-0.03em] text-fg">Every task in its lane.</h1>
+      <div class="flex flex-col gap-[3px]" aria-hidden="true">
+        <div v-for="lane in lanes" :key="lane.color" :class="['relative h-[104px] overflow-hidden bg-lane-soft', laneClass(lane.color)]">
+          <div class="absolute inset-y-0 left-0 bg-lane" :style="{ width: `${lane.at + 17}%` }"></div>
+          <div class="absolute inset-y-3.5 flex w-[34%] flex-col justify-between rounded-xl bg-bg px-4 py-2.5" :style="{ left: `${lane.at}%` }">
+            <span class="font-semibold leading-tight text-fg">{{ lane.title }}</span><span class="text-xs text-fg">{{ lane.note }}</span>
           </div>
         </div>
       </div>
-
-      <!-- Pitch -->
-      <div class="relative max-w-lg">
-        <h1 class="text-4xl font-bold leading-tight tracking-tight">Every task in its lane.</h1>
-        <p class="mt-3 text-lg leading-relaxed text-white/80">
-          Plan the work, see who is on what and ship on time, without the busywork.
-        </p>
-        <ul class="mt-8 flex flex-col gap-3">
-          <li v-for="item in highlights" :key="item.text" class="flex items-center gap-3 text-sm text-white/90">
-            <span class="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-white/15">
-              <span class="material-symbols-outlined text-[18px]" aria-hidden="true">{{ item.icon }}</span>
-            </span>
-            {{ item.text }}
-          </li>
-        </ul>
-      </div>
+      <p class="max-w-lg px-12 text-lg leading-relaxed text-muted">Plan the work, see who is on what, and watch each task run from to do to done.</p>
     </div>
 
     <!-- Right: signup form -->
@@ -57,7 +27,7 @@
 
         <!-- Header -->
         <div class="mb-8 flex flex-col gap-2">
-          <h1 class="text-3xl font-bold tracking-tight text-fg">Create your account</h1>
+          <h1 class="text-[36px] font-semibold leading-tight tracking-[-0.02em] text-fg">Create your account</h1>
           <p class="text-sm text-muted">{{ forInvite ? 'Create your account with the email you were invited at, then join the project.' : 'Set up your workspace in under a minute.' }}</p>
         </div>
 
@@ -103,7 +73,7 @@
 
           <!-- Terms -->
           <label class="flex items-center gap-2 text-sm text-muted">
-            <input v-model="agree" type="checkbox" class="rounded border-border bg-surface-2 text-accent-fg focus:ring-accent/40" />
+            <input v-model="agree" type="checkbox" class="rounded border-muted bg-bg text-accent-fg focus:ring-accent/40" />
             I agree to the terms
           </label>
 
@@ -145,18 +115,11 @@ const agree = ref(false)
 const loading = ref(false)
 const error = ref(null)
 
-// Left panel: what Tasklane does
-const highlights = [
-  { icon: 'view_kanban', text: 'Boards that follow your workflow, from backlog to shipped' },
-  { icon: 'insights', text: 'Reports on what got done, and what is running late' },
-  { icon: 'group', text: 'One place for the team to see who is on what' },
-]
-
-// Small board mock in the left panel
-const mockLanes = [
-  { title: 'To Do', dot: 'bg-white/60', cards: [80, 55] },
-  { title: 'In Progress', dot: 'bg-white', cards: [65, 90, 45] },
-  { title: 'Done', dot: 'bg-emerald-300', cards: [70] },
+// Sample lanes in the left panel
+const lanes = [
+  { color: 'amber', title: 'Book the venue', note: 'In review', at: 52 },
+  { color: 'blue', title: 'Draft the invitation', note: 'In progress', at: 28 },
+  { color: 'coral', title: 'Order the prints', note: 'To do', at: 8 },
 ]
 
 async function signup() {
