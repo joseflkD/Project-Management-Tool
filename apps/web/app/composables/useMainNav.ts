@@ -1,4 +1,4 @@
-/** The five main pages, for the top bar and the phone's bottom bar. */
+/** The five main pages, for the side menu and the bottom bar. */
 export function useMainNav() {
   const route = useRoute()
   const { counts } = useMyTaskCounts()

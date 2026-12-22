@@ -77,7 +77,7 @@ async function switchAccount() {
         </template>
 
         <template v-else>
-          <span :class="['mx-auto rounded-xl bg-lane px-5 py-2.5 text-lg font-bold text-fg', laneClass(invite.project.color)]">{{ invite.project.key }}</span>
+          <span :class="['mx-auto rounded-xl bg-lane-soft px-5 py-2.5 text-lg font-bold text-fg', laneClass(invite.project.color)]">{{ invite.project.key }}</span>
           <div>
             <h1 class="text-[32px] font-semibold leading-tight tracking-[-0.02em] text-fg">Join {{ invite.project.name }}</h1>
             <p class="mt-2 text-sm text-muted">

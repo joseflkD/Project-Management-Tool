@@ -79,14 +79,15 @@ export const DUE_GROUPS = [
   { key: 'today',   label: 'Today',       tone: 'warning' },
   { key: 'week',    label: 'Next 7 days', tone: 'accent' },
   { key: 'later',   label: 'Later',       tone: 'muted' },
-  { key: 'none',    label: 'No due date', tone: 'muted' },
+  { key: 'none',    label: 'No date', tone: 'muted' },
 ] as const
 
-export function dueGroup(dueOn?: string | null) {
+/** In a page, pass useToday()'s date. */
+export function dueGroup(dueOn?: string | null, today = localDate()) {
   if (!dueOn) return 'none'
-  if (dueOn < localDate()) return 'overdue'
-  if (dueOn === localDate()) return 'today'
-  if (dueOn <= localDate(7)) return 'week'
+  if (dueOn < today) return 'overdue'
+  if (dueOn === today) return 'today'
+  if (dueOn <= shiftDay(today, 7)) return 'week'
   return 'later'
 }
 
@@ -113,6 +114,22 @@ export function duePhrase(task: { status: string, due_on?: string | null, comple
   if (task.due_on === today) return 'due today'
   if (task.due_on === shiftDay(today, 1)) return 'due tomorrow'
   return `due ${shortDate(task.due_on)}`
+}
+
+/** Who has a task: "You", their name or "Nobody yet" */
+export function assigneeLabel(task: { assignee?: { id: number, name: string } | null }, myId?: number) {
+  return !task.assignee ? 'Nobody yet' : task.assignee.id === myId ? 'You' : task.assignee.name
+}
+
+/** When a task is due, in a column of its own: "4 days late", "Today", "Thu, Dec 24" */
+export function dueLabel(task: { status: string, due_on?: string | null, completed_at?: string | null }, today = localDate()) {
+  if (task.status === 'done') return task.completed_at ? `Done ${shortDate(task.completed_at)}` : 'Done'
+  if (!task.due_on) return 'No date'
+  const days = daysBetween(today, task.due_on)
+  if (days < 0) return days === -1 ? '1 day late' : `${-days} days late`
+  if (days === 0) return 'Today'
+  if (days === 1) return 'Tomorrow'
+  return days < 14 ? dayLabel(task.due_on, 'short') : shortDate(task.due_on)
 }
 
 const PRIORITY_ORDER = ['urgent', 'high', 'medium', 'low']

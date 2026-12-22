@@ -58,8 +58,8 @@ const shown = day => {
 const isOverdue = t => t.status !== 'done' && t.due_on < today.value
 function chipClass(t) {
   if (t.status === 'done') return 'bg-surface-2/60 text-muted line-through decoration-muted/60'
-  if (isOverdue(t)) return 'bg-fg font-semibold text-bg'
-  return 'bg-lane text-fg'
+  if (isOverdue(t)) return 'bg-danger/10 font-semibold text-danger'
+  return 'bg-lane-soft text-fg'
 }
 function describe(t) {
   return [
@@ -195,7 +195,7 @@ function onDragEnd() {
         <ul class="divide-y divide-border overflow-hidden rounded-xl border border-border bg-surface">
           <li v-for="t in byDay.get(day)" :key="t.id">
             <button type="button" :class="['flex min-h-12 w-full items-center gap-3 px-3 py-2.5 text-left', savingIds.has(t.id) && 'opacity-50']" @click="emit('open', t)">
-              <span :class="['h-8 w-2 shrink-0 rounded-full bg-lane', t.project && laneClass(t.project.color)]" aria-hidden="true"></span>
+              <span :class="['size-[9px] shrink-0 rounded-full bg-lane-strong', t.project && laneClass(t.project.color)]" aria-hidden="true"></span>
               <span class="min-w-0 flex-1">
                 <span :class="['block truncate text-sm', t.status === 'done' ? 'text-muted line-through' : isOverdue(t) ? 'font-medium text-danger' : 'font-medium text-fg']">{{ t.title }}</span>
                 <span class="block truncate text-xs text-muted">

@@ -120,7 +120,7 @@ const maxPersonDone = computed(() => Math.max(1, ...(report.value?.people ?? [])
     </div>
 
     <!-- Projects, but no tasks in this period -->
-    <div v-else-if="quiet" class="-mx-4 bg-surface-2 px-4 py-14 sm:-mx-8 sm:px-8" :aria-busy="pending">
+    <div v-else-if="quiet" class="rounded-[18px] bg-soft px-5 py-7 sm:px-7" :aria-busy="pending">
       <p class="section-title">Nothing to report {{ projectId ? 'for this project' : 'yet' }}.</p>
       <p class="mt-2 max-w-xl text-base text-muted">No tasks are open, and none were added or finished in these {{ period.label }}. Once there's work, you'll see here how fast it gets done, where it piles up and who's carrying it.</p>
       <NuxtLink :to="report.projects.length === 1 || projectId ? `/projects/${projectId || report.projects[0].id}` : '/projects'" class="btn-primary mt-6">Add some tasks</NuxtLink>
@@ -131,7 +131,7 @@ const maxPersonDone = computed(() => Math.max(1, ...(report.value?.people ?? [])
       <dl class="grid grid-cols-2 gap-x-8 gap-y-7 border-y border-border py-7 md:grid-cols-3 xl:grid-cols-5">
         <div v-for="t in tiles" :key="t.label">
           <dt class="text-sm text-muted">{{ t.label }}</dt>
-          <dd :class="['mt-1 text-[40px] font-semibold leading-none tracking-[-0.02em]', t.danger ? 'text-danger' : 'text-fg']">{{ t.value }}</dd>
+          <dd :class="['mt-1 text-[32px] font-semibold leading-none tracking-[-0.02em]', t.danger ? 'text-danger' : 'text-fg']">{{ t.value }}</dd>
           <dd v-if="t.delta" class="mt-2 flex items-center gap-1 text-xs text-muted">
             <span class="material-symbols-outlined text-[16px]" aria-hidden="true">{{ t.delta.icon }}</span>{{ t.delta.text }}
           </dd>
@@ -263,7 +263,7 @@ const maxPersonDone = computed(() => Math.max(1, ...(report.value?.people ?? [])
                 <td class="px-2 py-2.5">
                   <span class="flex items-center gap-2" :title="`${p.total - p.open} of ${p.total} tasks done`">
                     <span class="h-2 w-28 rounded-sm bg-surface-2">
-                      <span v-if="p.progress" class="block h-full rounded-r" :style="{ width: `${p.progress}%`, minWidth: '4px', background: 'rgb(var(--lane))' }"></span>
+                      <span v-if="p.progress" class="block h-full rounded-r" :style="{ width: `${p.progress}%`, minWidth: '4px', background: 'rgb(var(--lane-strong))' }"></span>
                     </span>
                     <span class="w-10 text-right text-fg">{{ p.progress }}%</span>
                   </span>

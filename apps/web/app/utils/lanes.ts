@@ -18,11 +18,6 @@ export function laneClass(color?: string | null) {
   return `lane-${LANE_COLORS.some(c => c.value === color) ? color : 'sand'}`
 }
 
-/** Whether Home offers to add a task in this project's lane: it has little in it */
-export function wantsTasks(project: { status: string, open: number }, projectCount: number) {
-  return project.status === 'active' && (project.open === 0 || (projectCount <= 3 && project.open < 3))
-}
-
 const WORDS = ['No', 'One', 'Two', 'Three', 'Four', 'Five', 'Six', 'Seven', 'Eight', 'Nine', 'Ten', 'Eleven', 'Twelve']
 
 /** 3 → "Three" (or "three"), 13 → "13" */

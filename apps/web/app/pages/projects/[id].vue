@@ -1,3 +1,7 @@
+<!--
+  A project: its tasks grouped by stage, or as a board (?view=board) or
+  calendar (?view=calendar). Filters live in the address too.
+-->
 <script setup>
 definePageMeta({ middleware: 'auth' })
 
@@ -7,53 +11,56 @@ const headers = useApiHeaders()
 const { request } = useApi()
 
 const { data: project, error, refresh } = useFetch(() => `/projects/${route.params.id}`, { baseURL: apiBase, headers })
-// deep: tasks change in place while you drag them
+// deep: tasks change in place
 const { data: tasks, pending: tasksPending, refresh: refreshTasks } = useFetch(() => `/projects/${route.params.id}/tasks`, { baseURL: apiBase, headers, default: () => [], deep: true })
 
 useHead(() => ({ title: project.value ? `${project.value.name} – Tasklane` : 'Project – Tasklane' }))
 
 const status = computed(() => project.value && projectStatus(project.value.status))
 const overdue = computed(() => project.value && isOverdue(project.value))
-const left = computed(() => project.value.tasks_total - project.value.tasks_done)
-const people = computed(() => {
-  const names = project.value.members.map(m => m.id === user.value?.id ? 'You' : m.name)
-  return names.length > 4 ? `${names.slice(0, 3).join(', ')} and ${names.length - 3} more` : names.join(', ')
+const doneShare = computed(() => project.value?.tasks_total ? project.value.tasks_done / project.value.tasks_total : 0)
+// "2 of 8 done, 1 late": always about every task, whatever is filtered
+const progress = computed(() => {
+  if (!project.value.tasks_total) return 'No tasks yet'
+  const late = tasks.value.filter(t => isTaskLate(t, today.value)).length
+  return `${project.value.tasks_done} of ${project.value.tasks_total} done${late ? `, ${late} late` : ''}`
 })
 
-// The lanes. How they're sorted (?sort=priority|board) and whether they're
-// compact (?density=compact) stay in the address, like the filters.
-const SORTS = [
-  { value: '',         label: 'Soonest due first' },
-  { value: 'priority', label: 'Most urgent first' },
-  { value: 'board',    label: 'By stage, in your order' },
-]
-const sort = computed(() => SORTS.some(o => o.value === route.query.sort) ? String(route.query.sort) : '')
-const compact = computed(() => route.query.density === 'compact')
-// Finished tasks are tucked away, except the ones finished during this visit
-const showFinished = ref(false)
-const justFinished = ref(new Set())
-const stageOf = (task) => TASK_COLUMNS.findIndex(c => c.value === task.status)
-const lanes = computed(() => {
-  const list = shownTasks.value.filter(t => t.status !== 'done' || showFinished.value || justFinished.value.has(t.id))
-  if (sort.value === 'board') return list.sort((a, b) => stageOf(a) - stageOf(b)) // tasks come in board order
-  return list.sort((a, b) => (sort.value === 'priority' ? byPriority(a, b) || byDue(a, b) : byDue(a, b)))
-})
-const tuckedAway = computed(() => shownTasks.value.length - lanes.value.length)
-const stages = computed(() => TASK_COLUMNS.map(col => ({ ...col, count: shownTasks.value.filter(t => t.status === col.value).length })))
-// With little to do, the page offers to add tasks right in the lane, and a
-// project with only a task or two has nothing worth filtering
+// The list, furthest along first; finished tasks wait behind a button.
+// On the board tasks are in the order you put them.
+const STAGES = ['in_progress', 'review', 'todo', 'done'].map(v => TASK_COLUMNS.find(c => c.value === v))
+const byUrgency = computed(() => route.query.sort === 'priority')
+const showDone = ref(false)
+const groups = computed(() => STAGES
+  .map(s => ({
+    ...s,
+    tasks: shownTasks.value.filter(t => t.status === s.value).sort((a, b) => s.value === 'done'
+      ? (b.completed_at ?? '').localeCompare(a.completed_at ?? '')
+      : byUrgency.value ? byPriority(a, b) || byDue(a, b) : byDue(a, b)),
+  }))
+  .filter(s => s.tasks.length))
+const listGroups = computed(() => groups.value.filter(s => s.value !== 'done' || showDone.value))
+const doneCount = computed(() => shownTasks.value.filter(t => t.status === 'done').length)
+const columns = computed(() => TASK_COLUMNS.map(c => ({ ...c, tasks: shownTasks.value.filter(t => t.status === c.value) })))
+
 const today = useToday()
 const tasksLoaded = useLoadedOnce(tasksPending)
-const openTasks = computed(() => tasks.value.filter(t => t.status !== 'done' && !isHidden(t.id)).length)
-const sparse = computed(() => project.value?.status === 'active' && !filtering.value && tasksLoaded.value && openTasks.value < 3)
-const canFilter = computed(() => filtering.value || totalTasks.value > 2)
-const filtersOpen = ref(false) // on phones
-const announcement = ref('') // for screen readers, after a move
+const openCount = computed(() => tasks.value.filter(t => t.status !== 'done' && !isHidden(t.id)).length)
+// With little to do, the form for adding tasks is open from the start
+const few = computed(() => project.value?.status === 'active' && !filtering.value && tasksLoaded.value && openCount.value < 3)
+const adding = ref(false)
+const addForm = computed(() => view.value === 'list' && (few.value || adding.value))
+async function onAdded() {
+  adding.value = true // stays open, even once there are more than a few
+  await reload()
+}
 
-// Labels and filters. The filters live in the address (?q=&assignee=&priority=&label=),
+// Labels and filters. Whose tasks is always there; the rest opens from the ⋯
+// menu. The filters live in the address (?q=&assignee=&priority=&label=),
 // so a filtered board survives a reload and can be shared.
 const { data: labels, refresh: refreshLabels } = useFetch(() => `/projects/${route.params.id}/labels`, { baseURL: apiBase, headers, default: () => [] })
 const showLabels = ref(false)
+const filtersOpen = ref(false)
 const filters = computed(() => ({
   q: String(route.query.q ?? '').trim().toLowerCase(),
   assignee: String(route.query.assignee ?? ''),
@@ -64,9 +71,11 @@ const filtering = computed(() => Object.values(filters.value).some(Boolean))
 function setFilter(key, value) {
   navigateTo({ query: { ...route.query, [key]: value || undefined } }, { replace: true })
 }
+const moreFilters = computed(() => filtersOpen.value || !!(filters.value.q || filters.value.priority || filters.value.label || byUrgency.value))
 function clearFilters() {
+  filtersOpen.value = false
   search.value = ''
-  navigateTo({ query: { ...route.query, q: undefined, assignee: undefined, priority: undefined, label: undefined } }, { replace: true })
+  navigateTo({ query: { ...route.query, q: undefined, assignee: undefined, priority: undefined, label: undefined, sort: undefined } }, { replace: true })
 }
 // The text box updates the address a moment after typing stops
 const search = ref(String(route.query.q ?? ''))
@@ -90,11 +99,11 @@ function matches(task) {
 const totalShown = computed(() => shownTasks.value.length)
 const totalTasks = computed(() => tasks.value.filter(t => !isHidden(t.id)).length)
 
-// Board or calendar, and the calendar's month, also kept in the address (?view=calendar&month=2027-03)
-const calendarView = computed(() => route.query.view === 'calendar')
+// List, board or calendar, and the calendar's month (?view=calendar&month=2027-03)
+const view = computed(() => ['board', 'calendar'].includes(route.query.view) ? route.query.view : 'list')
 const month = computed(() => calendarMonth(route.query.month))
-function setView(view) {
-  navigateTo({ query: { ...route.query, view: view === 'calendar' ? 'calendar' : undefined, month: undefined } }, { replace: true })
+function setView(value) {
+  navigateTo({ query: { ...route.query, view: value === 'list' ? undefined : value, month: undefined } }, { replace: true })
 }
 function setMonth(value) {
   navigateTo({ query: { ...route.query, month: value === calendarMonth() ? undefined : value } }, { replace: true })
@@ -102,87 +111,53 @@ function setMonth(value) {
 const shownTasks = computed(() => tasks.value.filter(t => !isHidden(t.id) && matches(t)))
 const undatedShown = computed(() => shownTasks.value.filter(t => !t.due_on).length)
 
-// Dragging a task to another day changes its due date
-async function moveDue(task, day) {
-  const before = { due_on: task.due_on, due_date: task.due_date }
-  task.due_on = day // show it straight away
-  savingIds.value = new Set(savingIds.value).add(task.id)
-  boardError.value = ''
-  try {
-    Object.assign(task, await request(`/tasks/${task.id}`, { method: 'PATCH', body: { due_date: day } }))
-    activityFeed.value?.refresh()
-  } catch {
-    Object.assign(task, before)
-    boardError.value = `Couldn't change the due date of ${task.code}. Please try again.`
-  } finally {
-    const next = new Set(savingIds.value)
-    next.delete(task.id)
-    savingIds.value = next
-  }
-}
+// Every list here, the counts, the labels and the activity
+const reload = () => Promise.all([refreshTasks(), refresh(), activityFeed.value?.refresh()])
+const { saving, error: changeError, finished, change, undoFinish, dismissFinished } = useTaskChanges(reload)
+const { pending: pendingDelete, error: undoError, isHidden, remove, undo } = useUndoableDelete()
+const { user } = useAuth()
 
-// Task dialog: new (optionally in a column or on a day) or open an existing task
-const taskDialog = reactive({ open: false, task: null, status: 'todo', dueDate: '' })
-function newTask(status = 'todo', dueDate = '') {
-  Object.assign(taskDialog, { open: true, task: null, status, dueDate })
-}
-function openTask(task) {
-  Object.assign(taskDialog, { open: true, task, status: task.status, dueDate: '' })
-}
+// The open task, beside the list
+const { task: openedTask, open, close } = useOpenTask(tasks)
 function openTaskById(id) {
   const task = tasks.value.find(t => t.id === Number(id))
-  if (task) openTask(task)
+  if (task) open(task)
 }
-async function onTaskChanged() {
-  taskDialog.open = false
-  await Promise.all([refreshTasks(), refresh(), refreshLabels(), activityFeed.value?.refresh()]) // the board, progress/counts, labels and activity
+function finishOpened() {
+  const t = openedTask.value
+  close({ refocus: false })
+  change(t, { status: 'done' })
 }
-
-// Quick actions from a card's ⋯ menu
-const { user } = useAuth()
-const savingIds = ref(new Set())
-async function changeTask(task, fields) {
-  const before = { status: task.status, priority: task.priority, assignee: task.assignee }
-  // Show it straight away
-  if (fields.status === 'done') justFinished.value = new Set(justFinished.value).add(task.id)
-  Object.assign(task, fields)
-  if ('assignee_id' in fields) task.assignee = fields.assignee_id ? { id: user.value.id, name: user.value.name } : null
-  savingIds.value = new Set(savingIds.value).add(task.id)
-  boardError.value = ''
-  try {
-    Object.assign(task, await request(`/tasks/${task.id}`, { method: 'PATCH', body: fields }))
-    if ('status' in fields) {
-      announcement.value = `${task.code} moved to ${TASK_COLUMNS[stageOf(task)].label}.`
-      await refreshTasks() // it went to the bottom of its new stage
-    }
-    refresh() // progress and counts
-    activityFeed.value?.refresh()
-  } catch {
-    Object.assign(task, before)
-    boardError.value = `Couldn't update ${task.code}. Please try again.`
-  } finally {
-    const next = new Set(savingIds.value)
-    next.delete(task.id)
-    savingIds.value = next
-  }
-  // The menu button is disabled while saving, which drops keyboard focus:
-  // put it back once that is enabled again
-  if ('status' in fields && document.activeElement === document.body) {
-    await nextTick()
-    document.querySelector(`[data-task-id="${task.id}"] [aria-haspopup="menu"]`)?.focus()
-  }
-}
-
-// Deleting from the menu can be undone for a few seconds
-const { pending: pendingDelete, error: undoError, isHidden, remove, undo } = useUndoableDelete()
 function deleteTask(task) {
-  remove(task, {
-    onDeleted: () => {
-      refreshTasks()
-      refresh()
-      activityFeed.value?.refresh()
-    },
-  })
+  if (openedTask.value?.id === task.id) close({ refocus: false })
+  dismissFinished()
+  remove(task, { onDeleted: reload })
+}
+
+// The full form for a new task: from the quick form, a board column or a day
+const dialog = reactive({ open: false, title: '', status: 'todo', dueDate: '' })
+const newTask = (details = {}) => Object.assign(dialog, { open: true, title: '', status: 'todo', dueDate: '', ...details })
+const addTask = () => { if (view.value === 'list') adding.value = true; else newTask() }
+async function onDialogSaved() {
+  dialog.open = false
+  adding.value = false
+  await Promise.all([reload(), refreshLabels()])
+}
+
+const menu = computed(() => [
+  { label: 'View as list', checked: view.value === 'list', run: () => setView('list') },
+  { label: 'View as board', checked: view.value === 'board', run: () => setView('board') },
+  { label: 'View as calendar', checked: view.value === 'calendar', run: () => setView('calendar') },
+  { label: 'Filter and sort', run: showFilters },
+  { label: project.value.can.update ? 'Manage team' : 'View team', run: () => { showMembers.value = true } },
+  { label: 'Labels', run: () => { showLabels.value = true } },
+  ...project.value.can.update ? [{ label: 'Edit project', run: () => { showEdit.value = true } }] : [],
+  ...project.value.can.delete ? [{ label: 'Delete project', danger: true, run: () => { showDelete.value = true } }] : [],
+])
+async function showFilters() {
+  filtersOpen.value = true
+  await nextTick()
+  document.getElementById('task-search')?.focus()
 }
 
 // Activity, refreshed after each change made here
@@ -195,15 +170,14 @@ watch([tasks, () => route.query.task], ([list, id]) => {
   navigateTo({ query: { ...route.query, task: undefined } }, { replace: true })
 }, { immediate: true })
 
-// Drag a card sideways to change its stage (mouse; the arrow and the ⋯ menu do
-// the same by touch and keyboard). Sorted "in your order", dragging up or
-// down also reorders tasks within a stage.
+// On the board, drag a card to another column or up and down in its own
+// (the card's ⋯ menu and the open task change the stage too)
 const dragging = ref(null)    // the task being dragged
-const dropTarget = ref(null)  // { status, index, beforeId } among the stage's other tasks
-const boardError = ref('')
-const reordering = computed(() => sort.value === 'board' && !filtering.value)
+const dropTarget = ref(null)  // { status, index, beforeId } among the column's other tasks
+const reordering = computed(() => !filtering.value)
 
 function onDragStart(event, task) {
+  if (saving.value.has(task.id)) return event.preventDefault()
   dragging.value = task
   event.dataTransfer.effectAllowed = 'move'
   event.dataTransfer.setData('text/plain', task.code)
@@ -214,7 +188,7 @@ function onDragEnd() {
 }
 const othersIn = (status) => tasks.value.filter(t => t.status === status && t.id !== dragging.value?.id && !isHidden(t.id))
 function onDragOver(event) {
-  if (!dragging.value || !window.matchMedia('(min-width: 1024px)').matches) return
+  if (!dragging.value) return
   event.preventDefault()
   event.dataTransfer.dropEffect = 'move'
   const box = event.currentTarget.getBoundingClientRect()
@@ -253,18 +227,17 @@ async function onDrop() {
   const list = tasks.value.filter(t => t.id !== task.id)
   const before = others[target.index]
   const at = before ? list.indexOf(before) : (others.length ? list.indexOf(others[others.length - 1]) + 1 : list.length)
-  if (target.status === 'done') justFinished.value = new Set(justFinished.value).add(task.id)
   task.status = target.status
   list.splice(at, 0, task)
   tasks.value = list
-  boardError.value = ''
+  changeError.value = ''
 
   try {
     Object.assign(task, await request(`/tasks/${task.id}/move`, { method: 'POST', body: { status: target.status, position: target.index } }))
     refresh() // progress and done counts
     activityFeed.value?.refresh()
   } catch {
-    boardError.value = `Couldn't move ${task.code}. The lanes have been reloaded.`
+    changeError.value = `Couldn't move ${task.code}. The board has been reloaded.`
     refreshTasks()
   }
 }
@@ -292,6 +265,7 @@ const showEdit = ref(false)
 function onSaved(updated) {
   project.value = updated
   showEdit.value = false
+  refreshNuxtData('nav-projects') // its name and color in the side menu
   activityFeed.value?.refresh()
 }
 
@@ -328,166 +302,137 @@ async function confirmDelete() {
       </div>
     </div>
 
-    <div v-else-if="!project" class="space-y-1" aria-hidden="true">
-      <div class="h-48 animate-pulse bg-surface-2"></div>
-      <div v-for="n in 4" :key="n" class="h-20 animate-pulse bg-surface-2/60"></div>
+    <div v-else-if="!project" class="page" aria-hidden="true">
+      <div class="h-40 max-w-[740px] animate-pulse rounded-[18px] bg-surface-2"></div>
+      <div v-for="n in 5" :key="n" class="mt-3 h-10 max-w-[740px] animate-pulse rounded-[10px] bg-surface-2"></div>
     </div>
 
-    <template v-else>
-      <!-- Header, on the project's color -->
-      <header class="flex flex-col justify-between gap-6 bg-lane px-4 pb-8 pt-4 text-fg sm:px-8 lg:flex-row lg:items-end lg:gap-12">
-        <div class="min-w-0">
-          <NuxtLink to="/projects" class="inline-flex min-h-11 items-center gap-1 text-sm font-medium hover:underline">
-            <span class="material-symbols-outlined text-[18px]" aria-hidden="true">arrow_back</span>
-            Projects
-          </NuxtLink>
-          <h1 class="mt-1 break-words text-[44px] font-bold leading-none tracking-[-0.03em] sm:text-[64px]">{{ project.name }}</h1>
-          <p class="mt-3.5 max-w-2xl whitespace-pre-line text-base sm:text-lg sm:leading-snug"><template v-if="project.description">{{ project.description }}{{ '\n' }}</template><template v-if="project.tasks_total">{{ countWord(project.tasks_done) }} {{ project.tasks_done === 1 ? 'task' : 'tasks' }} finished, {{ left ? `${countWord(left, true)} to go` : 'nothing left to do' }}.</template><template v-else>No tasks yet.</template></p>
-        </div>
-        <div class="flex shrink-0 flex-col gap-5 lg:max-w-[50%] lg:items-end">
-          <dl class="flex flex-wrap gap-x-10 gap-y-3 text-sm lg:justify-end">
-            <div v-if="project.status !== 'active'"><dt>Status</dt><dd class="text-base font-semibold">{{ status.label }}</dd></div>
-            <div><dt>Team, {{ project.key }}</dt><dd class="text-base font-semibold">{{ people }}</dd></div>
-            <div v-if="project.start_date"><dt>Started</dt><dd class="text-base font-semibold">{{ formatDate(project.start_date) }}</dd></div>
-            <div><dt>{{ overdue ? 'Late, was due' : 'Finish by' }}</dt><dd :class="['text-base font-semibold', overdue && 'underline decoration-2 underline-offset-4']">{{ formatDate(project.due_date) ?? 'No date' }}</dd></div>
-          </dl>
-          <div class="flex flex-wrap gap-2">
-            <button type="button" class="btn-secondary" @click="showMembers = true">{{ project.can.update ? 'Manage team' : 'View team' }}</button>
-            <button type="button" class="btn-secondary" @click="showLabels = true">Labels</button>
-            <button v-if="project.can.update" type="button" class="btn-secondary" @click="showEdit = true">Edit</button>
-            <button v-if="project.can.delete" type="button" class="btn-secondary" @click="showDelete = true">Delete</button>
-          </div>
-        </div>
-      </header>
-
-      <!-- Tasks -->
-      <section aria-labelledby="tasks-heading">
-        <h2 id="tasks-heading" class="sr-only">Tasks</h2>
-        <div class="flex flex-wrap items-center gap-2 px-4 pt-5 sm:px-8">
-          <button class="btn-primary" @click="newTask()">New task</button>
-          <div class="segmented" role="group" aria-label="View">
-            <button type="button" :aria-pressed="!calendarView" @click="setView('board')">Lanes</button>
-            <button type="button" :aria-pressed="calendarView" @click="setView('calendar')">Calendar</button>
-          </div>
-          <!-- Phones: the filters wait behind a button, so the tasks come first -->
-          <button v-if="canFilter" type="button" class="link-button sm:hidden" :aria-expanded="filtersOpen" aria-controls="task-filters" @click="filtersOpen = !filtersOpen">{{ filtersOpen ? 'Hide filters' : 'Filter and sort' }}</button>
-          <div v-if="canFilter" id="task-filters" :class="['flex-wrap items-center gap-2 sm:contents', filtersOpen ? 'flex w-full' : 'hidden']">
-          <label class="relative w-full sm:w-56">
-            <span class="sr-only">Filter tasks by title or code</span>
-            <input v-model="search" type="search" class="field-input min-h-11 !rounded-full !py-2" placeholder="Filter by title or code" />
-          </label>
-          <select aria-label="Filter by assignee" :value="filters.assignee" class="field-input filter" @change="setFilter('assignee', $event.target.value)">
-            <option value="">Anyone</option>
-            <option value="me">Assigned to me</option>
-            <option value="none">Unassigned</option>
-            <option v-for="m in project.members" :key="m.id" :value="String(m.id)">{{ m.name }}</option>
-          </select>
-          <select aria-label="Filter by priority" :value="filters.priority" class="field-input filter" @change="setFilter('priority', $event.target.value)">
-            <option value="">Any priority</option>
-            <option value="urgent">Urgent</option>
-            <option value="high">High</option>
-            <option value="medium">Medium</option>
-            <option value="low">Low</option>
-          </select>
-          <select v-if="labels.length || filters.label" aria-label="Filter by label" :value="filters.label" class="field-input filter" @change="setFilter('label', $event.target.value)">
-            <option value="">Any label</option>
-            <option v-for="l in labels" :key="l.id" :value="String(l.id)">{{ l.name }}</option>
-          </select>
-          <template v-if="!calendarView">
-            <select aria-label="Sort tasks" :value="sort" class="field-input filter" @change="setFilter('sort', $event.target.value)">
-              <option v-for="o in SORTS" :key="o.value" :value="o.value">{{ o.label }}</option>
-            </select>
-            <button type="button" :aria-pressed="compact" class="link-button" @click="setFilter('density', compact ? '' : 'compact')">{{ compact ? 'Roomy rows' : 'Compact rows' }}</button>
-          </template>
-          </div>
-          <button v-if="filtering" type="button" class="link-button" @click="clearFilters">Clear filters</button>
-        </div>
-        <p v-if="filtering" class="px-4 pt-3 text-sm text-muted sm:px-8" aria-live="polite">Showing {{ totalShown }} of {{ totalTasks }} {{ totalTasks === 1 ? 'task' : 'tasks' }}.</p>
-        <p v-if="boardError" role="alert" class="mx-4 mt-3 rounded-xl bg-danger/10 px-4 py-2.5 text-sm text-danger sm:mx-8">{{ boardError }}</p>
-        <p class="sr-only" role="status" aria-live="polite">{{ announcement }}</p>
-
-        <div v-if="calendarView" class="px-4 pt-5 sm:px-8">
-          <TaskCalendar
-            :tasks="shownTasks"
-            :month="month"
-            :saving-ids="savingIds"
-            :loading="tasksPending"
-            :undated="undatedShown"
-            @update:month="setMonth"
-            @open="openTask"
-            @create="newTask('todo', $event)"
-            @move="moveDue"
-          />
-        </div>
-
-        <template v-else>
-          <!-- Stages (wide screens; rows name their stage on phones) -->
-          <div class="sticky top-0 z-10 mt-2 hidden grid-cols-4 bg-bg lg:grid">
-            <div v-for="s in stages" :key="s.value" class="flex items-center gap-2 py-2 pl-8 pr-3">
-              <h3 class="text-lg font-bold text-fg">{{ s.label }} <span class="font-normal tabular-nums text-muted">{{ s.count }}</span></h3>
-              <button type="button" class="flex size-9 items-center justify-center rounded-full text-muted transition-colors hover:bg-surface-2 hover:text-fg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-fg" :aria-label="`New task in ${s.label}`" :title="`New task in ${s.label}`" @click="newTask(s.value)">
-                <span class="material-symbols-outlined text-[20px]" aria-hidden="true">add</span>
-              </button>
+    <div v-else class="flex items-start">
+      <div class="page min-w-0 flex-1">
+        <div :class="view === 'list' && 'max-w-[740px]'">
+          <header class="rounded-[18px] bg-lane-soft px-5 py-5 text-fg sm:px-7 sm:py-6">
+            <h1 class="page-title [overflow-wrap:anywhere]">{{ project.name }}</h1>
+            <p v-if="project.description" class="mt-2 max-w-2xl whitespace-pre-line text-base">{{ project.description }}</p>
+            <div class="mt-4 h-2.5 overflow-hidden rounded-full bg-bg" aria-hidden="true">
+              <div class="h-full origin-left rounded-full bg-lane-strong transition-transform duration-300 ease-out-strong" :style="{ transform: `translateX(${(doneShare - 1) * 100}%)` }"></div>
             </div>
-          </div>
-          <p v-if="lanes.length" class="px-4 pb-3 pt-4 text-sm text-muted sm:px-8 lg:hidden">The fuller the bar, the closer to done.</p>
-          <div v-else class="h-5 lg:hidden"></div>
+            <p class="mt-2.5 flex flex-wrap gap-x-5 gap-y-1 text-sm">
+              <span class="font-semibold">{{ progress }}</span>
+              <span v-if="project.status !== 'active'">{{ status.label }}</span>
+              <span v-if="project.due_date" :class="overdue && 'font-semibold'">{{ overdue ? 'Late, was due' : 'Finish by' }} {{ formatDate(project.due_date) }}</span>
+            </p>
+          </header>
 
-          <div v-if="!tasksLoaded" class="space-y-[3px]" aria-hidden="true">
-            <div v-for="n in 4" :key="n" class="h-[76px] animate-pulse bg-lane-soft"></div>
-          </div>
-          <div v-else-if="!lanes.length && !sparse" class="bg-lane-soft px-4 py-14 text-center text-fg sm:px-8">
-            <template v-if="filtering">No tasks match these filters.</template>
-            <template v-else-if="tuckedAway">Everything here is finished.</template>
+          <section aria-labelledby="tasks-heading">
+            <h2 id="tasks-heading" class="sr-only">Tasks</h2>
+            <div class="mt-5 flex flex-wrap items-center gap-2">
+              <select aria-label="Whose tasks" class="field-input filter" @change="setFilter('assignee', $event.target.value)">
+                <option value="" :selected="!filters.assignee">Everyone</option>
+                <option value="me" :selected="filters.assignee === 'me'">Just me</option>
+                <option v-for="m in project.members.filter(m => m.id !== user?.id)" :key="m.id" :value="String(m.id)" :selected="filters.assignee === String(m.id)">{{ m.name }}</option>
+                <option value="none" :selected="filters.assignee === 'none'">Nobody yet</option>
+              </select>
+              <ActionMenu :label="`More for ${project.name}`" :items="menu" />
+              <button v-if="!addForm" type="button" class="btn-primary ml-auto" @click="addTask">New task</button>
+            </div>
+
+            <div v-if="moreFilters" class="mt-3 flex flex-wrap items-center gap-2" role="group" aria-label="Filter and sort">
+              <label class="w-full sm:w-52">
+                <span class="sr-only">Title or code</span>
+                <input id="task-search" v-model="search" type="search" class="field-input min-h-11 !py-2" placeholder="Title or code" />
+              </label>
+              <select aria-label="Priority" class="field-input filter" @change="setFilter('priority', $event.target.value)">
+                <option v-for="p in ['', 'urgent', 'high', 'medium', 'low']" :key="p" :value="p" :selected="filters.priority === p">{{ p ? p[0].toUpperCase() + p.slice(1) : 'Any priority' }}</option>
+              </select>
+              <select v-if="labels.length || filters.label" aria-label="Label" class="field-input filter" @change="setFilter('label', $event.target.value)">
+                <option value="" :selected="!filters.label">Any label</option>
+                <option v-for="l in labels" :key="l.id" :value="String(l.id)" :selected="filters.label === String(l.id)">{{ l.name }}</option>
+              </select>
+              <select v-if="view === 'list'" aria-label="Sort tasks" class="field-input filter" @change="setFilter('sort', $event.target.value)">
+                <option value="" :selected="!byUrgency">Soonest due first</option>
+                <option value="priority" :selected="byUrgency">Most urgent first</option>
+              </select>
+              <button type="button" class="link-button" @click="clearFilters">Clear</button>
+            </div>
+            <p v-if="filtering" class="mt-3 text-sm text-muted" aria-live="polite">Showing {{ totalShown }} of {{ totalTasks }} {{ totalTasks === 1 ? 'task' : 'tasks' }}.</p>
+            <p v-if="changeError" role="alert" class="mt-4 rounded-[10px] bg-danger/10 px-4 py-2.5 text-sm text-danger">{{ changeError }}</p>
+
+            <TaskCalendar
+              v-if="view === 'calendar'" class="mt-6"
+              :tasks="shownTasks"
+              :month="month"
+              :saving-ids="saving"
+              :loading="tasksPending"
+              :undated="undatedShown"
+              @update:month="setMonth"
+              @open="open"
+              @create="newTask({ dueDate: $event })"
+              @move="(task, day) => change(task, { due_date: day })"
+            />
+
+            <div v-else-if="!tasksLoaded" class="mt-6 space-y-3" aria-hidden="true">
+              <div v-for="n in 5" :key="n" class="h-10 animate-pulse rounded-[10px] bg-surface-2"></div>
+            </div>
+
+            <!-- Board -->
+            <div v-else-if="view === 'board'" class="custom-scrollbar -mx-4 mt-6 overflow-x-auto px-4 pb-3 sm:-mx-8 sm:px-8 lg:mx-0 lg:px-0">
+              <div class="grid min-w-[880px] grid-cols-4" @dragover="onDragOver" @drop.prevent="onDrop">
+                <section v-for="c in columns" :key="c.value" :aria-labelledby="`col-${c.value}`" :class="['min-h-[320px] rounded-xl px-2 pb-2 transition-colors', dropTarget?.status === c.value && 'bg-lane-soft']">
+                  <div class="flex items-center justify-between py-1.5 pl-1">
+                    <h3 :id="`col-${c.value}`" class="text-base font-[650] text-fg">{{ c.label }} <span class="font-normal tabular-nums text-muted">{{ c.tasks.length }}</span></h3>
+                    <button type="button" class="flex size-9 items-center justify-center rounded-lg text-muted hover:bg-surface-2 hover:text-fg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-fg" :aria-label="`New task in ${c.label}`" :title="`New task in ${c.label}`" @click="newTask({ status: c.value })">
+                      <span class="material-symbols-outlined text-[20px]" aria-hidden="true">add</span>
+                    </button>
+                  </div>
+                  <ul class="space-y-2">
+                    <li
+                      v-for="t in c.tasks" :key="t.id" draggable="true" :data-task-id="t.id" :data-status="t.status"
+                      :class="['flex items-start rounded-xl border bg-bg transition-opacity', openedTask?.id === t.id ? 'border-accent' : 'border-border', (dragging?.id === t.id || saving.has(t.id)) && 'opacity-50', dropTarget?.beforeId === t.id && 'shadow-[0_-3px_0_0_rgb(var(--accent))]']"
+                      @dragstart="onDragStart($event, t)" @dragend="onDragEnd"
+                    >
+                      <button type="button" class="task-open !min-h-0 !px-3.5" @click="open(t)">
+                        <span :class="['block font-medium leading-snug [overflow-wrap:anywhere]', t.status === 'done' ? 'text-muted line-through' : 'text-fg']">{{ t.title }}</span>
+                        <span class="mt-1 block text-sm text-muted">{{ assigneeLabel(t, user?.id) }}, <span :class="isTaskLate(t, today) && 'font-semibold text-danger'">{{ duePhrase(t, today) }}</span></span>
+                      </button>
+                      <TaskActionsMenu :task="t" :disabled="saving.has(t.id)" class="mt-0.5" @open="open(t)" @change="change(t, $event)" @delete="deleteTask(t)" />
+                    </li>
+                  </ul>
+                </section>
+              </div>
+            </div>
+
+            <!-- List -->
             <template v-else>
-              <p class="text-lg font-semibold">This lane is empty.</p>
-              <p class="mt-1 text-sm">Add the first task and it starts at To do.</p>
+              <TaskQuickAdd v-if="addForm" class="mt-7 max-w-xl" :projects="[project]" :today="today" :assignee-id="filters.assignee === 'me' ? user?.id : null" :closable="!few" @added="onAdded" @details="newTask" @close="adding = false" />
+              <div class="task-list">
+                <section v-for="g in listGroups" :key="g.value" :aria-labelledby="`stage-${g.value}`" class="mt-8">
+                  <h3 :id="`stage-${g.value}`" class="section-title mb-1.5 flex items-center gap-2.5">
+                    <StageBar v-if="g.value !== 'done'" :status="g.value" silent />{{ g.label }} <span class="text-base font-normal tabular-nums text-muted">{{ g.tasks.length }}</span>
+                  </h3>
+                  <ul>
+                    <TaskRow
+                      v-for="t in g.tasks" :key="t.id" :task="t" :today="today" hide-project :current="openedTask?.id === t.id" :saving="saving.has(t.id)"
+                      @open="open(t)" @change="change(t, $event)" @delete="deleteTask(t)"
+                    />
+                  </ul>
+                </section>
+              </div>
+              <p v-if="!shownTasks.length && filtering" class="mt-7 text-base text-muted">No tasks match. <button type="button" class="link-button" @click="clearFilters">Clear filters</button></p>
+              <p v-else-if="!openCount && doneCount" class="mt-7 text-base text-muted">Everything here is done.</p>
+              <button v-if="doneCount" type="button" class="link-button -ml-2 mt-6" :aria-expanded="showDone" @click="showDone = !showDone">{{ showDone ? 'Hide done tasks' : `Show ${doneCount} done` }}</button>
             </template>
-          </div>
-          <div v-else-if="lanes.length" class="relative" @dragover="onDragOver" @drop.prevent="onDrop">
-            <ul class="flex flex-col gap-[3px]" aria-label="Tasks">
-              <TaskLane
-                v-for="task in lanes" :key="task.id"
-                :task="task"
-                :compact="compact"
-                :saving="savingIds.has(task.id)"
-                :dragging="dragging?.id === task.id"
-                :class="dropTarget?.beforeId === task.id && 'shadow-[inset_0_3px_0_0_rgb(var(--fg))]'"
-                @open="openTask(task)"
-                @change="changeTask(task, $event)"
-                @delete="deleteTask(task)"
-                @dragstart="onDragStart($event, task)"
-                @dragend="onDragEnd"
-              />
-            </ul>
-            <!-- Where a dragged task would land -->
-            <div v-if="dropTarget" class="pointer-events-none absolute inset-y-0 w-1/4 border-x-2 border-fg bg-fg/10" :style="{ left: `${TASK_COLUMNS.findIndex(c => c.value === dropTarget.status) * 25}%` }" aria-hidden="true"></div>
-          </div>
+          </section>
 
-          <!-- The next lane, waiting for a task: it starts at To do -->
-          <div v-if="sparse" :class="['relative bg-lane-soft px-4 py-5 sm:px-8', lanes.length ? 'mt-[3px]' : 'lg:min-h-[clamp(260px,40vh,440px)] lg:py-8']">
-            <div class="absolute inset-y-0 left-0 w-[12.5%] bg-lane" aria-hidden="true"></div>
-            <div class="relative">
-              <TaskQuickAdd :project="{ id: project.id, name: project.name, open: openTasks }" :today="today" @added="onTaskChanged" />
-              <p v-if="!lanes.length" class="mt-4 max-w-xl text-sm text-fg max-lg:sr-only">{{ tuckedAway ? 'Everything so far is finished.' : 'Each task gets its own lane and moves right, from To do to Done.' }}</p>
-            </div>
-          </div>
+          <section aria-labelledby="activity-heading" class="mt-12 max-w-[740px] border-t border-border pt-7">
+            <h2 id="activity-heading" class="section-title mb-5">Activity</h2>
+            <ProjectActivity ref="activityFeed" :project-id="project.id" @open-task="openTaskById" />
+          </section>
+        </div>
+      </div>
 
-          <div class="flex flex-wrap items-center gap-x-6 gap-y-3 px-4 pt-5 sm:px-8">
-            <button v-if="tuckedAway || showFinished" type="button" class="btn-secondary" :aria-expanded="showFinished" @click="showFinished = !showFinished">
-              {{ showFinished ? 'Hide finished tasks' : `Show ${tuckedAway} finished` }}
-            </button>
-            <p v-if="lanes.length" class="hidden text-sm text-muted lg:block">Press a task's arrow, or drag it sideways, to move it along.</p>
-          </div>
-        </template>
-      </section>
+      <TaskPanel :task="openedTask" :today="today" @close="close()" @changed="reload(); refreshLabels()" @finish="finishOpened" @delete="deleteTask(openedTask)" />
 
-      <section aria-labelledby="activity-heading" class="mt-10 border-t border-border px-4 pb-16 pt-8 sm:px-8">
-        <h2 id="activity-heading" class="section-title mb-5">Activity</h2>
-        <ProjectActivity ref="activityFeed" :project-id="project.id" @open-task="openTaskById" />
-      </section>
-
-      <UndoNotice :pending="pendingDelete" :error="undoError" @undo="undo" @dismiss="undoError = ''" />
+      <UndoNotice :pending="pendingDelete" :finished="finished" :error="undoError" @undo="finished ? undoFinish() : undo()" @dismiss="undoError = ''" />
 
       <ProjectFormModal :open="showEdit" :project="project" @close="showEdit = false" @saved="onSaved" />
 
@@ -508,14 +453,13 @@ async function confirmDelete() {
       />
 
       <TaskFormModal
-        :open="taskDialog.open"
-        :task="taskDialog.task"
+        :open="dialog.open"
         :project="project"
-        :default-status="taskDialog.status"
-        :default-due-date="taskDialog.dueDate"
-        @close="taskDialog.open = false"
-        @saved="onTaskChanged"
-        @deleted="onTaskChanged"
+        :default-title="dialog.title"
+        :default-status="dialog.status"
+        :default-due-date="dialog.dueDate"
+        @close="dialog.open = false"
+        @saved="onDialogSaved"
       />
 
       <AppModal :open="showDelete" title="Delete project?" :persistent="deleting" @close="showDelete = false">
@@ -531,6 +475,6 @@ async function confirmDelete() {
           </button>
         </div>
       </AppModal>
-    </template>
+    </div>
   </div>
 </template>

@@ -1,6 +1,7 @@
 <!--
-  layouts/default.vue — a top bar, the page, and on phones a bottom bar with
-  the main pages. The page itself scrolls, so both bars stay put.
+  layouts/default.vue — a side menu and the page on wide screens;
+  below lg, a bar along the top and one with the main pages at the bottom.
+  The page itself scrolls, so the menu and bars stay put.
 -->
 <script setup>
 const newTask = ref(false)
@@ -15,13 +16,13 @@ async function onTaskSaved() {
 </script>
 
 <template>
-  <div class="flex h-dvh flex-col overflow-hidden bg-bg text-fg antialiased">
-    <!-- For keyboard users: jump past the top bar -->
-    <a href="#main" class="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-[100] focus:rounded-full focus:bg-accent focus:px-5 focus:py-2.5 focus:text-sm focus:font-semibold focus:text-bg">
+  <div class="flex h-dvh flex-col overflow-hidden lg:flex-row bg-bg text-fg antialiased">
+    <!-- For keyboard users: jump past the menu -->
+    <a href="#main" class="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-[100] focus:rounded-[10px] focus:bg-accent focus:px-5 focus:py-2.5 focus:text-sm focus:font-semibold focus:text-bg">
       Skip to content
     </a>
     <AppHeader @new-task="newTask = true" />
-    <main id="main" tabindex="-1" class="custom-scrollbar min-h-0 flex-1 overflow-y-auto focus:outline-none">
+    <main id="main" tabindex="-1" class="custom-scrollbar min-h-0 min-w-0 flex-1 overflow-y-auto focus:outline-none">
       <slot />
     </main>
     <AppBottomNav />

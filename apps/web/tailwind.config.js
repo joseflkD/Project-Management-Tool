@@ -33,16 +33,19 @@ export default {
           fg: token('accent-fg'),
         },
         brand: token('brand'),
-        lane: { DEFAULT: token('lane'), soft: token('lane-soft') },
+        lane: { soft: token('lane-soft'), strong: token('lane-strong') },
+        soft: token('soft'),
+        side: token('side'),
+        track: token('track'),
         success: token('success'),
         warning: token('warning'),
         danger: token('danger'),
       },
       fontFamily: {
-        sans: ['"Schibsted Grotesk"', '"Segoe UI"', 'sans-serif'],
-        display: ['"Schibsted Grotesk"', '"Segoe UI"', 'sans-serif'],
+        sans: ['Figtree', '"Segoe UI"', 'sans-serif'],
+        display: ['Figtree', '"Segoe UI"', 'sans-serif'],
         // Task codes use the same face; font-mono just marks them as codes
-        mono: ['"Schibsted Grotesk"', '"Segoe UI"', 'sans-serif'],
+        mono: ['Figtree', '"Segoe UI"', 'sans-serif'],
       },
       // A step larger than Tailwind's, so nothing is set below 13px
       fontSize: {
