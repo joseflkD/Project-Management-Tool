@@ -1,4 +1,4 @@
-<!-- Your initials in the top bar: opens a small panel with your settings, the theme and Log out. -->
+<!-- You, at the foot of the side menu (your initials in the top bar): opens a small panel with your settings, the theme and Log out. -->
 <script setup>
 const { user, logout } = useAuth()
 const router = useRouter()
@@ -30,14 +30,17 @@ async function handleLogout() {
 </script>
 
 <template>
-  <div ref="root" class="relative shrink-0" @focusout="onFocusOut" @keydown="onKeydown">
+  <div ref="root" class="relative shrink-0 lg:mt-2" @focusout="onFocusOut" @keydown="onKeydown">
     <button
       ref="button" type="button"
-      class="flex size-11 items-center justify-center rounded-full border-2 border-fg text-sm font-bold text-fg transition-colors hover:bg-fg/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-fg focus-visible:ring-offset-2 focus-visible:ring-offset-bg"
+      class="flex min-h-11 min-w-11 items-center justify-center gap-2.5 rounded-[10px] text-base text-fg transition-colors hover:bg-fg/5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-fg lg:w-full lg:justify-start lg:px-2"
       :aria-expanded="open" aria-controls="account-panel" :aria-label="`Your account, ${user?.name ?? ''}`"
       @click="open = !open"
-    >{{ initials(user?.name) }}</button>
-    <div v-if="open" id="account-panel" class="absolute right-0 top-full z-50 mt-2 w-60 rounded-2xl border border-border bg-surface p-2 shadow-xl shadow-black/15">
+    >
+      <span class="flex size-8 shrink-0 items-center justify-center rounded-full bg-soft text-xs font-semibold text-accent-fg" aria-hidden="true">{{ initials(user?.name) }}</span>
+      <span class="hidden truncate lg:block" aria-hidden="true">{{ user?.name }}</span>
+    </button>
+    <div v-if="open" id="account-panel" class="absolute right-0 top-full z-50 mt-2 w-60 lg:bottom-full lg:left-0 lg:right-auto lg:top-auto lg:mb-2 lg:mt-0 lg:w-52 rounded-2xl border border-border bg-surface p-2 shadow-xl shadow-black/15">
       <div class="px-3 py-2">
         <p class="truncate font-semibold text-fg">{{ user?.name ?? 'User' }}</p>
         <p class="truncate text-xs text-muted">{{ user?.role ?? 'Member' }}</p>

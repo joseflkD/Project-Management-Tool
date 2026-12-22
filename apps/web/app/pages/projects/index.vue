@@ -14,7 +14,7 @@ const { data: projects, pending, error, refresh } = useFetch('/projects', {
 // Status filter tabs, with counts
 const filter = ref('all')
 const tabs = computed(() => [
-  { value: 'all', label: 'All', count: projects.value.length },
+  { value: 'all', label: 'Any status', count: projects.value.length },
   ...PROJECT_STATUSES.map(s => ({ value: s.value, label: s.label, count: projects.value.filter(p => p.status === s.value).length })),
 ])
 const search = ref('')
@@ -25,9 +25,6 @@ const visible = computed(() => {
     && (!q || p.name.toLowerCase().includes(q) || p.key.toLowerCase().includes(q)),
   )
 })
-
-// One or two projects: taller lanes, and nothing to filter
-const few = computed(() => projects.value.length > 0 && projects.value.length < 3)
 
 // "New project" dialog; ?new=1 (from Home) opens it
 const showCreate = ref(false)
@@ -45,45 +42,31 @@ async function onCreated(project) {
 </script>
 
 <template>
-  <div class="page space-y-6">
+  <div class="page">
+    <div class="max-w-[840px] space-y-6">
     <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
       <div>
         <h1 class="page-title">Projects</h1>
-        <p class="text-muted mt-1">Everything you're a member of. The fuller the lane, the closer to done.</p>
+        <p class="text-muted mt-1">Everything you're a member of.</p>
       </div>
-      <button class="btn-primary !py-2.5 self-start sm:self-auto" @click="showCreate = true">
-        <span class="material-symbols-outlined text-[18px]" aria-hidden="true">add</span>
+      <button class="btn-primary self-start sm:self-auto" @click="showCreate = true">
         New project
       </button>
     </div>
 
-    <div v-if="!few" class="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
-      <div class="flex gap-1 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden -mx-1 px-1" role="tablist" aria-label="Filter by status">
-        <button
-          v-for="tab in tabs"
-          :key="tab.value"
-          role="tab"
-          :aria-selected="filter === tab.value"
-          :class="[
-            'flex shrink-0 min-h-11 items-center gap-2 rounded-full px-4 text-sm font-semibold transition-colors',
-            filter === tab.value ? 'bg-accent text-bg' : 'text-fg hover:bg-surface-2',
-          ]"
-          @click="filter = tab.value"
-        >
-          {{ tab.label }}
-          <span class="text-xs font-normal tabular-nums">{{ tab.count }}</span>
-        </button>
-      </div>
-      <label class="relative block lg:w-64">
+    <div v-if="projects.length > 5" class="flex flex-wrap gap-2">
+      <select v-model="filter" aria-label="Status" class="field-input filter">
+        <option v-for="tab in tabs" :key="tab.value" :value="tab.value">{{ tab.label }} ({{ tab.count }})</option>
+      </select>
+      <label class="w-full sm:w-64">
         <span class="sr-only">Search projects</span>
-        <span class="material-symbols-outlined pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-[18px] text-muted" aria-hidden="true">search</span>
-        <input v-model="search" type="search" placeholder="Search by name or key" class="field-input !py-2 pl-10" />
+        <input v-model="search" type="search" placeholder="Name or key" class="field-input min-h-11 !py-2" />
       </label>
     </div>
 
     <!-- Loading -->
-    <div v-if="pending && !projects.length" class="-mx-4 flex flex-col gap-[3px] sm:-mx-8">
-      <div v-for="n in 3" :key="n" class="h-28 animate-pulse bg-surface-2"></div>
+    <div v-if="pending && !projects.length" class="space-y-3">
+      <div v-for="n in 3" :key="n" class="h-24 animate-pulse rounded-[18px] bg-surface-2"></div>
     </div>
 
     <!-- Error -->
@@ -94,16 +77,9 @@ async function onCreated(project) {
     </div>
 
     <!-- No projects at all -->
-    <div v-else-if="!projects.length" class="flex flex-col items-center gap-3 rounded-xl border border-dashed border-border p-12 text-center">
-      <span class="flex size-14 items-center justify-center rounded-2xl bg-accent/10 text-accent-fg">
-        <span class="material-symbols-outlined text-3xl" aria-hidden="true">rocket_launch</span>
-      </span>
-      <p class="text-lg font-semibold text-fg">No projects yet</p>
-      <p class="max-w-sm text-sm text-muted">Create your first project to start tracking tasks. Projects others add you to show up here too.</p>
-      <button class="btn-primary !py-2.5 mt-2" @click="showCreate = true">
-        <span class="material-symbols-outlined text-[18px]" aria-hidden="true">add</span>
-        Create a project
-      </button>
+    <div v-else-if="!projects.length">
+      <p class="section-title">No projects yet</p>
+      <p class="mt-1.5 max-w-xl text-base text-muted">Create your first one to start adding tasks. Projects other people add you to show up here too.</p>
     </div>
 
     <!-- Nothing matches the filter -->
@@ -112,11 +88,11 @@ async function onCreated(project) {
       <button class="text-accent-fg hover:underline" @click="filter = 'all'; search = ''">Clear filters</button>
     </div>
 
-    <ul v-else class="-mx-4 flex flex-col gap-[3px] sm:-mx-8">
-      <ProjectCard v-for="project in visible" :key="project.id" :project="project" :tall="few" />
-      <li v-if="few"><NewProjectLane /></li>
+    <ul v-else class="space-y-3">
+      <ProjectCard v-for="project in visible" :key="project.id" :project="project" />
     </ul>
 
     <ProjectFormModal :open="showCreate" @close="showCreate = false" @saved="onCreated" />
+    </div>
   </div>
 </template>

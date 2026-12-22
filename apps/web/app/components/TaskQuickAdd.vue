@@ -1,15 +1,17 @@
 <!--
-  Add a task right in a project's lane: a title and when it's due. Shown on
-  Home and the project's page while it has little in it. Emits `added` with
-  the new task; the cursor stays here, ready for the next one.
+  Add a task right in the list: a title, when it's due and, with several
+  `projects`, which one it's for. Open from the start while there's little to
+  do. Emits `added` with the new task; the cursor stays here, ready for the
+  next one. `details` asks for the full form with what's typed so far.
 -->
 <script setup>
 const props = defineProps({
-  project:    { type: Object, required: true }, // { id, name, open }
+  projects:   { type: Array, required: true }, // [{ id, name }]
   today:      { type: String, required: true },
   assigneeId: { type: Number, default: null },
+  closable:   { type: Boolean, default: false },
 })
-const emit = defineEmits(['added'])
+const emit = defineEmits(['added', 'details', 'close'])
 const { request } = useApi()
 
 const WHEN = [
@@ -20,21 +22,26 @@ const WHEN = [
 ]
 const title = ref('')
 const when = ref(0)
+const projectId = ref(props.projects[0]?.id)
+watch(() => props.projects, (list) => { if (!list.some(p => p.id === projectId.value)) projectId.value = list[0]?.id })
 const saving = ref(false)
 const error = ref('')
 const input = ref(null)
 const id = useId()
+const dueDate = computed(() => when.value === null ? '' : shiftDay(props.today, when.value))
+
+onMounted(() => { if (props.closable) input.value?.focus() })
 
 async function add() {
   if (!title.value.trim() || saving.value) return
   saving.value = true
   error.value = ''
   try {
-    const task = await request(`/projects/${props.project.id}/tasks`, {
+    const task = await request(`/projects/${projectId.value}/tasks`, {
       method: 'POST',
       body: {
         title: title.value.trim(),
-        due_date: when.value === null ? null : shiftDay(props.today, when.value),
+        due_date: dueDate.value || null,
         // Left out, the API decides: yours if you're alone on the project
         ...(props.assigneeId && { assignee_id: props.assigneeId }),
       },
@@ -48,22 +55,28 @@ async function add() {
     saving.value = false
   }
 }
+function details() {
+  emit('details', { title: title.value.trim(), dueDate: dueDate.value, project: props.projects.find(p => p.id === projectId.value) })
+}
 </script>
 
 <template>
-  <form class="flex w-full max-w-xl flex-col gap-3 rounded-2xl bg-bg p-4 text-fg" @submit.prevent="add">
-    <label :for="id" class="text-lg font-bold leading-tight">{{ project.open ? 'What comes next?' : 'What needs doing first?' }}</label>
-    <div class="flex gap-2">
-      <input :id="id" ref="input" v-model="title" type="text" maxlength="255" autocomplete="off" placeholder="e.g. Agree on the opening date" class="field-input min-w-0 flex-1" :aria-describedby="error ? `${id}-error` : undefined" />
+  <form class="text-fg" @submit.prevent="add" @keydown.esc="closable && emit('close')">
+    <label :for="id" class="text-lg font-[650] leading-tight">What needs doing?</label>
+    <div class="mt-2.5 flex gap-2">
+      <input :id="id" ref="input" v-model="title" type="text" maxlength="255" autocomplete="off" class="field-input min-w-0 flex-1" :aria-describedby="error ? `${id}-error` : undefined" />
       <button type="submit" class="btn-primary shrink-0" :disabled="saving || !title.trim()">{{ saving ? 'Adding…' : 'Add' }}</button>
     </div>
-    <div class="flex flex-wrap gap-1.5" role="group" aria-label="Due">
-      <button
-        v-for="w in WHEN" :key="w.label" type="button" :aria-pressed="when === w.value"
-        :class="['min-h-10 rounded-full px-3.5 text-sm font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-fg', when === w.value ? 'bg-lane' : 'hover:bg-surface-2']"
-        @click="when = w.value"
-      >{{ w.label }}</button>
+    <div class="mt-2.5 flex flex-wrap items-center gap-2">
+      <select v-model="when" class="field-input filter" aria-label="Due">
+        <option v-for="w in WHEN" :key="w.label" :value="w.value">{{ w.label }}</option>
+      </select>
+      <select v-if="projects.length > 1" v-model="projectId" class="field-input filter" aria-label="Project">
+        <option v-for="p in projects" :key="p.id" :value="p.id">{{ p.name }}</option>
+      </select>
+      <button type="button" class="link-button" @click="details">More details</button>
+      <button v-if="closable" type="button" class="link-button" @click="emit('close')">Close</button>
     </div>
-    <p v-if="error" :id="`${id}-error`" role="alert" class="text-sm text-danger">{{ error }}</p>
+    <p v-if="error" :id="`${id}-error`" role="alert" class="mt-2 text-sm text-danger">{{ error }}</p>
   </form>
 </template>

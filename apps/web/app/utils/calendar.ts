@@ -16,6 +16,11 @@ export function shiftDay(day: string, by: number) {
   return toDay(d)
 }
 
+/** How many days from one day to another, negative when it's earlier */
+export function daysBetween(from: string, to: string) {
+  return Math.round((parseDay(to).getTime() - parseDay(from).getTime()) / 86_400_000)
+}
+
 /** 0 for Sunday to 6 for Saturday, as in WEEKDAYS */
 export function weekday(day: string) {
   return parseDay(day).getDay()

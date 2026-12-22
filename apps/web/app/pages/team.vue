@@ -56,7 +56,7 @@ async function onTaskChanged() {
       </p>
     </div>
 
-    <div v-if="people.length > 1" class="flex flex-col sm:flex-row gap-3">
+    <div v-if="people.length > 5" class="flex flex-col sm:flex-row gap-3">
       <label class="relative block sm:w-72">
         <span class="sr-only">Search people</span>
         <span class="material-symbols-outlined pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-[18px] text-muted" aria-hidden="true">search</span>
@@ -85,7 +85,7 @@ async function onTaskChanged() {
 
     <template v-else>
       <!-- Just you so far -->
-      <div v-if="!others.length" class="-mx-4 bg-surface-2 px-4 py-10 sm:-mx-8 sm:px-8">
+      <div v-if="!others.length" class="rounded-[18px] bg-soft px-5 py-6 sm:px-7">
         <p class="section-title">It's just you so far.</p>
         <p class="mt-2 max-w-xl text-base text-muted">Add people to a project by email, and see here what each of them has on their plate. They need a Tasklane account first.</p>
         <div class="mt-5 flex flex-wrap gap-2">
@@ -102,25 +102,25 @@ async function onTaskChanged() {
       <ul v-if="visible.length" class="divide-y divide-border border-y border-border">
         <li v-for="p in visible" :key="p.id" class="flex flex-col gap-4 py-5 lg:flex-row lg:items-center lg:gap-8">
           <div class="flex min-w-0 items-center gap-4 lg:w-80 lg:shrink-0">
-            <span :class="['flex size-12 shrink-0 items-center justify-center rounded-full border-2 border-fg text-sm font-bold', p.is_me ? 'bg-fg text-bg' : 'text-fg']" aria-hidden="true">{{ initials(p.name) }}</span>
+            <span :class="['flex size-11 shrink-0 items-center justify-center rounded-full text-sm font-semibold', p.is_me ? 'bg-soft text-accent-fg' : 'bg-surface-2 text-fg']" aria-hidden="true">{{ initials(p.name) }}</span>
             <div class="min-w-0">
-              <h2 class="truncate text-xl font-bold leading-tight text-fg">{{ p.name }}<span v-if="p.is_me" class="font-normal text-muted"> (you)</span></h2>
+              <h2 class="truncate text-lg font-[650] leading-tight text-fg">{{ p.name }}<span v-if="p.is_me" class="font-normal text-muted"> (you)</span></h2>
               <a :href="`mailto:${p.email}`" class="block truncate text-sm text-muted hover:text-fg hover:underline">{{ p.email }}</a>
             </div>
           </div>
 
           <ul class="flex min-w-0 flex-1 flex-wrap gap-1.5" aria-label="Projects">
             <li v-for="pr in p.projects" :key="pr.id" class="max-w-full">
-              <NuxtLink :to="`/projects/${pr.id}`" :class="['flex min-h-9 items-center truncate rounded-lg bg-lane px-3 text-sm font-semibold text-fg hover:underline', laneClass(pr.color)]">
+              <NuxtLink :to="`/projects/${pr.id}`" :class="['flex min-h-9 items-center truncate rounded-lg bg-lane-soft px-3 text-sm font-medium text-fg hover:underline', laneClass(pr.color)]">
                 {{ pr.name }}<span v-if="pr.role === 'owner'" class="ml-1 font-normal">owner</span>
               </NuxtLink>
             </li>
           </ul>
 
           <dl class="flex shrink-0 gap-8 text-sm">
-            <div class="w-14"><dt class="text-muted">Open</dt><dd class="text-xl font-bold tabular-nums text-fg">{{ p.open_tasks }}</dd></div>
-            <div class="w-14"><dt class="text-muted">Late</dt><dd :class="['text-xl font-bold tabular-nums', p.overdue_tasks ? 'text-danger' : 'text-fg']">{{ p.overdue_tasks }}</dd></div>
-            <div class="w-28"><dt class="text-muted">Done, 14 days</dt><dd class="text-xl font-bold tabular-nums text-fg">{{ p.done_recently }}</dd></div>
+            <div class="w-14"><dt class="text-muted">Open</dt><dd class="text-lg font-semibold tabular-nums text-fg">{{ p.open_tasks }}</dd></div>
+            <div class="w-14"><dt class="text-muted">Late</dt><dd :class="['text-lg font-semibold tabular-nums', p.overdue_tasks ? 'text-danger' : 'text-fg']">{{ p.overdue_tasks }}</dd></div>
+            <div class="w-28"><dt class="text-muted">Done, 14 days</dt><dd class="text-lg font-semibold tabular-nums text-fg">{{ p.done_recently }}</dd></div>
           </dl>
           <button type="button" class="btn-secondary shrink-0 self-start lg:w-44 lg:self-auto" :disabled="!p.open_tasks" @click="tasksFor = p">
             {{ p.open_tasks ? `See ${p.open_tasks} open` : 'No open tasks' }}<span class="sr-only"> for {{ p.name }}</span>

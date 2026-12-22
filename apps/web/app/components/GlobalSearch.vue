@@ -1,10 +1,10 @@
 <!--
-  Search in the header: tasks and projects you can see, by task code (TL-12),
+  Search in the menu: tasks and projects you can see, by task code (TL-12),
   task title, or project name or key (GET /search).
 
   A WAI-ARIA combobox: type, then ↑/↓ to pick a result and Enter to open it;
   Escape clears, then leaves. "/" or Ctrl+K focuses it from anywhere.
-  On phones it's an icon button that opens the field over the header.
+  Below lg it's an icon button that opens the field over the top bar.
 -->
 <script setup>
 const { request } = useApi()
@@ -137,12 +137,12 @@ watch(() => route.fullPath, () => { open.value = false; phoneOpen.value = false 
 </script>
 
 <template>
-  <div class="flex justify-end lg:w-72 lg:max-w-full">
+  <div class="flex justify-end lg:w-full">
     <!-- Phones: an icon that opens the field -->
     <button
       v-if="!phoneOpen"
       type="button"
-      class="inline-flex size-11 items-center justify-center rounded-full bg-surface-2 text-fg transition-colors hover:bg-border focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-fg lg:hidden"
+      class="inline-flex size-11 items-center justify-center rounded-[10px] text-fg transition-colors hover:bg-surface-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-fg lg:hidden"
       aria-label="Search"
       @click="focusSearch"
     >
@@ -151,7 +151,7 @@ watch(() => route.fullPath, () => { open.value = false; phoneOpen.value = false 
 
     <div
       :class="[
-        phoneOpen ? 'fixed inset-x-0 top-0 z-50 flex h-[68px] items-center gap-2 bg-bg px-4 sm:px-8' : 'relative hidden w-full lg:block',
+        phoneOpen ? 'fixed inset-x-0 top-0 z-50 flex h-16 items-center gap-2 bg-bg px-4 sm:px-8' : 'relative hidden w-full lg:block',
       ]"
       @focusout="onFocusOut"
     >
@@ -171,8 +171,8 @@ watch(() => route.fullPath, () => { open.value = false; phoneOpen.value = false 
           :aria-controls="listId"
           aria-autocomplete="list"
           :aria-activedescendant="active >= 0 ? options[active]?.id : undefined"
-          placeholder="Search tasks and projects"
-          class="min-h-11 w-full rounded-full border border-transparent bg-surface-2 py-2 pl-10 pr-10 text-sm text-fg placeholder:text-muted transition-colors focus:border-fg focus:bg-surface focus:outline-none focus:ring-1 focus:ring-fg"
+          placeholder="Search"
+          class="min-h-11 w-full rounded-[10px] border border-border bg-bg py-2 pl-10 pr-10 text-sm text-fg placeholder:text-muted transition-colors focus:border-accent focus:outline-none focus:ring-1 focus:ring-accent"
           @focus="open = true"
           @input="open = true"
           @keydown="onKeydown"
@@ -193,7 +193,7 @@ watch(() => route.fullPath, () => { open.value = false; phoneOpen.value = false 
         v-show="showPanel"
         :class="[
           'absolute z-50 mt-2 max-h-[min(70vh,480px)] overflow-y-auto overscroll-contain rounded-2xl border border-border bg-surface p-1 shadow-xl shadow-black/20',
-          phoneOpen ? 'inset-x-3 top-full' : 'right-0 top-full w-[26rem]',
+          phoneOpen ? 'inset-x-3 top-full' : 'left-0 top-full w-[26rem]',
         ]"
       >
         <ul :id="listId" role="listbox" aria-label="Search results">
@@ -205,12 +205,12 @@ watch(() => route.fullPath, () => { open.value = false; phoneOpen.value = false 
               :key="option.id"
               role="option"
               :aria-selected="indexOf(option) === active"
-              :class="['flex cursor-pointer items-center gap-3 rounded-lg px-3 py-2', indexOf(option) === active ? 'bg-accent/15' : 'hover:bg-surface-2']"
+              :class="['flex cursor-pointer items-center gap-3 rounded-lg px-3 py-2', indexOf(option) === active ? 'bg-soft' : 'hover:bg-surface-2']"
               @mousedown.prevent
               @mousemove="active = indexOf(option)"
               @click="go(option)"
             >
-              <span :class="['h-8 w-2 shrink-0 rounded-full bg-lane', laneClass(option.item.project.color)]" aria-hidden="true"></span>
+              <span :class="['size-[9px] shrink-0 rounded-full bg-lane-strong', laneClass(option.item.project.color)]" aria-hidden="true"></span>
               <span class="min-w-0 flex-1">
                 <span class="block truncate text-sm font-medium text-fg">{{ option.item.title }}</span>
                 <span class="block truncate text-xs text-muted">
@@ -227,7 +227,7 @@ watch(() => route.fullPath, () => { open.value = false; phoneOpen.value = false 
               :key="option.id"
               role="option"
               :aria-selected="indexOf(option) === active"
-              :class="['flex cursor-pointer items-center gap-3 rounded-lg px-3 py-2', indexOf(option) === active ? 'bg-accent/15' : 'hover:bg-surface-2']"
+              :class="['flex cursor-pointer items-center gap-3 rounded-lg px-3 py-2', indexOf(option) === active ? 'bg-soft' : 'hover:bg-surface-2']"
               @mousedown.prevent
               @mousemove="active = indexOf(option)"
               @click="go(option)"

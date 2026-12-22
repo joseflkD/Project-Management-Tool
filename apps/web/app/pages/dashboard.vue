@@ -1,7 +1,7 @@
 <!--
-  Home: what's late and what's coming, in one sentence, then every open task
-  in your projects by due date. A timeline on wide screens, a list of days on
-  narrow ones. ?mine=1 keeps only your own tasks.
+  Home: what's late and due today in one sentence, then every open task in
+  your projects by due date. ?who= keeps only one person's: "me", "none" or
+  someone's id.
 -->
 <script setup>
 definePageMeta({ middleware: 'auth' })
@@ -10,133 +10,143 @@ useHead({ title: 'Home – Tasklane' })
 const route = useRoute()
 const { user } = useAuth()
 const today = useToday()
-const options = { baseURL: useRuntimeConfig().public.apiBase, headers: useApiHeaders() }
-const { data, error, refresh } = useFetch('/timeline', options)
-const { data: activity, error: activityError, refresh: refreshActivity } = useFetch('/dashboard/activity', options)
+const { data, error, refresh } = useFetch('/timeline', { baseURL: useRuntimeConfig().public.apiBase, headers: useApiHeaders(), deep: true })
 const { refresh: refreshTaskCounts } = useMyTaskCounts()
-
-const mine = computed(() => route.query.mine === '1')
-const setMine = value => navigateTo({ query: { ...route.query, mine: value ? '1' : undefined } }, { replace: true })
+const reload = () => Promise.all([refresh(), refreshTaskCounts()])
 
 const projects = computed(() => data.value?.projects ?? [])
-const tasks = computed(() => (data.value?.tasks ?? []).filter(t => !mine.value || t.assignee?.id === user.value?.id))
+const allTasks = computed(() => (data.value?.tasks ?? []).filter(t => t.status !== 'done' && !isHidden(t.id)))
 
-// "Two tasks are late, and four land on Thursday."
+// Whose tasks
+const who = computed(() => String(route.query.who ?? ''))
+const setWho = value => navigateTo({ query: { ...route.query, who: value || undefined } }, { replace: true })
+const people = computed(() => {
+  const byId = new Map()
+  for (const t of data.value?.tasks ?? []) if (t.assignee && t.assignee.id !== user.value?.id) byId.set(t.assignee.id, t.assignee)
+  return [...byId.values()].sort((a, b) => a.name.localeCompare(b.name))
+})
+const tasks = computed(() => allTasks.value.filter((t) => {
+  if (!who.value) return true
+  if (who.value === 'none') return !t.assignee
+  return t.assignee?.id === (who.value === 'me' ? user.value?.id : Number(who.value))
+}))
+
+// "Two tasks are late, one is due today"
 const headline = computed(() => {
-  if (!tasks.value.length) {
-    if (mine.value) return 'Nothing is on your plate.'
-    return projects.value.length === 1 ? `What's next for ${projects.value[0].name}?` : "What's next?"
-  }
-  const late = tasks.value.filter(t => t.due_on && t.due_on < today.value).length
-  const are = late === 1 ? 'is' : 'are'
-  const lateText = mine.value
-    ? (late ? `${countWord(late)} of yours ${are} late` : 'Nothing of yours is late')
-    : (late ? `${countWord(late)} ${late === 1 ? 'task' : 'tasks'} ${are} late` : 'Nothing is late')
-
-  // The busiest day of the coming week, the soonest if there's a tie
-  let busiest = null
-  for (let i = 0; i < 7; i++) {
-    const day = shiftDay(today.value, i)
-    const count = tasks.value.filter(t => t.due_on === day).length
-    if (count > (busiest?.count ?? 0)) busiest = { day, count, i }
-  }
-  if (!busiest) return `${lateText}, and nothing${late ? ' else' : ''} is due this week.`
-  const day = busiest.i === 0 ? 'today' : busiest.i === 1 ? 'tomorrow' : `on ${dayLabel(busiest.day).split(',')[0]}`
-  return `${lateText}, and ${countWord(busiest.count, true)} ${busiest.count === 1 ? 'lands' : 'land'} ${day}.`
+  if (!tasks.value.length) return who.value === 'me' ? 'Nothing is on your plate' : 'Nothing to do yet'
+  const late = tasks.value.filter(t => isTaskLate(t, today.value)).length
+  const due = tasks.value.filter(t => t.due_on === today.value).length
+  const say = (n, lower) => `${countWord(n, lower)}${lower ? '' : n === 1 ? ' task' : ' tasks'} ${n === 1 ? 'is' : 'are'}`
+  if (late && due) return `${say(late)} late, ${say(due, true)} due today`
+  if (late) return `${say(late)} late`
+  if (due) return `${say(due)} due today`
+  return 'Nothing is late or due today'
 })
 
-// The picked task's details; to begin with, the most pressing one
-const pickedId = ref(null)
-const picked = computed(() => tasks.value.find(t => t.id === pickedId.value) ?? tasks.value[0] ?? null)
-const pickedDue = computed(() => {
-  const on = picked.value?.due_on
-  if (!on) return 'No date yet'
-  if (on < today.value) return `Late, was ${dayLabel(on, 'short')}`
-  if (on === today.value) return 'Today'
-  return dayLabel(on, 'short')
-})
+// What's pressing first; the rest waits behind a button, unless it's short
+const groups = computed(() => DUE_GROUPS
+  .map(g => ({ ...g, tasks: tasks.value.filter(t => dueGroup(t.due_on, today.value) === g.key).sort(byDue) }))
+  .filter(g => g.tasks.length))
+const isLater = g => ['later', 'none'].includes(g.key)
+const laterCount = computed(() => groups.value.filter(isLater).reduce((n, g) => n + g.tasks.length, 0))
+const canHideLater = computed(() => tasks.value.length > 8 && laterCount.value > 0 && laterCount.value < tasks.value.length)
+const showLater = ref(false)
+const shownGroups = computed(() => groups.value.filter(g => !canHideLater.value || showLater.value || !isLater(g)))
 
-const taskDialog = reactive({ open: false, task: null, project: null, dueDate: '' })
-const openTask = task => Object.assign(taskDialog, { open: true, task, project: null, dueDate: '' })
-const addTask = ({ project, day }) => Object.assign(taskDialog, { open: true, task: null, project, dueDate: day })
-const assigneeId = computed(() => mine.value ? user.value?.id : null) // so it shows up under Just mine
-async function onTaskChanged() {
-  taskDialog.open = false
-  await Promise.all([refresh(), refreshActivity(), refreshTaskCounts()])
+const { saving, error: changeError, finished, change, undoFinish, dismissFinished } = useTaskChanges(reload)
+const { pending: pendingDelete, error: undoError, isHidden, remove, undo } = useUndoableDelete()
+const { task: openedTask, open, close } = useOpenTask(tasks)
+function finishOpened() {
+  const t = openedTask.value
+  close({ refocus: false })
+  change(t, { status: 'done' })
+}
+function deleteTask(task) {
+  if (openedTask.value?.id === task.id) close({ refocus: false })
+  dismissFinished()
+  remove(task, { onDeleted: reload })
+}
+
+// Adding: the form is open from the start while there's little to do
+const few = computed(() => !who.value && allTasks.value.length < 3)
+const adding = ref(false)
+const assigneeId = computed(() => who.value === 'me' ? user.value?.id : null) // so it shows up under Just me
+async function onAdded() {
+  adding.value = true // stays open, even once there are more than a few
+  await reload()
+}
+const dialog = reactive({ open: false, project: null, title: '', dueDate: '' })
+const addDetails = details => Object.assign(dialog, { open: true, ...details })
+async function onDialogSaved() {
+  dialog.open = false
+  adding.value = false
+  await reload()
 }
 </script>
 
 <template>
-  <div class="pb-16">
-    <div v-if="error" class="page flex flex-col items-center gap-3 !pt-24 text-center">
-      <p class="section-title">Couldn't load your tasks.</p>
-      <button type="button" class="btn-secondary" @click="refresh()">Try again</button>
-    </div>
-
-    <div v-else-if="!data" class="pt-9" aria-hidden="true">
-      <div class="mx-4 mb-8 h-11 max-w-2xl animate-pulse rounded-xl bg-surface-2 sm:mx-8"></div>
-      <div v-for="n in 3" :key="n" class="mb-[3px] h-32 animate-pulse bg-surface-2"></div>
-    </div>
-
-    <div v-else-if="!projects.length" class="page !pt-16">
-      <h1 class="page-title max-w-3xl">Start with a project, then fill its lane.</h1>
-      <p class="mt-4 max-w-xl text-base text-muted">Each project gets its own color, and its tasks line up here by due date. Projects others add you to show up too.</p>
-      <NuxtLink to="/projects?new=1" class="btn-primary mt-7">Create a project</NuxtLink>
-    </div>
-
-    <template v-else>
-      <div class="flex flex-col gap-5 px-4 pb-6 pt-7 sm:px-8 sm:pt-9 lg:flex-row lg:items-center lg:justify-between lg:gap-10">
-        <h1 class="page-title max-w-[1000px]">{{ headline }}</h1>
-        <div class="segmented self-start lg:self-auto" role="group" aria-label="Whose tasks">
-          <button type="button" :aria-pressed="!mine" @click="setMine(false)">Everyone</button>
-          <button type="button" :aria-pressed="mine" @click="setMine(true)">Just mine</button>
+  <div class="flex items-start">
+    <div class="page min-w-0 flex-1">
+      <div class="max-w-[840px]">
+        <div v-if="error && !data" class="pt-16 text-center">
+          <p class="section-title">Couldn't load your tasks.</p>
+          <button type="button" class="btn-secondary mt-4" @click="refresh()">Try again</button>
         </div>
-      </div>
 
-      <div class="hidden min-[1180px]:block">
-        <HomeTimeline :selected="picked?.id" :projects="projects" :tasks="tasks" :today="today" :my-id="user?.id" @update:selected="pickedId = $event" @open="openTask" :assignee-id="assigneeId" @add="addTask" @added="onTaskChanged" />
-
-        <!-- The picked task. Stays in view when there are many projects. -->
-        <section v-if="picked" aria-label="Selected task" class="sticky bottom-0 z-10 flex items-center justify-between gap-10 border-b border-border bg-bg px-8 py-6">
-          <div class="min-w-0" aria-live="polite">
-            <h2 class="line-clamp-2 text-2xl font-semibold leading-tight tracking-[-0.01em] text-fg">{{ picked.title }}</h2>
-            <p class="mt-1 truncate text-sm text-muted">{{ picked.code }} in {{ picked.project.name }}</p>
-          </div>
-          <div class="flex shrink-0 items-center gap-10">
-            <dl class="flex gap-9 text-sm">
-              <div><dt class="text-muted">Due</dt><dd class="font-semibold text-fg">{{ pickedDue }}</dd></div>
-              <div><dt class="text-muted">With</dt><dd class="max-w-40 truncate font-semibold text-fg">{{ picked.assignee ? (picked.assignee.id === user?.id ? 'You' : picked.assignee.name) : 'Nobody yet' }}</dd></div>
-              <div><dt class="text-muted">Stage</dt><dd class="font-semibold text-fg">{{ picked.status_label }}</dd></div>
-              <div><dt class="text-muted">Priority</dt><dd class="font-semibold capitalize text-fg">{{ picked.priority }}</dd></div>
-              <div v-if="picked.checklist_total"><dt class="text-muted">Checklist</dt><dd class="font-semibold text-fg">{{ picked.checklist_done }} of {{ picked.checklist_total }} steps</dd></div>
-            </dl>
-            <button type="button" class="btn-secondary" @click="openTask(picked)">Open task</button>
-          </div>
-        </section>
-      </div>
-      <HomeDayList class="min-[1180px]:hidden" :projects="projects" :tasks="tasks" :today="today" :my-id="user?.id" :assignee-id="assigneeId" @open="openTask" @added="onTaskChanged" />
-
-      <section aria-labelledby="activity-heading" class="flex flex-col gap-5 px-4 pt-9 sm:px-8 lg:flex-row lg:gap-12">
-        <h2 id="activity-heading" class="section-title shrink-0 lg:w-[148px]">Latest activity</h2>
-        <div v-if="activityError" class="text-sm text-muted">
-          Couldn't load the activity.
-          <button type="button" class="link-button" @click="refreshActivity()">Try again</button>
+        <div v-else-if="!data" aria-hidden="true">
+          <div class="mb-9 h-11 max-w-xl animate-pulse rounded-[10px] bg-surface-2"></div>
+          <div v-for="n in 6" :key="n" class="mb-2 h-10 animate-pulse rounded-[10px] bg-surface-2"></div>
         </div>
-        <p v-else-if="activity && !activity.length" class="text-sm text-muted">Nothing yet. Changes to your projects' tasks and members will show up here.</p>
-        <ul v-else class="grid flex-1 gap-x-10 gap-y-5 md:grid-cols-2 xl:grid-cols-3">
-          <ActivityItem v-for="entry in (activity ?? []).slice(0, 9)" :key="entry.id" :entry="entry" />
-        </ul>
-      </section>
-    </template>
 
-    <TaskFormModal
-      :open="taskDialog.open"
-      :task="taskDialog.task"
-      :project="taskDialog.project"
-      :default-due-date="taskDialog.dueDate"
-      @close="taskDialog.open = false"
-      @saved="onTaskChanged"
-      @deleted="onTaskChanged"
-    />
+        <div v-else-if="!projects.length" class="pt-8">
+          <h1 class="page-title">Start with a project</h1>
+          <p class="mt-3 max-w-xl text-base text-muted">Then add its tasks. They'll all show up here, soonest due first, along with those from projects other people add you to.</p>
+          <NuxtLink to="/projects?new=1" class="btn-primary mt-6">Create a project</NuxtLink>
+        </div>
+
+        <template v-else>
+          <p class="text-base text-muted">{{ dayLabel(today) }}</p>
+          <div class="mt-1 flex flex-wrap items-end justify-between gap-x-8 gap-y-4">
+            <h1 class="page-title min-w-[min(100%,20rem)] flex-1" aria-live="polite">{{ headline }}</h1>
+            <div class="flex items-center gap-2">
+              <select v-if="!few" aria-label="Whose tasks" class="field-input filter" @change="setWho($event.target.value)">
+                <option value="" :selected="!who">Everyone</option>
+                <option value="me" :selected="who === 'me'">Just me</option>
+                <option v-for="p in people" :key="p.id" :value="p.id" :selected="who === String(p.id)">{{ p.name }}</option>
+                <option value="none" :selected="who === 'none'">Nobody yet</option>
+              </select>
+              <button v-if="!few && !adding" type="button" class="btn-primary max-lg:hidden" @click="adding = true">New task</button>
+            </div>
+          </div>
+
+          <p v-if="changeError" role="alert" class="mt-5 rounded-[10px] bg-danger/10 px-4 py-2.5 text-sm text-danger">{{ changeError }}</p>
+
+          <TaskQuickAdd v-if="few || adding" class="mt-7 max-w-xl" :projects="projects" :today="today" :assignee-id="assigneeId" :closable="!few" @added="onAdded" @details="addDetails" @close="adding = false" />
+
+          <div class="task-list">
+            <section v-for="g in shownGroups" :key="g.key" :aria-labelledby="`due-${g.key}`" class="mt-8">
+              <h2 :id="`due-${g.key}`" class="section-title mb-1.5">{{ g.label }}</h2>
+              <ul>
+                <TaskRow
+                  v-for="t in g.tasks" :key="t.id" :task="t" :today="today" :current="openedTask?.id === t.id" :saving="saving.has(t.id)"
+                  @open="open(t)" @change="change(t, $event)" @delete="deleteTask(t)"
+                />
+              </ul>
+            </section>
+          </div>
+          <button v-if="canHideLater" type="button" class="link-button -ml-2 mt-6" :aria-expanded="showLater" @click="showLater = !showLater">
+            {{ showLater ? 'Hide what comes later' : `Show ${laterCount} more for later` }}
+          </button>
+          <p v-if="who && !tasks.length" class="mt-7 text-base text-muted">
+            No open tasks {{ who === 'none' ? 'are without anyone' : 'here' }}. <button type="button" class="link-button" @click="setWho('')">See everyone's</button>
+          </p>
+        </template>
+      </div>
+    </div>
+
+    <TaskPanel :task="openedTask" :today="today" @close="close()" @changed="reload" @finish="finishOpened" @delete="deleteTask(openedTask)" />
+
+    <UndoNotice :pending="pendingDelete" :finished="finished" :error="undoError" @undo="finished ? undoFinish() : undo()" @dismiss="undoError = ''" />
+    <TaskFormModal :open="dialog.open" :project="dialog.project" :default-title="dialog.title" :default-due-date="dialog.dueDate" :assign-to-me="who === 'me'" @close="dialog.open = false" @saved="onDialogSaved" />
   </div>
 </template>

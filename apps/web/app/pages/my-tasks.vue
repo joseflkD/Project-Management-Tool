@@ -1,6 +1,6 @@
 <script setup>
 definePageMeta({ middleware: 'auth' })
-useHead({ title: 'My Tasks – Tasklane' })
+useHead({ title: 'My tasks – Tasklane' })
 
 const route = useRoute()
 const router = useRouter()
@@ -13,9 +13,6 @@ const { counts, refresh: refreshCounts } = useMyTaskCounts()
 
 // Open or done, kept in the URL (?tab=done) so it survives a reload
 const tab = ref(route.query.tab === 'done' ? 'done' : 'open')
-watch(tab, (value) => {
-  router.replace({ query: { ...route.query, tab: value === 'done' ? 'done' : undefined } })
-})
 
 // deep: tasks are changed in place when you tick them off or pick a status
 const open = useFetch('/tasks/my', { baseURL: apiBase, headers, default: () => [], deep: true })
@@ -33,8 +30,10 @@ watch(tab, () => {
 // List or calendar, and the calendar's month, kept in the URL (?view=calendar&month=2027-03)
 const calendarView = computed(() => route.query.view === 'calendar')
 const month = computed(() => calendarMonth(route.query.month))
-function setView(view) {
-  router.replace({ query: { ...route.query, view: view === 'calendar' ? 'calendar' : undefined, month: undefined } })
+// One menu for both: open tasks, done ones, or the calendar with either
+function show(value) {
+  if (value !== 'calendar') tab.value = value
+  router.replace({ query: { view: value === 'calendar' ? 'calendar' : undefined, tab: tab.value === 'done' ? 'done' : undefined } })
 }
 function setMonth(value) {
   router.replace({ query: { ...route.query, month: value === calendarMonth() ? undefined : value } })
@@ -66,7 +65,6 @@ watch(tasksVersion, () => { if (calendarView.value) loadCalendar() })
 // Filters
 const projectId = ref('')
 const labelId = ref('')
-const search = ref('')
 const projects = computed(() => {
   const byId = new Map()
   for (const t of [...open.data.value, ...done.data.value, ...calendar.tasks]) byId.set(t.project.id, t.project)
@@ -94,310 +92,192 @@ watch(projectId, () => {
 function clearFilters() {
   projectId.value = ''
   labelId.value = ''
-  search.value = ''
 }
 function matches(t) {
-  const q = search.value.trim().toLowerCase()
   return !isHidden(t.id)
     && (!projectId.value || t.project.id === Number(projectId.value))
     && (!labelId.value || t.labels?.some(l => l.id === Number(labelId.value)))
-    && (!q || t.title.toLowerCase().includes(q) || t.code.toLowerCase().includes(q))
 }
 const visible = computed(() => current.value.data.value.filter(matches))
 const calendarTasks = computed(() => calendar.tasks.filter(matches))
 const undatedOpen = computed(() => open.data.value.filter(t => !t.due_on && matches(t)).length)
 
-// Dragging a task to another day changes its due date
-async function moveDue(task, day) {
-  const before = { due_on: task.due_on, due_date: task.due_date }
-  task.due_on = day // show it straight away
-  saving.value = new Set(saving.value).add(task.id)
-  error.value = ''
-  try {
-    Object.assign(task, await request(`/tasks/${task.id}`, { method: 'PATCH', body: { due_date: day } }))
-    refreshCounts() // it may no longer be overdue, or now be
-    open.refresh()
-  } catch (e) {
-    Object.assign(task, before)
-    error.value = e?.statusCode === 403
-      ? `You're no longer a member of ${task.project.name}, so ${task.code} can't be changed.`
-      : `Couldn't change the due date of ${task.code}. Please try again.`
-  } finally {
-    const next = new Set(saving.value)
-    next.delete(task.id)
-    saving.value = next
-  }
-}
-const filtered = computed(() => !!projectId.value || !!labelId.value || !!search.value.trim())
+const filtered = computed(() => !!projectId.value || !!labelId.value)
 
-// Open tasks grouped by when they're due. A task you just ticked off stays
-// in its group, struck through, until the list reloads, so a mis-click is
-// easy to undo.
+// Open tasks grouped by when they're due. One you've just ticked off is gone
+// from here at once; the notice at the bottom can bring it back.
 const groups = computed(() => DUE_GROUPS
-  .map(g => ({ ...g, tasks: visible.value.filter(t => dueGroup(t.due_on) === g.key) }))
+  .map(g => ({ ...g, tasks: visible.value.filter(t => t.status !== 'done' && dueGroup(t.due_on, today.value) === g.key) }))
   .filter(g => g.tasks.length))
 
 // With little on your list, offer open tasks that nobody has yet
-const { data: timeline, refresh: refreshTimeline } = useFetch('/timeline', { baseURL: apiBase, headers, immediate: false })
+const { data: timeline, refresh: refreshTimeline } = useFetch('/timeline', { baseURL: apiBase, headers, immediate: false, deep: true })
 const openLoaded = useLoadedOnce(open.pending)
 const roomForMore = computed(() => tab.value === 'open' && !calendarView.value && !filtered.value
   && openLoaded.value && !open.error.value && open.data.value.length < 3)
 watch([roomForMore, open.data], ([yes]) => { if (yes) refreshTimeline() })
 onMounted(() => { if (roomForMore.value) refreshTimeline() })
-const unclaimed = computed(() => (roomForMore.value ? timeline.value?.tasks ?? [] : []).filter(t => !t.assignee && !taken.value.has(t.id)))
-const taken = ref(new Set()) // gone from the list at once, before it reloads
+const unclaimed = computed(() => (roomForMore.value ? timeline.value?.tasks ?? [] : []).filter(t => !t.assignee && t.status !== 'done' && !isHidden(t.id)))
 async function take(task) {
-  saving.value = new Set(saving.value).add(task.id)
-  error.value = ''
-  try {
-    await request(`/tasks/${task.id}`, { method: 'PATCH', body: { assignee_id: user.value.id } })
-    taken.value = new Set(taken.value).add(task.id)
-    // Its button is gone: keep keyboard focus nearby
-    await nextTick()
-    document.getElementById('unclaimed-heading')?.focus()
-    await Promise.all([open.refresh(), refreshCounts()])
-    await refreshTimeline()
-    taken.value = new Set([...taken.value].filter(id => id !== task.id))
-  } catch {
-    error.value = `Couldn't give you ${task.code}. Please try again.`
-  } finally {
-    const next = new Set(saving.value)
-    next.delete(task.id)
-    saving.value = next
-  }
+  if (!await change(task, { assignee_id: user.value.id })) return
+  // Its button is gone: keep keyboard focus nearby
+  await nextTick()
+  document.getElementById('unclaimed-heading')?.focus()
 }
 
-// Changing a task
-const saving = ref(new Set())
-const error = ref('')
-async function setStatus(task, status) {
-  if (task.status === status) return
-  const previous = { status: task.status, completed_at: task.completed_at }
-  task.status = status // show it straight away
-  saving.value = new Set(saving.value).add(task.id)
-  error.value = ''
-  try {
-    Object.assign(task, await request(`/tasks/${task.id}`, { method: 'PATCH', body: { status } }))
-    refreshCounts()
-  } catch (e) {
-    Object.assign(task, previous)
-    error.value = e?.statusCode === 403
-      ? `You're no longer a member of ${task.project.name}, so ${task.code} can't be changed.`
-      : `Couldn't update ${task.code}. Please try again.`
-  } finally {
-    const next = new Set(saving.value)
-    next.delete(task.id)
-    saving.value = next
-  }
-}
-
-// Quick actions from a row's ⋯ menu. Unassigning yourself takes the task
-// off this list, so the list reloads.
-async function changeTask(task, fields) {
-  if ('status' in fields) return setStatus(task, fields.status)
-  const before = { priority: task.priority }
-  if ('priority' in fields) task.priority = fields.priority
-  saving.value = new Set(saving.value).add(task.id)
-  error.value = ''
-  try {
-    Object.assign(task, await request(`/tasks/${task.id}`, { method: 'PATCH', body: fields }))
-    if ('assignee_id' in fields) await Promise.all([current.value.refresh(), refreshCounts()])
-  } catch {
-    Object.assign(task, before)
-    error.value = `Couldn't update ${task.code}. Please try again.`
-  } finally {
-    const next = new Set(saving.value)
-    next.delete(task.id)
-    saving.value = next
-  }
-}
-
-// Deleting from the menu can be undone for a few seconds
-const { pending: pendingDelete, error: undoError, isHidden, remove, undo } = useUndoableDelete()
-function deleteTask(task) {
-  remove(task, { onDeleted: () => { current.value.refresh(); refreshCounts(); if (calendarView.value) loadCalendar() } })
-}
-
-// Task dialog: open a task, or add one assigned to you, due on a day if given
-const taskDialog = reactive({ open: false, task: null, dueDate: '' })
-function openTask(task) {
-  Object.assign(taskDialog, { open: true, task, dueDate: '' })
-}
-function newTaskOn(day = '') {
-  Object.assign(taskDialog, { open: true, task: null, dueDate: day })
-}
-async function onTaskChanged() {
-  taskDialog.open = false
+// Changing a task, here or in its panel
+async function reload() {
   await Promise.all([current.value.refresh(), refreshCounts(), calendarView.value && loadCalendar(), timeline.value && refreshTimeline()])
 }
+const { saving, error, finished, change, undoFinish, dismissFinished } = useTaskChanges(reload)
 
-const tabs = computed(() => [
-  { value: 'open', label: 'Open', count: counts.value?.open },
-  { value: 'done', label: 'Done', count: counts.value?.done },
-])
+// Deleting can be undone for a few seconds
+const { pending: pendingDelete, error: undoError, isHidden, remove, undo } = useUndoableDelete()
+function deleteTask(task) {
+  if (openedTask.value?.id === task.id) close({ refocus: false })
+  dismissFinished()
+  remove(task, { onDeleted: reload })
+}
+
+// The open task, beside the list
+const { task: openedTask, open: openTask, close } = useOpenTask(computed(() => [...calendarTasks.value, ...visible.value, ...unclaimed.value]))
+function finishOpened() {
+  const t = openedTask.value
+  close({ refocus: false })
+  change(t, { status: 'done' })
+}
+
+// A new task, assigned to you, due on a day if given
+const dialog = reactive({ open: false, dueDate: '' })
+const newTaskOn = (day = '') => Object.assign(dialog, { open: true, dueDate: day })
+async function onAdded() {
+  dialog.open = false
+  await reload()
+}
+
 </script>
 
 <template>
-  <div class="page space-y-6">
-    <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
-      <div>
-        <h1 class="page-title">My Tasks</h1>
-        <p class="text-muted mt-1">
-          Assigned to you across your projects.
-          <span v-if="counts?.overdue" class="text-danger font-medium">{{ counts.overdue }} late.</span>
-        </p>
-      </div>
-      <div class="segmented self-start sm:self-auto" role="group" aria-label="View">
-        <button type="button" :aria-pressed="!calendarView" @click="setView('list')">List</button>
-        <button type="button" :aria-pressed="calendarView" @click="setView('calendar')">Calendar</button>
-      </div>
-    </div>
+  <div class="flex items-start">
+    <div class="page min-w-0 flex-1">
+      <div :class="!calendarView && 'max-w-[840px]'">
+        <div class="flex flex-wrap items-end justify-between gap-x-8 gap-y-4">
+          <div>
+            <h1 class="page-title">My tasks</h1>
+            <p class="mt-1 text-base text-muted">
+              {{ counts?.open ? `${counts.open} open` : 'Nothing open' }}<span v-if="counts?.overdue" class="font-semibold text-danger">, {{ counts.overdue }} late</span>
+            </p>
+          </div>
+          <button type="button" class="btn-primary max-lg:hidden" @click="newTaskOn()">New task</button>
+        </div>
 
-    <div class="flex flex-col xl:flex-row xl:items-center justify-between gap-3">
-      <p v-if="calendarView" class="hidden md:block text-xs text-muted">Open and done tasks by due date. Drag a task to another day to change it, or use a day's + to add one.</p>
-      <div v-else class="flex gap-1" role="tablist" aria-label="Open or done tasks">
-        <button
-          v-for="t in tabs"
-          :key="t.value"
-          role="tab"
-          :aria-selected="tab === t.value"
-          :class="[
-            'flex min-h-11 items-center gap-2 rounded-full px-4 text-sm font-semibold transition-colors',
-            tab === t.value ? 'bg-accent text-bg' : 'text-fg hover:bg-surface-2',
-          ]"
-          @click="tab = t.value"
-        >
-          {{ t.label }}
-          <span v-if="t.count != null" class="text-xs font-normal tabular-nums">{{ t.count }}</span>
-        </button>
-      </div>
-      <div v-if="calendarView || filtered || current.data.value.length" class="flex flex-col sm:flex-row sm:flex-wrap gap-3">
-        <label class="sm:w-48">
-          <span class="sr-only">Project</span>
-          <select v-model="projectId" class="field-input !py-2">
-            <option value="">All projects</option>
-            <option v-for="p in projects" :key="p.id" :value="p.id">{{ p.name }}</option>
+        <div class="mt-5 flex flex-wrap items-center gap-2">
+          <select aria-label="Show" class="field-input filter" @change="show($event.target.value)">
+            <option value="open" :selected="!calendarView && tab === 'open'">Open</option>
+            <option value="done" :selected="!calendarView && tab === 'done'">Done</option>
+            <option value="calendar" :selected="calendarView">Calendar</option>
           </select>
-        </label>
-        <label v-if="labelGroups.length || labelId" class="sm:w-48">
-          <span class="sr-only">Label</span>
-          <select v-model="labelId" class="field-input !py-2">
-            <option value="">Any label</option>
-            <template v-if="labelGroups.length === 1">
-              <option v-for="l in labelGroups[0].labels" :key="l.id" :value="l.id">{{ l.name }}</option>
-            </template>
-            <optgroup v-for="g in labelGroups" v-else :key="g.project.id" :label="g.project.name">
-              <option v-for="l in g.labels" :key="l.id" :value="l.id">{{ l.name }}</option>
-            </optgroup>
-          </select>
-        </label>
-        <label class="relative block sm:w-64">
-          <span class="sr-only">Search tasks</span>
-          <span class="material-symbols-outlined pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-[18px] text-muted" aria-hidden="true">search</span>
-          <input v-model="search" type="search" placeholder="Search by title or ID" class="field-input !py-2 pl-10" />
-        </label>
+          <template v-if="calendarView || filtered || current.data.value.length > 2">
+            <select v-if="projects.length > 1 || projectId" v-model="projectId" aria-label="Project" class="field-input filter">
+              <option value="">All projects</option>
+              <option v-for="p in projects" :key="p.id" :value="p.id">{{ p.name }}</option>
+            </select>
+            <select v-if="labelGroups.length || labelId" v-model="labelId" aria-label="Label" class="field-input filter">
+              <option value="">Any label</option>
+              <template v-if="labelGroups.length === 1">
+                <option v-for="l in labelGroups[0].labels" :key="l.id" :value="l.id">{{ l.name }}</option>
+              </template>
+              <optgroup v-for="g in labelGroups" v-else :key="g.project.id" :label="g.project.name">
+                <option v-for="l in g.labels" :key="l.id" :value="l.id">{{ l.name }}</option>
+              </optgroup>
+            </select>
+            <button v-if="filtered" type="button" class="link-button" @click="clearFilters">Clear filters</button>
+          </template>
+        </div>
+
+        <p v-if="error" role="alert" class="mt-5 rounded-[10px] bg-danger/10 px-4 py-2.5 text-sm text-danger">{{ error }}</p>
+
+        <div class="mt-7">
+        <!-- Calendar -->
+        <template v-if="calendarView">
+          <div v-if="calendar.failed" class="flex flex-col items-center gap-3 rounded-xl border border-danger/30 bg-danger/5 p-10 text-center">
+            <span class="material-symbols-outlined text-4xl text-danger" aria-hidden="true">cloud_off</span>
+            <p class="text-fg font-medium">Couldn't load your calendar.</p>
+            <button class="btn-secondary" @click="loadCalendar()">Try again</button>
+          </div>
+          <TaskCalendar
+            v-else
+            :tasks="calendarTasks"
+            :month="month"
+            show-project
+            :saving-ids="saving"
+            :loading="calendar.loading"
+            :undated="undatedOpen"
+            @update:month="setMonth"
+            @open="openTask"
+            @create="newTaskOn"
+            @move="(task, day) => change(task, { due_date: day })"
+          />
+        </template>
+
+        <!-- Loading -->
+        <div v-else-if="current.pending.value && !current.data.value.length" class="space-y-3">
+          <div v-for="n in 4" :key="n" class="h-10 animate-pulse rounded-[10px] bg-surface-2"></div>
+        </div>
+
+        <!-- Failed -->
+        <div v-else-if="current.error.value" class="flex flex-col items-center gap-3 rounded-xl border border-danger/30 bg-danger/5 p-10 text-center">
+          <span class="material-symbols-outlined text-4xl text-danger" aria-hidden="true">cloud_off</span>
+          <p class="text-fg font-medium">Couldn't load your tasks.</p>
+          <button class="btn-secondary" @click="current.refresh()">Try again</button>
+        </div>
+
+        <!-- Nothing at all -->
+        <div v-else-if="!current.data.value.length">
+          <p class="section-title">{{ tab === 'open' ? 'Nothing is on your plate.' : 'Nothing finished yet.' }}</p>
+          <p class="mt-1.5 max-w-xl text-base text-muted">
+            {{ tab === 'done' ? 'Tasks you finish show up here.' : unclaimed.length ? 'Take one of the tasks below, or add your own.' : 'Tasks assigned to you show up here, soonest due first.' }}
+          </p>
+        </div>
+
+        <p v-else-if="!visible.length && filtered" class="text-base text-muted">No tasks match.</p>
+
+        <!-- Open, by due date; or done, newest first -->
+        <div v-else class="task-list space-y-8">
+          <section v-for="g in tab === 'open' ? groups : [{ key: 'done', tasks: visible }]" :key="g.key" :aria-label="g.label ?? 'Done'">
+            <h2 v-if="g.label" class="section-title mb-1.5">{{ g.label }}</h2>
+            <ul>
+              <TaskRow
+                v-for="t in g.tasks" :key="t.id" :task="t" :today="today" hide-who :current="openedTask?.id === t.id" :saving="saving.has(t.id)"
+                @open="openTask(t)" @change="change(t, $event)" @delete="deleteTask(t)"
+              />
+            </ul>
+          </section>
+        </div>
+
+        <p v-if="!calendarView && tab === 'done' && !filtered && current.data.value.length >= 100" class="mt-6 text-sm text-muted">Showing your 100 most recently completed tasks.</p>
+
+        <!-- Tasks without anyone, while there's room on your list -->
+        <section v-if="unclaimed.length" class="mt-10" aria-labelledby="unclaimed-heading">
+          <h2 id="unclaimed-heading" tabindex="-1" class="section-title mb-1.5 outline-none">Nobody has these yet</h2>
+          <ul>
+            <li v-for="t in unclaimed.slice(0, 5)" :key="t.id" :data-task-id="t.id" class="flex items-center justify-between gap-4 border-b border-border py-2">
+              <button type="button" class="task-open !min-h-0 !py-1" @click="openTask(t)">
+                <span class="task-title">{{ t.title }}</span>
+                <span class="mt-0.5 block text-sm text-muted">{{ t.project.name }}, {{ duePhrase(t, today) }}</span>
+              </button>
+              <button type="button" class="btn-secondary shrink-0" :disabled="saving.has(t.id)" :aria-label="`I'll take ${t.title}`" @click="take(t)">{{ saving.has(t.id) ? 'Taking…' : "I'll take it" }}</button>
+            </li>
+          </ul>
+          <p v-if="unclaimed.length > 5" class="pt-3 text-sm text-muted">And {{ unclaimed.length - 5 }} more <NuxtLink to="/dashboard?who=none" class="underline underline-offset-4">on Home</NuxtLink>.</p>
+        </section>
+        </div>
       </div>
     </div>
 
-    <p v-if="error" role="alert" class="flex items-center justify-between gap-3 rounded-lg border border-danger/30 bg-danger/10 px-4 py-2.5 text-sm text-danger">
-      {{ error }}
-      <button class="material-symbols-outlined text-[18px]" aria-label="Dismiss" @click="error = ''">close</button>
-    </p>
+    <TaskPanel :task="openedTask" :today="today" @close="close()" @changed="reload" @finish="finishOpened" @delete="deleteTask(openedTask)" />
 
-    <!-- Calendar -->
-    <template v-if="calendarView">
-      <div v-if="calendar.failed" class="flex flex-col items-center gap-3 rounded-xl border border-danger/30 bg-danger/5 p-10 text-center">
-        <span class="material-symbols-outlined text-4xl text-danger" aria-hidden="true">cloud_off</span>
-        <p class="text-fg font-medium">Couldn't load your calendar.</p>
-        <button class="btn-secondary" @click="loadCalendar()">Try again</button>
-      </div>
-      <TaskCalendar
-        v-else
-        :tasks="calendarTasks"
-        :month="month"
-        show-project
-        :saving-ids="saving"
-        :loading="calendar.loading"
-        :undated="undatedOpen"
-        @update:month="setMonth"
-        @open="openTask"
-        @create="newTaskOn"
-        @move="moveDue"
-      />
-    </template>
-
-    <!-- Loading -->
-    <div v-else-if="current.pending.value && !current.data.value.length" class="space-y-3">
-      <div v-for="n in 4" :key="n" class="h-16 animate-pulse rounded-xl border border-border bg-surface"></div>
-    </div>
-
-    <!-- Failed -->
-    <div v-else-if="current.error.value" class="flex flex-col items-center gap-3 rounded-xl border border-danger/30 bg-danger/5 p-10 text-center">
-      <span class="material-symbols-outlined text-4xl text-danger" aria-hidden="true">cloud_off</span>
-      <p class="text-fg font-medium">Couldn't load your tasks.</p>
-      <button class="btn-secondary" @click="current.refresh()">Try again</button>
-    </div>
-
-    <!-- Nothing at all -->
-    <div v-else-if="!current.data.value.length" class="-mx-4 bg-surface-2 px-4 py-10 sm:-mx-8 sm:px-8">
-      <p class="section-title">{{ tab === 'open' ? 'Nothing is on your plate.' : 'Nothing finished yet.' }}</p>
-      <p class="mt-2 max-w-xl text-base text-muted">
-        {{ tab === 'done' ? 'Tasks you complete show up here.' : unclaimed.length ? 'Take one of the tasks below, or add your own.' : 'Tasks assigned to you show up here, soonest due first.' }}
-      </p>
-      <button v-if="tab === 'open'" type="button" class="btn-primary mt-5" @click="newTaskOn()">Add a task for yourself</button>
-    </div>
-
-    <!-- Filters hide everything -->
-    <div v-else-if="!visible.length" class="rounded-xl border border-dashed border-border p-10 text-center text-sm text-muted">
-      No tasks match.
-      <button class="text-accent-fg hover:underline" @click="clearFilters">Clear filters</button>
-    </div>
-
-    <!-- Open: grouped by due date -->
-    <div v-else-if="tab === 'open'" class="space-y-6">
-      <section v-for="g in groups" :key="g.key" :aria-labelledby="`group-${g.key}`" class="space-y-0">
-        <h2 :id="`group-${g.key}`" :class="['-mx-4 flex items-baseline gap-2 px-4 py-2 text-lg font-bold sm:-mx-8 sm:px-8', g.key === 'overdue' ? 'bg-fg text-bg' : 'text-fg']">
-          {{ g.label }}
-          <span class="text-sm font-normal tabular-nums">{{ g.tasks.length }}</span>
-        </h2>
-        <ul class="-mx-4 flex flex-col gap-[3px] sm:-mx-8">
-          <MyTaskRow v-for="task in g.tasks" :key="task.id" :task="task" :saving="saving.has(task.id)" @status="setStatus(task, $event)" @open="openTask(task)" @change="changeTask(task, $event)" @delete="deleteTask(task)" />
-        </ul>
-      </section>
-    </div>
-
-    <!-- Done: newest first -->
-    <ul v-else class="-mx-4 flex flex-col gap-[3px] sm:-mx-8">
-      <MyTaskRow v-for="task in visible" :key="task.id" :task="task" :saving="saving.has(task.id)" @status="setStatus(task, $event)" @open="openTask(task)" @change="changeTask(task, $event)" @delete="deleteTask(task)" />
-    </ul>
-
-    <p v-if="!calendarView && tab === 'done' && !filtered && current.data.value.length >= 100" class="text-center text-xs text-muted">Showing your 100 most recently completed tasks.</p>
-
-    <!-- Tasks without anyone, while there's room on your list -->
-    <section v-if="unclaimed.length" aria-labelledby="unclaimed-heading">
-      <h2 id="unclaimed-heading" tabindex="-1" class="outline-none flex items-baseline gap-2 py-2 text-lg font-bold text-fg">Nobody has these yet <span class="text-sm font-normal tabular-nums">{{ unclaimed.length }}</span></h2>
-      <ul class="-mx-4 flex flex-col gap-[3px] sm:-mx-8">
-        <li v-for="t in unclaimed.slice(0, 5)" :key="t.id" :class="['flex items-center justify-between gap-4 bg-lane-soft px-4 py-3 text-fg sm:px-8', laneClass(t.project.color)]">
-          <button type="button" class="min-w-0 text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-fg" @click="openTask(t)">
-            <span class="block break-words text-base font-semibold hover:underline">{{ t.title }}</span>
-            <span class="mt-0.5 block text-sm">{{ t.project.name }}, {{ duePhrase(t, today) }}</span>
-          </button>
-          <button type="button" class="btn-secondary shrink-0" :disabled="saving.has(t.id)" :aria-label="`I'll take ${t.code}, ${t.title}`" @click="take(t)">{{ saving.has(t.id) ? 'Taking…' : "I'll take it" }}</button>
-        </li>
-      </ul>
-      <p v-if="unclaimed.length > 5" class="pt-3 text-sm text-muted">And {{ unclaimed.length - 5 }} more in <NuxtLink to="/projects" class="underline underline-offset-4">your projects</NuxtLink>.</p>
-    </section>
-
-    <UndoNotice :pending="pendingDelete" :error="undoError" @undo="undo" @dismiss="undoError = ''" />
-
-    <TaskFormModal
-      :open="taskDialog.open"
-      :task="taskDialog.task"
-      :default-due-date="taskDialog.dueDate"
-      :assign-to-me="!taskDialog.task"
-      @close="taskDialog.open = false"
-      @saved="onTaskChanged"
-      @deleted="onTaskChanged"
-    />
+    <UndoNotice :pending="pendingDelete" :finished="finished" :error="undoError" @undo="finished ? undoFinish() : undo()" @dismiss="undoError = ''" />
+    <TaskFormModal :open="dialog.open" :default-due-date="dialog.dueDate" assign-to-me @close="dialog.open = false" @saved="onAdded" />
   </div>
 </template>

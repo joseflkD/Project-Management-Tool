@@ -296,7 +296,7 @@ async function deleteAccount() {
       <p class="text-sm text-muted">
         This permanently deletes your account and the projects only you are on. Tasks assigned to you in other projects become unassigned. It can't be undone.
       </p>
-      <button v-if="!del.open" type="button" class="mt-4 min-h-11 rounded-full border-2 border-danger px-5 py-2 text-sm font-semibold text-danger hover:bg-danger/10" @click="del.open = true">
+      <button v-if="!del.open" type="button" class="mt-4 min-h-11 rounded-[10px] border border-danger px-5 py-2 text-sm font-semibold text-danger hover:bg-danger/10" @click="del.open = true">
         Delete my account…
       </button>
       <form v-else class="mt-5 space-y-4" novalidate @submit.prevent="deleteAccount">
@@ -312,7 +312,7 @@ async function deleteAccount() {
         </div>
         <p v-if="del.errors.password || del.errors._" class="text-sm text-danger" role="alert">{{ del.errors.password || del.errors._ }}</p>
         <div class="flex flex-wrap gap-3">
-          <button type="submit" class="min-h-11 rounded-full bg-danger px-5 py-2 text-sm font-semibold text-bg hover:bg-danger/90 disabled:opacity-50" :disabled="!deleteReady || del.busy">
+          <button type="submit" class="min-h-11 rounded-[10px] bg-danger px-5 py-2 text-sm font-semibold text-bg hover:bg-danger/90 disabled:opacity-50" :disabled="!deleteReady || del.busy">
             {{ del.busy ? 'Deleting…' : 'Permanently delete my account' }}
           </button>
           <button type="button" class="btn-secondary" @click="Object.assign(del, { open: false, password: '', confirm: '', errors: {} })">Cancel</button>

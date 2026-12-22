@@ -7,5 +7,5 @@ defineProps({
 </script>
 
 <template>
-  <span :class="['inline-flex shrink-0 items-center rounded-md bg-lane px-2 py-0.5 text-xs font-semibold tabular-nums text-fg', laneClass(project.color)]">{{ text || project.key }}</span>
+  <span :class="['inline-flex shrink-0 items-center rounded-md bg-lane-soft px-2 py-0.5 text-xs font-semibold tabular-nums text-fg', laneClass(project.color)]">{{ text || project.key }}</span>
 </template>

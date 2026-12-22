@@ -2,18 +2,17 @@
   <div class="min-h-screen flex flex-col lg:flex-row">
 
     <!-- Left: what Tasklane looks like -->
-    <div class="hidden w-1/2 flex-col justify-between gap-12 py-12 lg:flex">
-      <BrandLogo class="px-12" />
-      <h1 class="max-w-xl px-12 text-[56px] font-semibold leading-[1.02] tracking-[-0.03em] text-fg">Every task in its lane.</h1>
-      <div class="flex flex-col gap-[3px]" aria-hidden="true">
-        <div v-for="lane in lanes" :key="lane.color" :class="['relative h-[104px] overflow-hidden bg-lane-soft', laneClass(lane.color)]">
-          <div class="absolute inset-y-0 left-0 bg-lane" :style="{ width: `${lane.at + 17}%` }"></div>
-          <div class="absolute inset-y-3.5 flex w-[34%] flex-col justify-between rounded-xl bg-bg px-4 py-2.5" :style="{ left: `${lane.at}%` }">
-            <span class="font-semibold leading-tight text-fg">{{ lane.title }}</span><span class="text-xs text-fg">{{ lane.note }}</span>
-          </div>
-        </div>
-      </div>
-      <p class="max-w-lg px-12 text-lg leading-relaxed text-muted">Plan the work, see who is on what, and watch each task run from to do to done.</p>
+    <div class="hidden w-1/2 flex-col justify-center gap-10 bg-side px-14 py-12 lg:flex">
+      <BrandLogo />
+      <h1 class="max-w-xl text-[48px] font-[680] leading-[1.06] tracking-[-0.02em] text-fg">See what's late, what's next and who has it.</h1>
+      <ul class="max-w-lg rounded-[18px] bg-bg px-6 py-4" aria-hidden="true">
+        <li v-for="t in sample" :key="t.title" :class="['flex min-h-14 items-center gap-4 text-fg', laneClass(t.color)]">
+          <span class="size-5 shrink-0 rounded-full border-[1.75px] border-muted"></span>
+          <span class="flex-1 font-medium">{{ t.title }}</span>
+          <StageBar :status="t.status" silent />
+          <span :class="['w-20 text-right text-sm', t.late ? 'font-semibold text-danger' : 'text-muted']">{{ t.due }}</span>
+        </li>
+      </ul>
     </div>
 
     <!-- Right: signup form -->
@@ -115,11 +114,11 @@ const agree = ref(false)
 const loading = ref(false)
 const error = ref(null)
 
-// Sample lanes in the left panel
-const lanes = [
-  { color: 'amber', title: 'Book the venue', note: 'In review', at: 52 },
-  { color: 'blue', title: 'Draft the invitation', note: 'In progress', at: 28 },
-  { color: 'coral', title: 'Order the prints', note: 'To do', at: 8 },
+// Sample tasks in the left panel
+const sample = [
+  { color: 'amber', title: 'Book the venue', status: 'review', due: '1 day late', late: true },
+  { color: 'blue', title: 'Draft the invitation', status: 'in_progress', due: 'Today' },
+  { color: 'teal', title: 'Order the prints', status: 'todo', due: 'Tomorrow' },
 ]
 
 async function signup() {

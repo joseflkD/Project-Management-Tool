@@ -4,7 +4,7 @@
   - Create in a project: pass `project` (with its members) and optionally
     `defaultStatus` for the column it was opened from.
   - Create anywhere: pass neither, and pick the project in the form.
-  - When creating, `defaultDueDate` ("YYYY-MM-DD") fills in the due date
+  - When creating, `defaultTitle` and `defaultDueDate` ("YYYY-MM-DD") fill those in
     and `assignToMe` assigns the task to you.
   Files can be added either way; when creating, they upload once the task
   exists. An existing task also shows its comments, below the form. Emits `saved` and `deleted` with the task.
@@ -15,6 +15,7 @@ const props = defineProps({
   task:          { type: Object, default: null },
   project:       { type: Object, default: null },
   defaultStatus: { type: String, default: 'todo' },
+  defaultTitle:  { type: String, default: '' },
   defaultDueDate: { type: String, default: '' },
   assignToMe:    { type: Boolean, default: false },
 })
@@ -67,6 +68,7 @@ watch(() => props.open, (open) => {
   if (!open) return
   assumedMe = false
   Object.assign(form, empty())
+  if (!props.task) form.title = props.defaultTitle
   loaded.value = null
   projects.value = []
   members.value = []
@@ -115,6 +117,7 @@ async function load() {
         props.project.members ?? request(`/projects/${props.project.id}`).then(p => p.members),
         request(`/projects/${props.project.id}/labels`),
       ])
+      if (props.assignToMe && user.value) form.assignee_id = user.value.id
       assignIfAlone()
     } else {
       projects.value = (await request('/projects')).filter(p => p.status !== 'archived')
