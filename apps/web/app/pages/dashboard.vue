@@ -23,7 +23,10 @@ const tasks = computed(() => (data.value?.tasks ?? []).filter(t => !mine.value |
 
 // "Two tasks are late, and four land on Thursday."
 const headline = computed(() => {
-  if (!tasks.value.length) return mine.value ? 'Nothing is on your plate.' : 'No open tasks right now.'
+  if (!tasks.value.length) {
+    if (mine.value) return 'Nothing is on your plate.'
+    return projects.value.length === 1 ? `What's next for ${projects.value[0].name}?` : "What's next?"
+  }
   const late = tasks.value.filter(t => t.due_on && t.due_on < today.value).length
   const are = late === 1 ? 'is' : 'are'
   const lateText = mine.value
@@ -53,8 +56,10 @@ const pickedDue = computed(() => {
   return dayLabel(on, 'short')
 })
 
-const taskDialog = reactive({ open: false, task: null })
-const openTask = task => Object.assign(taskDialog, { open: true, task })
+const taskDialog = reactive({ open: false, task: null, project: null, dueDate: '' })
+const openTask = task => Object.assign(taskDialog, { open: true, task, project: null, dueDate: '' })
+const addTask = ({ project, day }) => Object.assign(taskDialog, { open: true, task: null, project, dueDate: day })
+const assigneeId = computed(() => mine.value ? user.value?.id : null) // so it shows up under Just mine
 async function onTaskChanged() {
   taskDialog.open = false
   await Promise.all([refresh(), refreshActivity(), refreshTaskCounts()])
@@ -89,7 +94,7 @@ async function onTaskChanged() {
       </div>
 
       <div class="hidden min-[1180px]:block">
-        <HomeTimeline :selected="picked?.id" :projects="projects" :tasks="tasks" :today="today" :my-id="user?.id" @update:selected="pickedId = $event" @open="openTask" />
+        <HomeTimeline :selected="picked?.id" :projects="projects" :tasks="tasks" :today="today" :my-id="user?.id" @update:selected="pickedId = $event" @open="openTask" :assignee-id="assigneeId" @add="addTask" @added="onTaskChanged" />
 
         <!-- The picked task. Stays in view when there are many projects. -->
         <section v-if="picked" aria-label="Selected task" class="sticky bottom-0 z-10 flex items-center justify-between gap-10 border-b border-border bg-bg px-8 py-6">
@@ -109,7 +114,7 @@ async function onTaskChanged() {
           </div>
         </section>
       </div>
-      <HomeDayList class="min-[1180px]:hidden" :tasks="tasks" :today="today" :my-id="user?.id" @open="openTask" />
+      <HomeDayList class="min-[1180px]:hidden" :projects="projects" :tasks="tasks" :today="today" :my-id="user?.id" :assignee-id="assigneeId" @open="openTask" @added="onTaskChanged" />
 
       <section aria-labelledby="activity-heading" class="flex flex-col gap-5 px-4 pt-9 sm:px-8 lg:flex-row lg:gap-12">
         <h2 id="activity-heading" class="section-title shrink-0 lg:w-[148px]">Latest activity</h2>
@@ -127,6 +132,8 @@ async function onTaskChanged() {
     <TaskFormModal
       :open="taskDialog.open"
       :task="taskDialog.task"
+      :project="taskDialog.project"
+      :default-due-date="taskDialog.dueDate"
       @close="taskDialog.open = false"
       @saved="onTaskChanged"
       @deleted="onTaskChanged"

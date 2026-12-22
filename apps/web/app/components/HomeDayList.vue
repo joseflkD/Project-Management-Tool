@@ -1,11 +1,14 @@
 <!-- Home on phones and narrow windows: open tasks under each due day, on their project's color. -->
 <script setup>
 const props = defineProps({
+  projects: { type: Array, required: true },
   tasks: { type: Array, required: true },
   today: { type: String, required: true },
   myId:  { type: Number, default: null },
+  assigneeId: { type: Number, default: null }, // for tasks added here
 })
-const emit = defineEmits(['open'])
+const emit = defineEmits(['open', 'added'])
+const sparse = computed(() => props.projects.length <= 3 ? props.projects.filter(p => wantsTasks(p, props.projects.length)) : [])
 
 const NEAR = 8 // days ahead with their own heading; the rest go under "Later"
 const groups = computed(() => {
@@ -55,6 +58,15 @@ const all = computed(() => showUndated.value ? [...groups.value, { key: 'none', 
       <button type="button" class="link-button -ml-2" :aria-expanded="showUndated" @click="showUndated = !showUndated">
         {{ showUndated ? 'Hide tasks with no date' : `${undated.length} ${undated.length === 1 ? 'task has' : 'tasks have'} no date yet` }}
       </button>
+    </div>
+
+    <!-- Lanes with little in them -->
+    <div v-if="sparse.length || projects.length < 3" :class="['flex flex-col gap-[3px]', tasks.length && 'mt-6']">
+      <section v-for="p in sparse" :key="p.id" :aria-label="p.name" :class="['bg-lane px-4 py-5 sm:px-8', laneClass(p.color)]">
+        <h2 class="mb-3 text-xl font-bold leading-tight text-fg"><NuxtLink :to="`/projects/${p.id}`" class="hover:underline">{{ p.name }}</NuxtLink></h2>
+        <HomeQuickAdd :project="p" :today="today" :assignee-id="assigneeId" @added="emit('added', $event)" />
+      </section>
+      <HomeNewLane v-if="projects.length < 3" />
     </div>
   </div>
 </template>
