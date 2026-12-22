@@ -2,11 +2,12 @@
 
 namespace App\Http\Resources;
 
+use App\Models\Project;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
 
 /**
- * @mixin \App\Models\Project
+ * @mixin Project
  */
 class ProjectResource extends JsonResource
 {
@@ -23,6 +24,7 @@ class ProjectResource extends JsonResource
             'id' => $this->id,
             'name' => $this->name,
             'key' => $this->key,
+            'color' => $this->color,
             'description' => $this->description,
             'status' => $this->status->value,
             'status_label' => $this->status->getLabel(),

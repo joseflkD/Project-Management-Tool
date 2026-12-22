@@ -6,8 +6,8 @@ use App\Enums\ProjectStatus;
 use App\Models\Project;
 use Filament\Forms\Components\DatePicker;
 use Filament\Forms\Components\Select;
-use Filament\Forms\Components\TextInput;
 use Filament\Forms\Components\Textarea;
+use Filament\Forms\Components\TextInput;
 use Filament\Schemas\Schema;
 
 class ProjectForm
@@ -28,6 +28,10 @@ class ProjectForm
                     ->dehydrateStateUsing(fn (?string $state): string => strtoupper((string) $state)),
                 Textarea::make('description')
                     ->columnSpanFull(),
+                Select::make('color')
+                    ->options(array_combine(Project::COLORS, array_map('ucfirst', Project::COLORS)))
+                    ->required(fn (string $operation): bool => $operation === 'edit')
+                    ->helperText('Leave empty on a new project to use the least common one.'),
                 Select::make('status')
                     ->options(ProjectStatus::class)
                     ->default(ProjectStatus::Active)

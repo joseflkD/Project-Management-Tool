@@ -56,11 +56,11 @@ onBeforeUnmount(() => {
           class="relative w-full max-h-[92vh] overflow-y-auto custom-scrollbar rounded-t-2xl sm:rounded-2xl border border-border bg-surface shadow-2xl"
         >
           <div class="flex items-center justify-between gap-4 px-6 pt-5 pb-3">
-            <h2 class="text-lg font-semibold text-fg">{{ title }}</h2>
+            <h2 class="text-2xl font-semibold leading-tight tracking-[-0.01em] text-fg">{{ title }}</h2>
             <button
               type="button"
               data-close
-              class="flex size-8 items-center justify-center rounded-lg text-muted hover:bg-surface-2 hover:text-fg transition-colors"
+              class="flex size-11 -mr-2 shrink-0 items-center justify-center rounded-full text-fg hover:bg-surface-2 hover:text-fg transition-colors"
               aria-label="Close"
               @click="close"
             >

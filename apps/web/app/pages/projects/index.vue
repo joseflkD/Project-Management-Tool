@@ -26,7 +26,7 @@ const visible = computed(() => {
   )
 })
 
-// "New project" dialog; ?new=1 (from the sidebar button) opens it
+// "New project" dialog; ?new=1 (from Home) opens it
 const showCreate = ref(false)
 watch(() => route.query.new, (v) => {
   if (v) {
@@ -42,11 +42,11 @@ async function onCreated(project) {
 </script>
 
 <template>
-  <div class="p-6 lg:px-10 space-y-6">
-    <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
+  <div class="page space-y-6">
+    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
       <div>
-        <h1 class="text-3xl font-bold text-fg tracking-tight">Projects</h1>
-        <p class="text-muted mt-1">Everything you're a member of.</p>
+        <h1 class="page-title">Projects</h1>
+        <p class="text-muted mt-1">Everything you're a member of. The fuller the lane, the closer to done.</p>
       </div>
       <button class="btn-primary !py-2.5 self-start sm:self-auto" @click="showCreate = true">
         <span class="material-symbols-outlined text-[18px]" aria-hidden="true">add</span>
@@ -62,13 +62,13 @@ async function onCreated(project) {
           role="tab"
           :aria-selected="filter === tab.value"
           :class="[
-            'flex shrink-0 items-center gap-2 rounded-lg px-3 py-1.5 text-sm font-medium transition-colors',
-            filter === tab.value ? 'bg-accent/10 text-accent-fg' : 'text-muted hover:bg-surface-2 hover:text-fg',
+            'flex shrink-0 min-h-11 items-center gap-2 rounded-full px-4 text-sm font-semibold transition-colors',
+            filter === tab.value ? 'bg-accent text-bg' : 'text-fg hover:bg-surface-2',
           ]"
           @click="filter = tab.value"
         >
           {{ tab.label }}
-          <span class="rounded-full bg-surface-2 px-1.5 text-[11px] text-muted">{{ tab.count }}</span>
+          <span class="text-xs font-normal tabular-nums">{{ tab.count }}</span>
         </button>
       </div>
       <label class="relative block lg:w-64">
@@ -79,8 +79,8 @@ async function onCreated(project) {
     </div>
 
     <!-- Loading -->
-    <div v-if="pending && !projects.length" class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
-      <div v-for="n in 3" :key="n" class="h-56 animate-pulse rounded-xl border border-border bg-surface"></div>
+    <div v-if="pending && !projects.length" class="-mx-4 flex flex-col gap-[3px] sm:-mx-8">
+      <div v-for="n in 3" :key="n" class="h-28 animate-pulse bg-surface-2"></div>
     </div>
 
     <!-- Error -->
@@ -109,9 +109,9 @@ async function onCreated(project) {
       <button class="text-accent-fg hover:underline" @click="filter = 'all'; search = ''">Clear filters</button>
     </div>
 
-    <div v-else class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
+    <ul v-else class="-mx-4 flex flex-col gap-[3px] sm:-mx-8">
       <ProjectCard v-for="project in visible" :key="project.id" :project="project" />
-    </div>
+    </ul>
 
     <ProjectFormModal :open="showCreate" @close="showCreate = false" @saved="onCreated" />
   </div>

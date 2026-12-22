@@ -81,6 +81,7 @@ class TaskResource extends JsonResource
                 'id' => $this->project->id,
                 'name' => $this->project->name,
                 'key' => $this->project->key,
+                'color' => $this->project->color,
             ]),
             'assignee' => $this->whenLoaded('assignee', fn () => $this->assignee ? [
                 'id' => $this->assignee->id,

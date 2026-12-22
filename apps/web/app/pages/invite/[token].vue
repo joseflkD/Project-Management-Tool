@@ -48,15 +48,15 @@ async function switchAccount() {
 </script>
 
 <template>
-  <div class="relative flex min-h-screen flex-col items-center justify-center overflow-hidden p-4">
-    <div aria-hidden="true" class="pointer-events-none absolute left-1/2 top-[-12rem] h-[32rem] w-[48rem] -translate-x-1/2 rounded-full bg-accent/20 blur-3xl"></div>
+  <div class="relative flex min-h-screen flex-col items-center justify-center overflow-hidden px-4 pb-32 pt-16">
+    <AuthLanes />
 
     <div class="relative w-full max-w-[440px] flex flex-col gap-8">
       <div class="flex justify-center">
-        <BrandLogo :size="40" />
+        <BrandLogo :size="32" />
       </div>
 
-      <div class="rounded-2xl border border-border bg-surface p-8 shadow-xl shadow-black/5 flex flex-col gap-6 text-center">
+      <div class="flex flex-col gap-6 text-center">
         <!-- Loading -->
         <div v-if="pending || !checkedLogin" class="space-y-3" aria-busy="true">
           <div class="mx-auto size-14 animate-pulse rounded-2xl bg-surface-2"></div>
@@ -68,18 +68,18 @@ async function switchAccount() {
         <template v-else-if="error || !invite">
           <span class="material-symbols-outlined mx-auto text-5xl text-muted" aria-hidden="true">link_off</span>
           <div>
-            <h1 class="text-2xl font-bold tracking-tight text-fg">This invitation isn't valid</h1>
+            <h1 class="text-[32px] font-semibold leading-tight tracking-[-0.02em] text-fg">This invitation isn't valid</h1>
             <p class="mt-2 text-sm text-muted">
               {{ error?.statusCode === 404 ? "It may have been cancelled, already used, or replaced by a newer one. Ask the person who invited you to send it again." : "We couldn't open this invitation right now. Try again in a moment." }}
             </p>
           </div>
-          <NuxtLink :to="user ? '/dashboard' : '/login'" class="btn-secondary justify-center">{{ user ? 'Go to your dashboard' : 'Log in' }}</NuxtLink>
+          <NuxtLink :to="user ? '/dashboard' : '/login'" class="btn-secondary justify-center">{{ user ? 'Go to Home' : 'Log in' }}</NuxtLink>
         </template>
 
         <template v-else>
-          <span class="mx-auto flex size-14 items-center justify-center rounded-2xl bg-accent/10 font-mono text-lg font-bold text-accent-fg">{{ invite.project.key }}</span>
+          <span :class="['mx-auto rounded-xl bg-lane px-5 py-2.5 text-lg font-bold text-fg', laneClass(invite.project.color)]">{{ invite.project.key }}</span>
           <div>
-            <h1 class="text-2xl font-bold tracking-tight text-fg">Join {{ invite.project.name }}</h1>
+            <h1 class="text-[32px] font-semibold leading-tight tracking-[-0.02em] text-fg">Join {{ invite.project.name }}</h1>
             <p class="mt-2 text-sm text-muted">
               <template v-if="invite.invited_by">{{ invite.invited_by }} invited <span class="font-medium text-fg">{{ invite.email }}</span> to work on this project in Tasklane.</template>
               <template v-else><span class="font-medium text-fg">{{ invite.email }}</span> has been invited to work on this project in Tasklane.</template>
@@ -105,7 +105,7 @@ async function switchAccount() {
               You're logged in as <span class="font-medium">{{ user.email }}</span>. This invitation is for <span class="font-medium">{{ invite.email }}</span>.
             </p>
             <button type="button" class="btn-primary justify-center" @click="switchAccount">Log out and continue as {{ invite.email }}</button>
-            <NuxtLink to="/dashboard" class="text-sm text-muted hover:text-fg">Back to your dashboard</NuxtLink>
+            <NuxtLink to="/dashboard" class="text-sm text-muted hover:text-fg">Back to Home</NuxtLink>
           </template>
 
           <!-- Logged out -->

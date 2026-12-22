@@ -137,4 +137,22 @@ class ProjectApiTest extends TestCase
         $this->getJson("/api/projects/{$project->id}")->assertOk();
         $this->patchJson("/api/projects/{$project->id}", ['name' => 'By admin'])->assertOk();
     }
+
+    public function test_a_new_project_gets_the_color_i_use_least(): void
+    {
+        $colors = [];
+        foreach (range(1, 9) as $n) {
+            $colors[] = $this->postJson('/api/projects', ['name' => "Project {$n}", 'key' => "P{$n}"])->assertCreated()->json('color');
+        }
+
+        $this->assertSame([...Project::COLORS, Project::COLORS[0]], $colors);
+    }
+
+    public function test_the_color_can_be_chosen_and_changed(): void
+    {
+        $id = $this->postJson('/api/projects', ['name' => 'Site', 'color' => 'teal'])->assertCreated()->assertJsonPath('color', 'teal')->json('id');
+
+        $this->patchJson("/api/projects/{$id}", ['color' => 'pink'])->assertOk()->assertJsonPath('color', 'pink');
+        $this->patchJson("/api/projects/{$id}", ['color' => 'plaid'])->assertUnprocessable()->assertJsonValidationErrors('color');
+    }
 }

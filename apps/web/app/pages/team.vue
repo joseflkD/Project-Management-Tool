@@ -45,13 +45,13 @@ async function onTaskChanged() {
 </script>
 
 <template>
-  <div class="p-6 lg:px-10 space-y-6">
+  <div class="page space-y-6">
     <div>
-      <h1 class="text-3xl font-bold text-fg tracking-tight">Team</h1>
+      <h1 class="page-title">Team</h1>
       <p class="text-muted mt-1">
         People you share projects with.
         <template v-if="people.length">
-          {{ totals.open }} open {{ totals.open === 1 ? 'task' : 'tasks' }} between you<span v-if="totals.overdue" class="text-danger font-medium">, {{ totals.overdue }} overdue</span>.
+          {{ totals.open }} open {{ totals.open === 1 ? 'task' : 'tasks' }} between you<span v-if="totals.overdue" class="text-danger font-medium">, {{ totals.overdue }} late</span>.
         </template>
       </p>
     </div>
@@ -72,8 +72,8 @@ async function onTaskChanged() {
     </div>
 
     <!-- Loading -->
-    <div v-if="pending && !people.length" class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
-      <div v-for="n in 3" :key="n" class="h-48 animate-pulse rounded-xl border border-border bg-surface"></div>
+    <div v-if="pending && !people.length" class="space-y-3">
+      <div v-for="n in 3" :key="n" class="h-20 animate-pulse rounded-xl bg-surface-2"></div>
     </div>
 
     <!-- Failed -->
@@ -91,7 +91,7 @@ async function onTaskChanged() {
         </span>
         <p class="text-lg font-semibold text-fg">It's just you so far</p>
         <p class="max-w-md text-sm text-muted">
-          Open a project and use <span class="text-fg font-medium">Manage</span> on its Members card to add people by email. They need a Tasklane account first.
+          Open a project and use <span class="text-fg font-medium">Manage team</span> at the top to add people by email. They need a Tasklane account first.
         </p>
         <NuxtLink to="/projects" class="btn-secondary mt-2">Go to projects</NuxtLink>
       </div>
@@ -101,56 +101,34 @@ async function onTaskChanged() {
         <button class="text-accent-fg hover:underline" @click="search = ''; projectId = ''">Clear filters</button>
       </div>
 
-      <div v-if="visible.length" class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
-        <article v-for="p in visible" :key="p.id" class="flex flex-col gap-4 rounded-xl border border-border bg-surface p-5">
-          <div class="flex items-center gap-3 min-w-0">
-            <span :class="['flex size-11 shrink-0 items-center justify-center rounded-full text-sm font-semibold', p.is_me ? 'bg-accent text-white' : 'bg-surface-2 text-fg']">{{ initials(p.name) }}</span>
+      <ul v-if="visible.length" class="divide-y divide-border border-y border-border">
+        <li v-for="p in visible" :key="p.id" class="flex flex-col gap-4 py-5 lg:flex-row lg:items-center lg:gap-8">
+          <div class="flex min-w-0 items-center gap-4 lg:w-80 lg:shrink-0">
+            <span :class="['flex size-12 shrink-0 items-center justify-center rounded-full border-2 border-fg text-sm font-bold', p.is_me ? 'bg-fg text-bg' : 'text-fg']" aria-hidden="true">{{ initials(p.name) }}</span>
             <div class="min-w-0">
-              <h2 class="truncate font-semibold text-fg">{{ p.name }}<span v-if="p.is_me" class="font-normal text-muted"> (you)</span></h2>
-              <a :href="`mailto:${p.email}`" class="block truncate text-xs text-muted hover:text-fg hover:underline">{{ p.email }}</a>
+              <h2 class="truncate text-xl font-bold leading-tight text-fg">{{ p.name }}<span v-if="p.is_me" class="font-normal text-muted"> (you)</span></h2>
+              <a :href="`mailto:${p.email}`" class="block truncate text-sm text-muted hover:text-fg hover:underline">{{ p.email }}</a>
             </div>
           </div>
 
-          <dl class="grid grid-cols-3 gap-2 text-center">
-            <div class="rounded-lg bg-surface-2/60 px-2 py-2">
-              <dt class="text-[11px] text-muted">Open</dt>
-              <dd class="text-lg font-bold text-fg">{{ p.open_tasks }}</dd>
-            </div>
-            <div class="rounded-lg bg-surface-2/60 px-2 py-2">
-              <dt class="text-[11px] text-muted">Overdue</dt>
-              <dd :class="['text-lg font-bold', p.overdue_tasks ? 'text-danger' : 'text-fg']">{{ p.overdue_tasks }}</dd>
-            </div>
-            <div class="rounded-lg bg-surface-2/60 px-2 py-2" title="Completed in the last 14 days">
-              <dt class="text-[11px] text-muted">Done · 14d</dt>
-              <dd class="text-lg font-bold text-success">{{ p.done_recently }}</dd>
-            </div>
+          <ul class="flex min-w-0 flex-1 flex-wrap gap-1.5" aria-label="Projects">
+            <li v-for="pr in p.projects" :key="pr.id" class="max-w-full">
+              <NuxtLink :to="`/projects/${pr.id}`" :class="['flex min-h-9 items-center truncate rounded-lg bg-lane px-3 text-sm font-semibold text-fg hover:underline', laneClass(pr.color)]">
+                {{ pr.name }}<span v-if="pr.role === 'owner'" class="ml-1 font-normal">owner</span>
+              </NuxtLink>
+            </li>
+          </ul>
+
+          <dl class="flex shrink-0 gap-8 text-sm">
+            <div class="w-14"><dt class="text-muted">Open</dt><dd class="text-xl font-bold tabular-nums text-fg">{{ p.open_tasks }}</dd></div>
+            <div class="w-14"><dt class="text-muted">Late</dt><dd :class="['text-xl font-bold tabular-nums', p.overdue_tasks ? 'text-danger' : 'text-fg']">{{ p.overdue_tasks }}</dd></div>
+            <div class="w-28"><dt class="text-muted">Done, 14 days</dt><dd class="text-xl font-bold tabular-nums text-fg">{{ p.done_recently }}</dd></div>
           </dl>
-
-          <div class="flex flex-wrap gap-1.5">
-            <NuxtLink
-              v-for="pr in p.projects"
-              :key="pr.id"
-              :to="`/projects/${pr.id}`"
-              :title="`${pr.name}${pr.role === 'owner' ? ' (owner)' : ''}`"
-              :class="[
-                'rounded-md border px-2 py-0.5 text-[11px] font-semibold transition-colors hover:border-accent/50',
-                pr.role === 'owner' ? 'border-accent/30 bg-accent/10 text-accent-fg' : 'border-border bg-surface-2 text-muted hover:text-fg',
-              ]"
-            >
-              <span class="font-mono">{{ pr.key }}</span> {{ pr.name }}<span v-if="pr.role === 'owner'" class="sr-only"> (owner)</span>
-            </NuxtLink>
-          </div>
-
-          <button
-            type="button"
-            class="btn-secondary mt-auto justify-center"
-            :disabled="!p.open_tasks"
-            @click="tasksFor = p"
-          >
-            {{ p.open_tasks ? `View ${p.open_tasks} open ${p.open_tasks === 1 ? 'task' : 'tasks'}` : 'No open tasks' }}
+          <button type="button" class="btn-secondary shrink-0 self-start lg:w-44 lg:self-auto" :disabled="!p.open_tasks" @click="tasksFor = p">
+            {{ p.open_tasks ? `See ${p.open_tasks} open` : 'No open tasks' }}<span class="sr-only"> for {{ p.name }}</span>
           </button>
-        </article>
-      </div>
+        </li>
+      </ul>
     </template>
 
     <TeamMemberTasksModal

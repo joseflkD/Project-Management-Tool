@@ -36,7 +36,7 @@ watch(() => props.open, (open) => {
 
 function dueText(on) {
   if (!on) return null
-  if (on < localDate()) return { text: `Overdue · ${shortDate(on)}`, cls: 'text-danger font-semibold' }
+  if (on < localDate()) return { text: `Late, was ${shortDate(on)}`, cls: 'text-danger font-semibold' }
   if (on === localDate()) return { text: 'Today', cls: 'text-warning font-semibold' }
   return { text: shortDate(on), cls: 'text-muted' }
 }
@@ -54,7 +54,7 @@ function dueText(on) {
       <button class="btn-secondary" @click="load">Try again</button>
     </div>
     <p v-else-if="!tasks.length" class="rounded-lg border border-dashed border-border py-8 text-center text-sm text-muted">
-      No open tasks. 🎉
+      No open tasks.
     </p>
     <ul v-else class="divide-y divide-border overflow-hidden rounded-xl border border-border">
       <li v-for="task in tasks" :key="task.id">
@@ -68,10 +68,10 @@ function dueText(on) {
               <template v-if="task.type === 'bug'"><span class="material-symbols-outlined align-[-3px] mr-1 text-[16px] text-danger" title="Bug" aria-hidden="true">bug_report</span><span class="sr-only">Bug: </span></template>{{ task.title }}
             </span>
             <span class="mt-0.5 block text-xs text-muted">
-              <span class="font-mono font-semibold text-accent-fg">{{ task.code }}</span> · {{ task.project.name }} · {{ task.status_label }}
+              <ProjectKey :project="task.project" :text="task.code" class="mr-1" /> {{ task.project.name }} · {{ task.status_label }}
             </span>
           </span>
-          <span :class="['rounded border px-1.5 text-[11px] font-semibold capitalize', TONE_CLASSES[PRIORITY_TONES[task.priority] ?? 'muted'].soft]">{{ task.priority }}</span>
+          <span :class="['rounded border px-1.5 text-xs font-semibold capitalize', TONE_CLASSES[PRIORITY_TONES[task.priority] ?? 'muted'].soft]">{{ task.priority }}</span>
           <span v-if="dueText(task.due_on)" :class="['w-28 text-right text-xs whitespace-nowrap', dueText(task.due_on).cls]">{{ dueText(task.due_on).text }}</span>
           <span v-else class="w-28 text-right text-xs text-muted/60">—</span>
         </button>

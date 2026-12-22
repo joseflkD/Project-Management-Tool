@@ -355,7 +355,7 @@ async function remove() {
             </button>
             <span v-else class="flex flex-wrap items-center gap-2 text-sm">
               <span class="text-fg">Delete for everyone?</span>
-              <button type="button" class="rounded-md bg-danger px-3 py-1.5 font-semibold text-white hover:bg-danger/90 disabled:opacity-60" :disabled="busy" @click="remove">
+              <button type="button" class="rounded-md bg-danger px-3 py-1.5 font-semibold text-bg hover:bg-danger/90 disabled:opacity-60" :disabled="busy" @click="remove">
                 {{ deleting ? 'Deleting…' : 'Delete' }}
               </button>
               <button type="button" class="text-muted hover:text-fg" :disabled="busy" @click="confirmingDelete = false">Keep it</button>

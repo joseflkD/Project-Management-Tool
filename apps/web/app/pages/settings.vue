@@ -137,19 +137,19 @@ async function deleteAccount() {
 </script>
 
 <template>
-  <div class="p-6 lg:px-10 space-y-6 max-w-3xl">
+  <div class="page max-w-3xl space-y-10">
     <div>
-      <h1 class="text-3xl font-bold text-fg tracking-tight">Settings</h1>
+      <h1 class="page-title">Settings</h1>
       <p class="text-muted mt-1">Your profile, password, appearance and where you're logged in.</p>
     </div>
 
     <!-- Profile -->
-    <section class="rounded-xl border border-border bg-surface p-6" aria-labelledby="profile-heading">
-      <h2 id="profile-heading" class="font-semibold text-fg">Profile</h2>
+    <section class="border-t border-border pt-8" aria-labelledby="profile-heading">
+      <h2 id="profile-heading" class="section-title">Profile</h2>
       <p class="mb-5 text-sm text-muted">How you appear to your team.</p>
       <form class="space-y-4" novalidate @submit.prevent="saveProfile">
         <div class="flex items-center gap-4">
-          <span class="flex size-14 shrink-0 items-center justify-center rounded-full bg-accent text-lg font-semibold text-white">{{ initials(profile.name || user?.name) }}</span>
+          <span class="flex size-14 shrink-0 items-center justify-center rounded-full bg-accent text-lg font-semibold text-bg">{{ initials(profile.name || user?.name) }}</span>
           <div class="min-w-0 text-sm">
             <p class="font-medium text-fg">{{ user?.name }}</p>
             <p class="text-muted">{{ user?.role }}</p>
@@ -184,8 +184,8 @@ async function deleteAccount() {
     </section>
 
     <!-- Password -->
-    <section class="rounded-xl border border-border bg-surface p-6" aria-labelledby="password-heading">
-      <h2 id="password-heading" class="font-semibold text-fg">Password</h2>
+    <section class="border-t border-border pt-8" aria-labelledby="password-heading">
+      <h2 id="password-heading" class="section-title">Password</h2>
       <p class="mb-5 text-sm text-muted">Changing it logs you out everywhere else.</p>
       <form class="space-y-4" novalidate @submit.prevent="savePassword">
         <div class="sm:w-1/2 sm:pr-2">
@@ -206,7 +206,7 @@ async function deleteAccount() {
           </div>
         </div>
         <label class="flex items-center gap-2 text-sm text-muted">
-          <input v-model="pwState.show" type="checkbox" class="rounded border-border text-accent focus:ring-accent" />Show passwords
+          <input v-model="pwState.show" type="checkbox" class="rounded border-muted bg-bg text-accent focus:ring-accent" />Show passwords
         </label>
         <p v-if="pwState.errors._" class="text-sm text-danger" role="alert">{{ pwState.errors._ }}</p>
         <div class="flex flex-wrap items-center gap-3">
@@ -219,8 +219,8 @@ async function deleteAccount() {
     </section>
 
     <!-- Appearance -->
-    <section class="rounded-xl border border-border bg-surface p-6" aria-labelledby="theme-heading">
-      <h2 id="theme-heading" class="font-semibold text-fg">Appearance</h2>
+    <section class="border-t border-border pt-8" aria-labelledby="theme-heading">
+      <h2 id="theme-heading" class="section-title">Appearance</h2>
       <p class="mb-5 text-sm text-muted">Saved in this browser.</p>
       <ClientOnly>
         <div class="grid grid-cols-3 gap-3" role="radiogroup" aria-labelledby="theme-heading">
@@ -231,8 +231,8 @@ async function deleteAccount() {
             role="radio"
             :aria-checked="colorMode.preference === t.value"
             :class="[
-              'flex flex-col items-center gap-1.5 rounded-xl border p-4 text-center transition-colors',
-              colorMode.preference === t.value ? 'border-accent bg-accent/10 text-fg' : 'border-border text-muted hover:border-accent/40 hover:text-fg',
+              'flex flex-col items-center gap-1.5 rounded-xl border-2 p-4 text-center transition-colors',
+              colorMode.preference === t.value ? 'border-fg text-fg' : 'border-border text-muted hover:border-accent/40 hover:text-fg',
             ]"
             @click="colorMode.preference = t.value"
           >
@@ -246,10 +246,10 @@ async function deleteAccount() {
     </section>
 
     <!-- Sessions -->
-    <section class="rounded-xl border border-border bg-surface p-6" aria-labelledby="sessions-heading">
+    <section class="border-t border-border pt-8" aria-labelledby="sessions-heading">
       <div class="mb-5 flex flex-wrap items-start justify-between gap-3">
         <div>
-          <h2 id="sessions-heading" class="font-semibold text-fg">Where you're logged in</h2>
+          <h2 id="sessions-heading" class="section-title">Where you're logged in</h2>
           <p class="text-sm text-muted">Log out anywhere you don't recognise, then change your password.</p>
         </div>
         <button v-if="others.length > 1" type="button" class="btn-secondary" :disabled="sessionsState.busy === 'others'" @click="endOthers">
@@ -270,7 +270,7 @@ async function deleteAccount() {
             <div class="min-w-0 flex-1">
               <p class="text-sm font-medium text-fg">
                 {{ s.device }}
-                <span v-if="s.current" class="ml-1.5 rounded border border-success/30 bg-success/10 px-1.5 py-0.5 text-[11px] font-semibold text-success">This browser</span>
+                <span v-if="s.current" class="ml-1.5 rounded border border-success/30 bg-success/10 px-1.5 py-0.5 text-xs font-semibold text-success">This browser</span>
               </p>
               <p class="text-xs text-muted">
                 {{ s.current ? 'Active now' : `Last active ${ago(s.last_used_at ?? s.created_at)}` }} · logged in {{ shortDate(s.created_at) }}
@@ -291,12 +291,12 @@ async function deleteAccount() {
     </section>
 
     <!-- Delete account -->
-    <section class="rounded-xl border border-danger/30 bg-surface p-6" aria-labelledby="delete-heading">
-      <h2 id="delete-heading" class="font-semibold text-fg">Delete account</h2>
+    <section class="border-t border-border pt-8" aria-labelledby="delete-heading">
+      <h2 id="delete-heading" class="section-title">Delete account</h2>
       <p class="text-sm text-muted">
         This permanently deletes your account and the projects only you are on. Tasks assigned to you in other projects become unassigned. It can't be undone.
       </p>
-      <button v-if="!del.open" type="button" class="mt-4 rounded-lg border border-danger/40 px-4 py-2 text-sm font-semibold text-danger hover:bg-danger/10" @click="del.open = true">
+      <button v-if="!del.open" type="button" class="mt-4 min-h-11 rounded-full border-2 border-danger px-5 py-2 text-sm font-semibold text-danger hover:bg-danger/10" @click="del.open = true">
         Delete my account…
       </button>
       <form v-else class="mt-5 space-y-4" novalidate @submit.prevent="deleteAccount">
@@ -312,7 +312,7 @@ async function deleteAccount() {
         </div>
         <p v-if="del.errors.password || del.errors._" class="text-sm text-danger" role="alert">{{ del.errors.password || del.errors._ }}</p>
         <div class="flex flex-wrap gap-3">
-          <button type="submit" class="rounded-lg bg-danger px-4 py-2 text-sm font-semibold text-white hover:bg-danger/90 disabled:opacity-50" :disabled="!deleteReady || del.busy">
+          <button type="submit" class="min-h-11 rounded-full bg-danger px-5 py-2 text-sm font-semibold text-bg hover:bg-danger/90 disabled:opacity-50" :disabled="!deleteReady || del.busy">
             {{ del.busy ? 'Deleting…' : 'Permanently delete my account' }}
           </button>
           <button type="button" class="btn-secondary" @click="Object.assign(del, { open: false, password: '', confirm: '', errors: {} })">Cancel</button>

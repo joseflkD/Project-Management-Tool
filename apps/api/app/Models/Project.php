@@ -15,11 +15,14 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 
-#[Fillable(['name', 'key', 'description', 'status', 'owner_id', 'start_date', 'due_date'])]
+#[Fillable(['name', 'key', 'description', 'color', 'status', 'owner_id', 'start_date', 'due_date'])]
 class Project extends Model
 {
     /** @use HasFactory<ProjectFactory> */
     use HasFactory;
+
+    /** Lane colors, in the order they're handed out. The web app has the light and dark shades. */
+    public const COLORS = ['amber', 'blue', 'coral', 'green', 'violet', 'teal', 'pink', 'sand'];
 
     /**
      * @var array<string, mixed>
@@ -31,6 +34,10 @@ class Project extends Model
 
     protected static function booted(): void
     {
+        static::creating(function (Project $project) {
+            $project->color ??= static::suggestColor($project->owner_id);
+        });
+
         static::saving(function (Project $project) {
             $project->key = strtoupper(trim((string) $project->key));
         });
@@ -129,6 +136,19 @@ class Project extends Model
         }
 
         return $key;
+    }
+
+    /**
+     * The color the person sees least across their projects, so a new one stands apart.
+     */
+    public static function suggestColor(?int $userId): string
+    {
+        $used = static::query()
+            ->whereHas('members', fn (Builder $members) => $members->whereKey($userId))
+            ->pluck('color')
+            ->countBy();
+
+        return collect(self::COLORS)->sortBy(fn (string $color) => $used->get($color, 0))->first();
     }
 
     public function hasMember(User $user): bool

@@ -58,16 +58,15 @@ const shown = day => {
 const isOverdue = t => t.status !== 'done' && t.due_on < today.value
 function chipClass(t) {
   if (t.status === 'done') return 'bg-surface-2/60 text-muted line-through decoration-muted/60'
-  if (isOverdue(t)) return 'bg-danger/10 text-danger hover:bg-danger/15'
-  return 'bg-surface-2 text-fg hover:bg-accent/10'
+  if (isOverdue(t)) return 'bg-fg font-semibold text-bg'
+  return 'bg-lane text-fg'
 }
-const dot = t => TONE_CLASSES[PRIORITY_TONES[t.priority] ?? 'muted'].dot
 function describe(t) {
   return [
     t.code,
     props.showProject && t.project?.name,
     `${t.priority_label ?? t.priority} priority`,
-    t.status === 'done' ? 'done' : isOverdue(t) ? 'overdue' : t.status_label,
+    t.status === 'done' ? 'done' : isOverdue(t) ? 'late' : t.status_label,
   ].filter(Boolean).join(', ')
 }
 function dayName(day) {
@@ -109,11 +108,11 @@ function onDragEnd() {
     <div class="flex flex-wrap items-center justify-between gap-2">
       <h3 class="text-base font-bold text-fg" aria-live="polite">{{ monthLabel(month) }}</h3>
       <div class="flex items-center gap-1">
-        <button type="button" class="btn-secondary !px-3 !py-1.5 text-sm" :disabled="thisMonth" @click="emit('update:month', calendarMonth())">Today</button>
-        <button type="button" class="flex size-9 items-center justify-center rounded-lg text-muted hover:bg-surface-2 hover:text-fg" aria-label="Previous month" @click="emit('update:month', shiftMonth(month, -1))">
+        <button type="button" class="btn-secondary" :disabled="thisMonth" @click="emit('update:month', calendarMonth())">Today</button>
+        <button type="button" class="flex size-11 items-center justify-center rounded-full text-fg hover:bg-surface-2 hover:text-fg" aria-label="Previous month" @click="emit('update:month', shiftMonth(month, -1))">
           <span class="material-symbols-outlined" aria-hidden="true">chevron_left</span>
         </button>
-        <button type="button" class="flex size-9 items-center justify-center rounded-lg text-muted hover:bg-surface-2 hover:text-fg" aria-label="Next month" @click="emit('update:month', shiftMonth(month, 1))">
+        <button type="button" class="flex size-11 items-center justify-center rounded-full text-fg hover:bg-surface-2 hover:text-fg" aria-label="Next month" @click="emit('update:month', shiftMonth(month, 1))">
           <span class="material-symbols-outlined" aria-hidden="true">chevron_right</span>
         </button>
       </div>
@@ -122,7 +121,7 @@ function onDragEnd() {
     <!-- Wide screens: the month grid -->
     <div :class="['hidden md:block overflow-hidden rounded-xl border border-border transition-opacity', loading && 'opacity-60']" :aria-busy="loading">
       <div class="grid grid-cols-7 border-b border-border bg-surface-2/50" aria-hidden="true">
-        <span v-for="w in WEEKDAYS" :key="w" class="px-2 py-1.5 text-[11px] font-semibold uppercase tracking-wide text-muted">{{ w }}</span>
+        <span v-for="w in WEEKDAYS" :key="w" class="px-2 py-1.5 text-xs font-semibold text-muted">{{ w }}</span>
       </div>
       <div class="grid grid-cols-7 auto-rows-[minmax(7.5rem,auto)]" @dragleave="onGridLeave">
         <div
@@ -140,7 +139,7 @@ function onDragEnd() {
             <span
               :class="[
                 'flex size-6 items-center justify-center rounded-full text-xs tabular-nums',
-                day === today ? 'bg-accent font-semibold text-white' : inMonth(day) ? 'text-fg' : 'text-muted/70',
+                day === today ? 'bg-accent font-semibold text-bg' : inMonth(day) ? 'text-fg' : 'text-muted/70',
               ]"
               aria-hidden="true"
             >{{ Number(day.slice(8)) }}</span>
@@ -160,7 +159,7 @@ function onDragEnd() {
                 :draggable="canMove && !savingIds.has(t.id)"
                 :class="[
                   'flex w-full min-w-0 items-center gap-1.5 rounded-md px-1.5 py-1 text-left text-xs transition-colors',
-                  chipClass(t),
+                  t.project && laneClass(t.project.color), chipClass(t),
                   canMove && 'cursor-grab active:cursor-grabbing',
                   (dragging?.id === t.id || savingIds.has(t.id)) && 'opacity-40',
                 ]"
@@ -169,13 +168,12 @@ function onDragEnd() {
                 @dragstart="onDragStart($event, t)"
                 @dragend="onDragEnd"
               >
-                <span :class="['size-1.5 shrink-0 rounded-full', dot(t)]" aria-hidden="true"></span>
                 <span class="truncate">{{ t.title }}</span>
                 <span class="sr-only">, {{ describe(t) }}</span>
               </button>
             </li>
             <li v-if="(byDay.get(day)?.length ?? 0) > MAX_SHOWN">
-              <button type="button" class="w-full rounded-md px-1.5 py-0.5 text-left text-[11px] font-medium text-muted hover:bg-surface-2 hover:text-fg" :aria-expanded="expanded.has(day)" @click="toggle(day)">
+              <button type="button" class="w-full rounded-md px-1.5 py-0.5 text-left text-xs font-medium text-muted hover:bg-surface-2 hover:text-fg" :aria-expanded="expanded.has(day)" @click="toggle(day)">
                 {{ expanded.has(day) ? 'Show less' : `+${byDay.get(day).length - MAX_SHOWN} more` }}
               </button>
             </li>
@@ -190,19 +188,19 @@ function onDragEnd() {
         {{ loading ? 'Loading…' : `Nothing due in ${monthLabel(month)}.` }}
       </p>
       <section v-for="day in monthDays" :key="day" class="space-y-1.5">
-        <h4 :class="['flex items-center gap-2 text-xs font-bold uppercase tracking-wide', day === today ? 'text-accent-fg' : 'text-muted']">
+        <h4 :class="['flex items-center gap-2 text-xs font-bold', day === today ? 'text-accent-fg' : 'text-muted']">
           {{ dayLabel(day, 'short') }}
-          <span v-if="day === today" class="rounded-full bg-accent/10 px-1.5 normal-case tracking-normal">Today</span>
+          <span v-if="day === today" class="rounded-full bg-accent/10 px-1.5">Today</span>
         </h4>
         <ul class="divide-y divide-border overflow-hidden rounded-xl border border-border bg-surface">
           <li v-for="t in byDay.get(day)" :key="t.id">
             <button type="button" :class="['flex min-h-12 w-full items-center gap-3 px-3 py-2.5 text-left', savingIds.has(t.id) && 'opacity-50']" @click="emit('open', t)">
-              <span :class="['size-2 shrink-0 rounded-full', dot(t)]" aria-hidden="true"></span>
+              <span :class="['h-8 w-2 shrink-0 rounded-full bg-lane', t.project && laneClass(t.project.color)]" aria-hidden="true"></span>
               <span class="min-w-0 flex-1">
                 <span :class="['block truncate text-sm', t.status === 'done' ? 'text-muted line-through' : isOverdue(t) ? 'font-medium text-danger' : 'font-medium text-fg']">{{ t.title }}</span>
                 <span class="block truncate text-xs text-muted">
                   <span class="font-mono">{{ t.code }}</span><template v-if="showProject && t.project"> · {{ t.project.name }}</template>
-                  · {{ t.status === 'done' ? 'Done' : isOverdue(t) ? 'Overdue' : t.status_label }}
+                  · {{ t.status === 'done' ? 'Done' : isOverdue(t) ? 'Late' : t.status_label }}
                 </span>
               </span>
             </button>

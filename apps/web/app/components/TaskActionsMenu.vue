@@ -167,9 +167,9 @@ onBeforeUnmount(() => { if (open.value) open.value = false })
     aria-haspopup="menu"
     :aria-expanded="open"
     :class="[
-      'flex size-8 shrink-0 items-center justify-center rounded-md text-muted transition-colors hover:bg-surface-2 hover:text-fg',
-      'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent disabled:opacity-50',
-      open && 'bg-surface-2 text-fg',
+      'flex size-10 shrink-0 items-center justify-center rounded-full text-fg transition-colors hover:bg-fg/10',
+      'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-fg disabled:opacity-50',
+      open && 'bg-fg/10',
     ]"
     @click.stop="open ? close() : show('first', { pointer: $event.detail > 0 })"
     @keydown="onButtonKeydown"
@@ -198,7 +198,7 @@ onBeforeUnmount(() => { if (open.value) open.value = false })
     >
       <template v-for="(item, i) in items" :key="item.key ?? `divider-${i}`">
         <div v-if="item.divider" role="separator" class="my-1 border-t border-border">
-          <p v-if="item.heading" class="px-2.5 pb-0.5 pt-2 text-[11px] font-semibold uppercase tracking-wide text-muted" aria-hidden="true">{{ item.heading }}</p>
+          <p v-if="item.heading" class="px-2.5 pb-0.5 pt-2 text-xs font-semibold text-muted" aria-hidden="true">{{ item.heading }}</p>
         </div>
         <button
           v-else

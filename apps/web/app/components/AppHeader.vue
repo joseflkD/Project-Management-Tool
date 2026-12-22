@@ -1,50 +1,48 @@
+<!--
+  The top bar: logo, main pages (md and up; phones have AppBottomNav),
+  search, New task and the account menu. @new-task opens the dialog.
+-->
 <script setup>
-defineProps({
-  menuOpen: { type: Boolean, default: false }, // phone menu state, for screen readers
-})
-const emit = defineEmits(['toggle-sidebar'])
-const { user, logout } = useAuth()
-const router = useRouter()
+const emit = defineEmits(['new-task'])
+const { refresh: refreshTaskCounts } = useMyTaskCounts()
+const nav = useMainNav()
+onMounted(refreshTaskCounts)
 
-async function handleLogout() {
-  await logout()
-  router.push('/login')
-}
+// A project's page has its own New task button, which adds to that project
+const route = useRoute()
+const onProject = computed(() => /^\/projects\/\d+/.test(route.path))
 </script>
 
 <template>
-  <header class="shrink-0 h-16 border-b border-border bg-surface/80 backdrop-blur px-4 sm:px-6 flex items-center justify-between gap-4">
-    <!-- Menu -->
-    <button
-      class="inline-flex h-9 w-9 items-center justify-center rounded-lg text-muted hover:bg-surface-2 hover:text-fg transition-colors"
-      aria-label="Toggle sidebar"
-      aria-controls="app-sidebar"
-      :aria-expanded="menuOpen"
-      @click="emit('toggle-sidebar')"
-    >
-      <span class="material-symbols-outlined text-[22px]" aria-hidden="true">menu</span>
-    </button>
+  <header class="flex h-[68px] shrink-0 items-center gap-2 px-4 sm:px-8 lg:gap-6">
+    <NuxtLink to="/dashboard" aria-label="Tasklane home" class="mr-1 rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-fg">
+      <BrandLogo />
+    </NuxtLink>
 
-    <GlobalSearch />
+    <nav aria-label="Main" class="hidden md:flex md:gap-4 lg:gap-6">
+      <NuxtLink
+        v-for="item in nav" :key="item.to" :to="item.to"
+        :aria-current="item.active ? 'page' : undefined"
+        :class="[
+          'flex min-h-11 items-center gap-1.5 whitespace-nowrap rounded-lg text-sm transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-fg lg:text-base',
+          item.active ? 'font-bold text-fg' : 'font-medium text-muted hover:text-fg',
+        ]"
+      >
+        {{ item.label }}
+        <template v-if="item.badge">
+          <span class="text-xs font-normal tabular-nums text-muted" aria-hidden="true">{{ item.badge }}</span>
+          <span class="sr-only">, {{ item.badge }} open</span>
+        </template>
+      </NuxtLink>
+    </nav>
 
-    <!-- Right Actions -->
-    <div class="flex items-center gap-2">
-      <ThemeToggle />
-      <div class="h-6 w-px bg-border mx-1"></div>
-      <div class="flex items-center gap-3 pl-1">
-        <div class="text-right hidden sm:block">
-          <p class="text-sm font-medium text-fg">{{ user?.name ?? 'User' }}</p>
-          <p class="text-xs text-muted">{{ user?.role ?? 'Member' }}</p>
-        </div>
-        <button
-          class="size-9 rounded-full bg-accent/15 ring-2 ring-accent/30 flex items-center justify-center text-accent-fg font-bold text-sm hover:bg-accent/25 transition-colors"
-          :title="`Log out ${user?.name ?? ''}`.trim()"
-          aria-label="Log out"
-          @click="handleLogout"
-        >
-          {{ user?.name?.[0]?.toUpperCase() ?? 'U' }}
-        </button>
-      </div>
+    <div class="flex min-w-0 flex-1 items-center justify-end gap-2 sm:gap-3">
+      <GlobalSearch />
+      <button v-if="!onProject" type="button" class="btn-primary shrink-0 !px-0 max-lg:w-11 lg:!px-5" @click="emit('new-task')">
+        <span class="material-symbols-outlined text-[20px] lg:hidden" aria-hidden="true">add</span>
+        <span class="max-lg:sr-only">New task</span>
+      </button>
+      <AccountMenu />
     </div>
   </header>
 </template>

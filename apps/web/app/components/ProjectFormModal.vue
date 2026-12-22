@@ -12,7 +12,7 @@ const emit = defineEmits(['close', 'saved'])
 const { request } = useApi()
 
 const isEdit = computed(() => !!props.project)
-const empty = () => ({ name: '', key: '', description: '', status: 'active', start_date: '', due_date: '' })
+const empty = () => ({ name: '', key: '', description: '', color: '', status: 'active', start_date: '', due_date: '' })
 const form = reactive(empty())
 const errors = ref({})
 const saving = ref(false)
@@ -25,6 +25,7 @@ watch(() => props.open, (open) => {
     name: props.project.name,
     key: props.project.key,
     description: props.project.description ?? '',
+    color: props.project.color,
     status: props.project.status,
     start_date: props.project.start_date ?? '',
     due_date: props.project.due_date ?? '',
@@ -51,6 +52,7 @@ async function submit() {
     due_date: form.due_date || null,
   }
   if (form.key.trim()) body.key = form.key.trim()
+  if (form.color) body.color = form.color
   if (isEdit.value) body.status = form.status
 
   try {
@@ -104,6 +106,13 @@ async function submit() {
         <label for="project-description" class="field-label">Description <span class="text-muted font-normal">(optional)</span></label>
         <textarea id="project-description" v-model="form.description" rows="3" class="field-input resize-y" maxlength="5000" placeholder="What is this project about?"></textarea>
         <p v-if="errors.description" class="text-xs text-danger">{{ errors.description }}</p>
+      </div>
+
+      <div class="flex flex-col gap-2">
+        <span class="field-label">Color</span>
+        <ProjectColorPicker v-model="form.color" />
+        <p v-if="errors.color" class="text-xs text-danger">{{ errors.color }}</p>
+        <p v-else-if="!isEdit && !form.color" class="text-xs text-muted">Leave it, and we'll pick one you're not using much.</p>
       </div>
 
       <div v-if="isEdit" class="flex flex-col gap-1.5">

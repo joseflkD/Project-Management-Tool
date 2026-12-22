@@ -52,7 +52,7 @@ defineExpose({ refresh })
 </script>
 
 <template>
-  <div class="rounded-xl border border-border bg-surface p-5">
+  <div class="max-w-3xl">
     <div v-if="loading" class="flex flex-col gap-4" aria-hidden="true">
       <div v-for="i in 3" :key="i" class="h-10 animate-pulse rounded-lg bg-surface-2"></div>
     </div>

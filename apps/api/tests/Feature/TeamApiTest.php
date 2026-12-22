@@ -46,7 +46,7 @@ class TeamApiTest extends TestCase
             ->assertJsonPath('1.name', 'Pat')
             ->assertJsonPath('1.is_me', false)
             // Only the projects we share, not Pat's other one
-            ->assertJsonPath('1.projects', [['id' => $this->shared->id, 'name' => 'Shared', 'key' => 'SH', 'role' => 'member']]);
+            ->assertJsonPath('1.projects', [['id' => $this->shared->id, 'name' => 'Shared', 'key' => 'SH', 'color' => $this->shared->color, 'role' => 'member']]);
     }
 
     public function test_workload_counts_only_cover_shared_projects(): void
