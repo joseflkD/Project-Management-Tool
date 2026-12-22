@@ -115,6 +115,12 @@ class TaskController extends Controller
         $data = $request->validated();
         $status = TaskStatus::tryFrom($data['status'] ?? '') ?? TaskStatus::Todo;
 
+        // Nobody was mentioned (null means "unassigned" was chosen): on a
+        // project with only you on it, the task is yours
+        if (! array_key_exists('assignee_id', $data) && $project->members()->pluck('users.id')->all() === [$request->user()->id]) {
+            $data['assignee_id'] = $request->user()->id;
+        }
+
         $task = $project->tasks()->create([
             ...Arr::except($data, 'label_ids'),
             'status' => $status,

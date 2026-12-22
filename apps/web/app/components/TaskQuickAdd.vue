@@ -35,7 +35,8 @@ async function add() {
       body: {
         title: title.value.trim(),
         due_date: when.value === null ? null : shiftDay(props.today, when.value),
-        assignee_id: props.assigneeId,
+        // Left out, the API decides: yours if you're alone on the project
+        ...(props.assigneeId && { assignee_id: props.assigneeId }),
       },
     })
     title.value = ''

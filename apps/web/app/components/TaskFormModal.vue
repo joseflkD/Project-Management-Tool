@@ -61,9 +61,11 @@ const created = ref(null)        // a new task whose files didn't all upload: th
 const extrasChanged = ref(false) // files or comments changed: the page behind needs refreshing
 const openCount = ref(0)         // a fresh file list each time the dialog opens
 const taskId = computed(() => props.task?.id ?? created.value?.id ?? null)
+let assumedMe = false            // see assignIfAlone
 
 watch(() => props.open, (open) => {
   if (!open) return
+  assumedMe = false
   Object.assign(form, empty())
   loaded.value = null
   projects.value = []
@@ -113,6 +115,7 @@ async function load() {
         props.project.members ?? request(`/projects/${props.project.id}`).then(p => p.members),
         request(`/projects/${props.project.id}/labels`),
       ])
+      assignIfAlone()
     } else {
       projects.value = (await request('/projects')).filter(p => p.status !== 'archived')
       form.project_id = projects.value[0]?.id ?? ''
@@ -131,11 +134,26 @@ async function load() {
   if (props.open) document.getElementById('task-title')?.focus()
 }
 
+// On a project with only you on it, a new task starts out yours. Switching to
+// a project with more people takes that back.
+function assignIfAlone() {
+  if (isEdit.value || !user.value) return
+  const alone = members.value.length === 1 && members.value[0].id === user.value.id
+  if (alone && !form.assignee_id) {
+    form.assignee_id = user.value.id
+    assumedMe = true
+  } else if (!alone && assumedMe) {
+    if (Number(form.assignee_id) === user.value.id) form.assignee_id = ''
+    assumedMe = false
+  }
+}
+
 // Picking a project (create anywhere) changes who can be assigned and the labels
 watch(() => form.project_id, async (id) => {
   if (!projects.value.length) return
   members.value = projects.value.find(p => p.id === Number(id))?.members ?? []
   if (form.assignee_id && !members.value.some(m => m.id === Number(form.assignee_id))) form.assignee_id = ''
+  assignIfAlone()
   form.label_ids = []
   labels.value = []
   if (id) labels.value = await request(`/projects/${id}/labels`).catch(() => [])
