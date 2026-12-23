@@ -129,13 +129,13 @@ async function take(task) {
 async function reload() {
   await Promise.all([current.value.refresh(), refreshCounts(), calendarView.value && loadCalendar(), timeline.value && refreshTimeline()])
 }
-const { saving, error, finished, change, undoFinish, dismissFinished } = useTaskChanges(reload)
+const { saving, error, finished, change, undoFinish, forgetFinished } = useTaskChanges(reload, () => open.data.value)
 
 // Deleting can be undone for a few seconds
 const { pending: pendingDelete, error: undoError, isHidden, remove, undo } = useUndoableDelete()
 function deleteTask(task) {
   if (openedTask.value?.id === task.id) close({ refocus: false })
-  dismissFinished()
+  forgetFinished(task.id)
   remove(task, { onDeleted: reload })
 }
 
@@ -277,7 +277,7 @@ async function onAdded() {
 
     <TaskPanel :task="openedTask" :today="today" @close="close()" @changed="reload" @finish="finishOpened" @delete="deleteTask(openedTask)" />
 
-    <UndoNotice :pending="pendingDelete" :finished="finished" :error="undoError" @undo="finished ? undoFinish() : undo()" @dismiss="undoError = ''" />
+    <UndoNotice :pending="pendingDelete" :finished="finished" :error="undoError" @undo-finish="undoFinish" @undo-delete="undo" @dismiss="undoError = ''" />
     <TaskFormModal :open="dialog.open" :default-due-date="dialog.dueDate" assign-to-me @close="dialog.open = false" @saved="onAdded" />
   </div>
 </template>

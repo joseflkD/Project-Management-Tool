@@ -5,7 +5,7 @@
     `defaultStatus` for the column it was opened from.
   - Create anywhere: pass neither, and pick the project in the form.
   - When creating, `defaultTitle` and `defaultDueDate` ("YYYY-MM-DD") fill those in
-    and `assignToMe` assigns the task to you.
+    and `assignToMe` or `defaultAssigneeId` says who it's for.
   Files can be added either way; when creating, they upload once the task
   exists. An existing task also shows its comments, below the form. Emits `saved` and `deleted` with the task.
 -->
@@ -18,11 +18,14 @@ const props = defineProps({
   defaultTitle:  { type: String, default: '' },
   defaultDueDate: { type: String, default: '' },
   assignToMe:    { type: Boolean, default: false },
+  defaultAssigneeId: { type: Number, default: null },
 })
 const emit = defineEmits(['close', 'saved', 'deleted'])
 
 const { request } = useApi()
 const { user } = useAuth()
+const lastProject = useLastProject()
+const firstAssignee = () => props.defaultAssigneeId ?? (props.assignToMe ? user.value?.id : null) ?? ''
 
 const TYPES = [
   { value: 'task',    label: 'Task' },
@@ -117,13 +120,13 @@ async function load() {
         props.project.members ?? request(`/projects/${props.project.id}`).then(p => p.members),
         request(`/projects/${props.project.id}/labels`),
       ])
-      if (props.assignToMe && user.value) form.assignee_id = user.value.id
+      if (members.value.some(m => m.id === firstAssignee())) form.assignee_id = firstAssignee()
       assignIfAlone()
     } else {
       projects.value = (await request('/projects')).filter(p => p.status !== 'archived')
-      form.project_id = projects.value[0]?.id ?? ''
+      form.project_id = lastProject.pick(projects.value) ?? ''
       form.due_date = props.defaultDueDate
-      if (props.assignToMe && user.value) form.assignee_id = user.value.id
+      form.assignee_id = firstAssignee()
     }
   } catch (e) {
     loadError.value = [403, 404].includes(e?.statusCode)
@@ -192,6 +195,7 @@ async function submit() {
       return
     }
     const saved = await request(`/projects/${form.project_id}/tasks`, { method: 'POST', body })
+    lastProject.remember(Number(form.project_id))
     // Now the checklist and the files can be saved to it
     if (checklist.value?.hasQueued || files.value?.hasQueued) {
       created.value = saved

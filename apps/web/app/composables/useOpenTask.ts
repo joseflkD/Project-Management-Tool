@@ -18,7 +18,7 @@ export function useOpenTask(tasks: Ref<any[]>) {
     task.value = null
     if (!id || !refocus) return
     await nextTick()
-    document.querySelector<HTMLElement>(`[data-task-id="${id}"] .task-open`)?.focus()
+    focusTask(id, '.task-open')
   }
 
   return { task, open, close }

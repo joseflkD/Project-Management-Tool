@@ -3,16 +3,20 @@
   `projects`, which one it's for. Open from the start while there's little to
   do. Emits `added` with the new task; the cursor stays here, ready for the
   next one. `details` asks for the full form with what's typed so far.
+  `assignee` is who it's for: null for nobody, or leave it out and the API
+  decides (yours if you're alone on the project).
 -->
 <script setup>
 const props = defineProps({
   projects:   { type: Array, required: true }, // [{ id, name }]
   today:      { type: String, required: true },
-  assigneeId: { type: Number, default: null },
+  assignee:   { type: Object, default: undefined }, // { id, name }
   closable:   { type: Boolean, default: false },
 })
 const emit = defineEmits(['added', 'details', 'close'])
 const { request } = useApi()
+const { user } = useAuth()
+const lastProject = useLastProject()
 
 const WHEN = [
   { value: 0,    label: 'Today' },
@@ -30,7 +34,10 @@ const input = ref(null)
 const id = useId()
 const dueDate = computed(() => when.value === null ? '' : shiftDay(props.today, when.value))
 
-onMounted(() => { if (props.closable) input.value?.focus() })
+onMounted(() => {
+  projectId.value = lastProject.pick(props.projects)
+  if (props.closable) input.value?.focus()
+})
 
 async function add() {
   if (!title.value.trim() || saving.value) return
@@ -42,15 +49,18 @@ async function add() {
       body: {
         title: title.value.trim(),
         due_date: dueDate.value || null,
-        // Left out, the API decides: yours if you're alone on the project
-        ...(props.assigneeId && { assignee_id: props.assigneeId }),
+        ...(props.assignee !== undefined && { assignee_id: props.assignee?.id ?? null }),
       },
     })
     title.value = ''
+    lastProject.remember(projectId.value)
     emit('added', task)
     input.value?.focus()
   } catch (e) {
-    error.value = validationErrors(e).title ?? "Couldn't add the task. Please try again."
+    const problems = validationErrors(e)
+    error.value = problems.assignee_id
+      ? `${props.assignee?.name} isn't on ${props.projects.find(p => p.id === projectId.value)?.name}. Pick another project.`
+      : problems.title ?? "Couldn't add the task. Please try again."
   } finally {
     saving.value = false
   }
@@ -62,7 +72,7 @@ function details() {
 
 <template>
   <form class="text-fg" @submit.prevent="add" @keydown.esc="closable && emit('close')">
-    <label :for="id" class="text-lg font-[650] leading-tight">What needs doing?</label>
+    <label :for="id" class="text-lg font-[650] leading-tight">What needs doing?<span v-if="assignee" class="ml-2 text-sm font-normal text-muted">For {{ assignee.id === user?.id ? 'you' : assignee.name }}</span></label>
     <div class="mt-2.5 flex gap-2">
       <input :id="id" ref="input" v-model="title" type="text" maxlength="255" autocomplete="off" class="field-input min-w-0 flex-1" :aria-describedby="error ? `${id}-error` : undefined" />
       <button type="submit" class="btn-primary shrink-0" :disabled="saving || !title.trim()">{{ saving ? 'Adding…' : 'Add' }}</button>
