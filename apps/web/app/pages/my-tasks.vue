@@ -195,8 +195,6 @@ async function onAdded() {
           </template>
         </div>
 
-        <p v-if="error" role="alert" class="mt-5 rounded-[10px] bg-danger/10 px-4 py-2.5 text-sm text-danger">{{ error }}</p>
-
         <div class="mt-7">
         <!-- Calendar -->
         <template v-if="calendarView">
@@ -255,6 +253,8 @@ async function onAdded() {
           </section>
         </div>
 
+        <StageLegend v-if="!calendarView && tab === 'open' && visible.length" class="mt-10" />
+
         <p v-if="!calendarView && tab === 'done' && !filtered && current.data.value.length >= 100" class="mt-6 text-sm text-muted">Showing your 100 most recently completed tasks.</p>
 
         <!-- Tasks without anyone, while there's room on your list -->
@@ -277,7 +277,7 @@ async function onAdded() {
 
     <TaskPanel :task="openedTask" :today="today" @close="close()" @changed="reload" @finish="finishOpened" @delete="deleteTask(openedTask)" />
 
-    <UndoNotice :pending="pendingDelete" :finished="finished" :error="undoError" @undo-finish="undoFinish" @undo-delete="undo" @dismiss="undoError = ''" />
+    <UndoNotice :pending="pendingDelete" :finished="finished" :error="error || undoError" @undo-finish="undoFinish" @undo-delete="undo" @dismiss="error = undoError = ''" />
     <TaskFormModal :open="dialog.open" :default-due-date="dialog.dueDate" assign-to-me @close="dialog.open = false" @saved="onAdded" />
   </div>
 </template>

@@ -1,8 +1,8 @@
 <!--
   Notices at the bottom of the screen, one above the other: "Finished … ·
   Undo" (useTaskChanges), "Deleted … · Undo" (useUndoableDelete), "Added to … ·
-  Show" for a new task the list doesn't show (useAddedTask), or an error if a
-  delete failed.
+  Show" for a new task the list doesn't show (useAddedTask), or an error, which
+  stays until it's dismissed or something else is changed.
   Announced to screen readers. An Undo only takes keyboard focus when the
   change left focus nowhere (the task's own button is gone).
 -->
@@ -27,6 +27,11 @@ const notices = computed(() => [
 async function takeFocus(key) {
   await nextTick()
   if (document.activeElement === document.body) root.value?.querySelector(`[data-notice="${key}"] button`)?.focus()
+}
+async function dismiss() {
+  emit('dismiss')
+  await nextTick()
+  if (focusIsNowhere()) focusPage()
 }
 watch(() => props.finished, now => { if (now.length) takeFocus('finished') })
 watch(() => props.pending, now => { if (now) takeFocus('deleted') })
@@ -57,12 +62,12 @@ watch(() => props.pending, now => { if (now) takeFocus('deleted') })
           </button>
         </div>
         <div
-          v-if="error" key="error"
+          v-if="error" key="error" data-notice="error"
           class="pointer-events-auto flex max-w-[min(28rem,100%)] items-center gap-3 rounded-xl border border-border bg-surface px-4 py-2.5 text-sm shadow-lg shadow-black/15"
         >
           <span class="material-symbols-outlined text-[20px] text-danger" aria-hidden="true">error</span>
-          <p class="min-w-0 text-fg">{{ error }}</p>
-          <button type="button" class="ml-auto shrink-0 rounded-md p-1 text-muted hover:bg-surface-2 hover:text-fg" aria-label="Dismiss" @click="emit('dismiss')">
+          <p class="line-clamp-3 min-w-0 text-fg [overflow-wrap:anywhere]">{{ error }}</p>
+          <button type="button" class="-mr-2 ml-auto flex size-10 shrink-0 items-center justify-center rounded-md text-muted hover:bg-surface-2 hover:text-fg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent" aria-label="Dismiss" @click="dismiss">
             <span class="material-symbols-outlined text-[18px]" aria-hidden="true">close</span>
           </button>
         </div>

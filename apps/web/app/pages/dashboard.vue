@@ -1,7 +1,7 @@
 <!--
   Home: what's late and due today in one sentence, then every open task in
   your projects by due date. ?who= keeps only one person's: "me", "none" or
-  someone's id.
+  someone's id. The last choice is remembered until the browser closes.
 -->
 <script setup>
 definePageMeta({ middleware: 'auth' })
@@ -11,15 +11,24 @@ const route = useRoute()
 const { user } = useAuth()
 const today = useToday()
 const { data, error, refresh } = useFetch('/timeline', { baseURL: useRuntimeConfig().public.apiBase, headers: useApiHeaders(), deep: true })
-const { refresh: refreshTaskCounts } = useMyTaskCounts()
+const { counts, refresh: refreshTaskCounts } = useMyTaskCounts()
 const reload = () => Promise.all([refresh(), refreshTaskCounts()])
 
 const projects = computed(() => data.value?.projects ?? [])
 const allTasks = computed(() => (data.value?.tasks ?? []).filter(t => t.status !== 'done' && !isHidden(t.id)))
 
 // Whose tasks
-const who = computed(() => String(route.query.who ?? ''))
-const setWho = value => navigateTo({ query: { ...route.query, who: value || undefined } }, { replace: true })
+const savedWho = useCookie('tasklane-home-who', { default: () => '', sameSite: 'lax' })
+const who = computed(() => {
+  if (route.query.who !== undefined) return String(route.query.who)
+  const saved = String(savedWho.value ?? '')
+  // Someone without open tasks here (or from another account) isn't a choice
+  return ['me', 'none'].includes(saved) || people.value.some(p => String(p.id) === saved) ? saved : ''
+})
+function setWho(value) {
+  savedWho.value = value
+  return navigateTo({ query: { ...route.query, who: value || undefined } }, { replace: true })
+}
 const people = computed(() => {
   const byId = new Map()
   for (const t of data.value?.tasks ?? []) if (t.assignee && t.assignee.id !== user.value?.id) byId.set(t.assignee.id, t.assignee)
@@ -33,7 +42,11 @@ const tasks = computed(() => allTasks.value.filter((t) => {
 
 // "Two tasks are late, one is due today"
 const headline = computed(() => {
-  if (!tasks.value.length) return who.value === 'me' ? 'Nothing is on your plate' : 'Nothing to do yet'
+  if (!tasks.value.length) {
+    if (who.value) return who.value === 'me' ? 'Nothing is on your plate' : 'Nothing to do'
+    if (finished.value.length || counts.value?.done) return 'Everything is done'
+    return counts.value ? 'Nothing to do yet' : 'Nothing to do' // not known until the counts are here
+  }
   const late = tasks.value.filter(t => isTaskLate(t, today.value)).length
   const due = tasks.value.filter(t => t.due_on === today.value).length
   const say = (n, lower) => `${countWord(n, lower)}${lower ? '' : n === 1 ? ' task' : ' tasks'} ${n === 1 ? 'is' : 'are'}`
@@ -157,8 +170,6 @@ async function showAdded() {
 
           <p v-if="yours" class="mt-2 text-base text-muted">{{ yours }}</p>
 
-          <p v-if="changeError" role="alert" class="mt-5 rounded-[10px] bg-danger/10 px-4 py-2.5 text-sm text-danger">{{ changeError }}</p>
-
           <TaskQuickAdd v-if="few || adding" class="mt-7 max-w-xl" :projects="projects" :today="today" :assignee="addFor" :closable="!few" @added="onAdded" @details="addDetails" @close="adding = false" />
 
           <div class="task-list">
@@ -175,6 +186,7 @@ async function showAdded() {
           <button v-if="canHideLater" type="button" class="link-button -ml-2 mt-6" :aria-expanded="showLater" @click="showLater = !showLater">
             {{ showLater ? 'Hide what comes later' : `Show ${laterCount} more for later` }}
           </button>
+          <StageLegend v-if="tasks.length" class="mt-10" />
           <p v-if="who && !tasks.length" class="mt-7 text-base text-muted">
             No open tasks {{ who === 'none' ? 'are without anyone' : 'here' }}. <button type="button" class="link-button" @click="setWho('')">See everyone's</button>
           </p>
@@ -184,7 +196,7 @@ async function showAdded() {
 
     <TaskPanel :task="openedTask" :today="today" @close="close()" @changed="reload" @finish="finishOpened" @delete="deleteTask(openedTask)" />
 
-    <UndoNotice :pending="pendingDelete" :finished="finished" :added="added" :error="undoError" @undo-finish="undoFinish" @undo-delete="undo" @show-added="showAdded" @dismiss="undoError = ''" />
+    <UndoNotice :pending="pendingDelete" :finished="finished" :added="added" :error="changeError || undoError" @undo-finish="undoFinish" @undo-delete="undo" @show-added="showAdded" @dismiss="changeError = undoError = ''" />
     <TaskFormModal :open="dialog.open" :project="dialog.project" :default-title="dialog.title" :default-due-date="dialog.dueDate" :default-assignee-id="addFor?.id" @close="dialog.open = false" @saved="onDialogSaved" />
   </div>
 </template>

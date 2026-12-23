@@ -108,6 +108,11 @@ function setDue(value) {
   save({ due_date: value || null }, { due_on: value || null })
 }
 
+function putOff(days) {
+  setDue(shiftDay(props.today, days))
+  document.getElementById('panel-due')?.focus() // the button goes away
+}
+
 function onEdited() {
   editing.value = false
   load()
@@ -155,6 +160,12 @@ const field = 'field-input min-h-11 min-w-0 flex-1 !py-2'
             <label for="panel-due" :class="name">Due</label>
             <input id="panel-due" type="date" :value="full.due_on ?? ''" :class="field" @change="setDue($event.target.value)" />
             <span v-if="late" class="shrink-0 whitespace-nowrap font-semibold text-danger">{{ dueLabel(shown, today) }}</span>
+          </div>
+          <!-- Late: put it off without the date picker -->
+          <div v-if="late" class="-mt-1 mb-1 flex items-center gap-1 pl-[84px]">
+            <span class="text-muted">Move to</span>
+            <button type="button" class="link-button" @click="putOff(0)">today</button>
+            <button type="button" class="link-button" @click="putOff(1)">tomorrow</button>
           </div>
           <div :class="row">
             <label for="panel-who" :class="name">Who</label>

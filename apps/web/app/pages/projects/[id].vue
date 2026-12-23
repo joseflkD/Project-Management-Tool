@@ -260,7 +260,7 @@ async function onDrop() {
     refresh() // progress and done counts
     activityFeed.value?.refresh()
   } catch {
-    changeError.value = `Couldn't move ${task.code}. The board has been reloaded.`
+    changeError.value = `Couldn't move “${task.title}”. The board has been reloaded.`
     refreshTasks()
   }
 }
@@ -378,7 +378,6 @@ async function confirmDelete() {
               <button type="button" class="link-button" @click="clearFilters">Clear</button>
             </div>
             <p v-if="filtering" class="mt-3 text-sm text-muted" aria-live="polite">Showing {{ totalShown }} of {{ totalTasks }} {{ totalTasks === 1 ? 'task' : 'tasks' }}.</p>
-            <p v-if="changeError" role="alert" class="mt-4 rounded-[10px] bg-danger/10 px-4 py-2.5 text-sm text-danger">{{ changeError }}</p>
 
             <TaskCalendar
               v-if="view === 'calendar'" class="mt-6"
@@ -455,7 +454,7 @@ async function confirmDelete() {
 
       <TaskPanel :task="openedTask" :today="today" @close="close()" @changed="reload(); refreshLabels()" @finish="finishOpened" @delete="deleteTask(openedTask)" />
 
-      <UndoNotice :pending="pendingDelete" :finished="finished" :added="added" :error="undoError" @undo-finish="undoFinish" @undo-delete="undo" @show-added="showAdded" @dismiss="undoError = ''" />
+      <UndoNotice :pending="pendingDelete" :finished="finished" :added="added" :error="changeError || undoError" @undo-finish="undoFinish" @undo-delete="undo" @show-added="showAdded" @dismiss="changeError = undoError = ''" />
 
       <ProjectFormModal :open="showEdit" :project="project" @close="showEdit = false" @saved="onSaved" />
 
