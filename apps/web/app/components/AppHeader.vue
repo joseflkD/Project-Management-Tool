@@ -2,7 +2,8 @@
   The side menu on wide screens (lg): search, the main pages and your
   projects. Below that it's a bar along the top, and AppBottomNav has the
   pages. @new-task opens the dialog; on wide screens each page has its own
-  New task button.
+  New task button. The side menu can be minimized to icons, whose names show
+  beside them on hover and focus.
 -->
 <script setup>
 const emit = defineEmits(['new-task'])
@@ -21,31 +22,59 @@ watch(projectId, () => refresh())
 const current = computed(() => projects.value.filter(p => ['active', 'on_hold'].includes(p.status)))
 const pages = to => nav.value.find(i => i.to === to)
 
+// Minimized to icons, on wide screens. In a cookie, so the server draws it right.
+const compact = useCookie('tasklane-menu-small', { default: () => false, sameSite: 'lax', maxAge: 365 * 86400 })
+
 const linkClass = active => [
-  'flex min-h-10 items-center gap-2.5 rounded-xl px-3 text-base focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset',
+  'flex min-h-10 items-center gap-2.5 rounded-xl text-base focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset',
   active ? 'menu-tab focus-visible:ring-fg' : 'mr-3 text-white transition-colors hover:bg-white/10 focus-visible:ring-white',
+  // The current page's tab is 12px wider: the padding keeps its icon in line
+  compact.value ? ['justify-center', active && 'pr-3'] : 'px-3',
 ]
+
+// The name of the icon pointed at. One for the whole menu, placed by hand,
+// since the list scrolls and would cut off anything sticking out of it.
+const tip = ref(null) // { text, top, left }
+function showTip(e) {
+  if (e.type === 'pointerover' && e.pointerType !== 'mouse') return
+  const el = compact.value && e.target.closest('[data-tip]')
+  if (!el || (e.type === 'focusin' && !el.matches(':focus-visible')) || el.getAttribute('aria-expanded') === 'true') {
+    tip.value = null
+    return
+  }
+  const box = el.getBoundingClientRect()
+  tip.value = { text: el.dataset.tip, top: box.top + box.height / 2, left: box.right + 8 }
+}
+const hideTip = () => { tip.value = null }
+watch([() => route.fullPath, compact], hideTip)
 </script>
 
 <template>
-  <header class="relative z-30 flex h-16 shrink-0 items-center gap-1 bg-side px-4 text-white max-[340px]:px-3 sm:gap-2 sm:px-8 lg:h-dvh lg:w-60 lg:flex-col lg:items-stretch lg:gap-0 lg:px-3 lg:pb-4 lg:pt-5">
-    <NuxtLink to="/dashboard" aria-label="Tasklane home" class="mr-auto rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white lg:mb-4 lg:mr-0 lg:self-start lg:px-3 lg:py-1">
-      <BrandLogo on-side />
+  <header
+    :class="['relative z-30 flex h-16 shrink-0 items-center gap-1 bg-side px-4 text-white max-[340px]:px-3 sm:gap-2 sm:px-8 lg:h-dvh lg:flex-col lg:items-stretch lg:px-3 lg:pb-4 lg:pt-5', compact ? 'lg:w-[76px] lg:gap-1' : 'lg:w-60 lg:gap-0']"
+    @pointerover="showTip" @pointerleave="hideTip" @focusin="showTip" @focusout="hideTip" @click="hideTip" @keydown.esc="hideTip" @scroll.capture="hideTip"
+  >
+    <NuxtLink
+      to="/dashboard" aria-label="Tasklane home"
+      :class="['mr-auto rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white lg:mr-0 lg:py-1', compact ? 'lg:mb-2 lg:self-center lg:px-1.5' : 'lg:mb-4 lg:self-start lg:px-3']"
+    >
+      <BrandLogo on-side :compact="compact" />
     </NuxtLink>
 
-    <GlobalSearch />
-    <NotificationBell />
+    <GlobalSearch :compact="compact" />
+    <NotificationBell :compact="compact" />
 
     <div class="no-scrollbar -mr-3 mt-1 hidden min-h-0 flex-1 overflow-y-auto py-4 lg:block">
       <nav aria-label="Main">
         <NuxtLink
           v-for="item in ['/dashboard', '/my-tasks'].map(pages)" :key="item.to" :to="item.to"
           :aria-current="item.active ? 'page' : undefined"
-          :class="linkClass(item.active)"
+          :class="linkClass(item.active)" :data-tip="item.badge ? `${item.label}, ${item.badge} open` : item.label"
         >
-          {{ item.label }}
+          <span class="material-symbols-outlined text-[22px]" aria-hidden="true">{{ item.icon }}</span>
+          <span :class="compact && 'sr-only'">{{ item.label }}</span>
           <template v-if="item.badge">
-            <span class="ml-auto text-sm font-normal tabular-nums" aria-hidden="true">{{ item.badge }}</span>
+            <span v-if="!compact" class="ml-auto text-sm font-normal tabular-nums" aria-hidden="true">{{ item.badge }}</span>
             <span class="sr-only">, {{ item.badge }} open</span>
           </template>
         </NuxtLink>
@@ -54,18 +83,24 @@ const linkClass = active => [
       <nav aria-label="Projects" class="mt-5">
         <NuxtLink
           to="/projects" :aria-current="route.path === '/projects' ? 'page' : undefined"
-          :class="linkClass(route.path === '/projects')"
-        >Projects</NuxtLink>
+          :class="linkClass(route.path === '/projects')" data-tip="Projects"
+        >
+          <span class="material-symbols-outlined text-[22px]" aria-hidden="true">{{ pages('/projects').icon }}</span>
+          <span :class="compact && 'sr-only'">Projects</span>
+        </NuxtLink>
         <NuxtLink
           v-for="p in current" :key="p.id" :to="`/projects/${p.id}`"
           :aria-current="projectId === p.id ? 'page' : undefined"
-          :class="[linkClass(projectId === p.id), laneClass(p.color), projectId !== p.id && 'on-side']"
+          :class="[linkClass(projectId === p.id), laneClass(p.color), projectId !== p.id && 'on-side']" :data-tip="p.name"
         >
-          <span class="size-[9px] shrink-0 rounded-full bg-lane-strong" aria-hidden="true"></span>
-          <span class="truncate" :title="p.name">{{ p.name }}</span>
+          <!-- Minimized, the first letters of its key: a dot alone wouldn't tell projects apart -->
+          <span v-if="compact" class="flex h-7 min-w-8 items-center justify-center rounded-lg bg-lane-soft px-1 text-xs font-semibold" aria-hidden="true">{{ p.key.slice(0, 3) }}</span>
+          <span v-else class="flex w-[22px] shrink-0 justify-center" aria-hidden="true"><span class="size-[9px] rounded-full bg-lane-strong"></span></span>
+          <span :class="compact ? 'sr-only' : 'truncate'" :title="compact ? undefined : p.name">{{ p.name }}</span>
         </NuxtLink>
-        <NuxtLink to="/projects?new=1" :class="linkClass(false)">
-          <span class="material-symbols-outlined -ml-1 -mr-1 text-[18px]" aria-hidden="true">add</span>New project
+        <NuxtLink to="/projects?new=1" :class="linkClass(false)" data-tip="New project">
+          <span class="material-symbols-outlined w-[22px] text-center text-[20px]" aria-hidden="true">add</span>
+          <span :class="compact && 'sr-only'">New project</span>
         </NuxtLink>
       </nav>
 
@@ -73,14 +108,31 @@ const linkClass = active => [
         <NuxtLink
           v-for="item in ['/team', '/reports'].map(pages)" :key="item.to" :to="item.to"
           :aria-current="item.active ? 'page' : undefined"
-          :class="linkClass(item.active)"
-        >{{ item.label }}</NuxtLink>
+          :class="linkClass(item.active)" :data-tip="item.label"
+        >
+          <span class="material-symbols-outlined text-[22px]" aria-hidden="true">{{ item.icon }}</span>
+          <span :class="compact && 'sr-only'">{{ item.label }}</span>
+        </NuxtLink>
       </nav>
     </div>
+
+    <button
+      type="button" data-tip="Expand menu"
+      :class="['hidden min-h-11 shrink-0 items-center gap-2.5 rounded-xl text-base text-white transition-colors hover:bg-white/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-white lg:flex', compact ? 'justify-center' : 'px-3']"
+      @click="compact = !compact"
+    >
+      <span class="material-symbols-outlined text-[22px]" aria-hidden="true">{{ compact ? 'left_panel_open' : 'left_panel_close' }}</span>
+      <span :class="compact && 'sr-only'">{{ compact ? 'Expand menu' : 'Minimize menu' }}</span>
+    </button>
 
     <button v-if="!projectId" type="button" class="btn-primary w-11 shrink-0 !px-0 lg:hidden" aria-label="New task" @click="emit('new-task')">
       <span class="material-symbols-outlined text-[20px]" aria-hidden="true">add</span>
     </button>
-    <AccountMenu />
+    <AccountMenu :compact="compact" />
+
+    <span
+      v-if="tip" aria-hidden="true" :style="{ top: `${tip.top}px`, left: `${tip.left}px` }"
+      class="pointer-events-none fixed z-50 hidden max-w-64 -translate-y-1/2 truncate rounded-lg bg-fg px-2.5 py-1.5 text-sm font-medium text-bg shadow-lg shadow-black/20 lg:block"
+    >{{ tip.text }}</span>
   </header>
 </template>
