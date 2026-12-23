@@ -7,10 +7,13 @@
   Below lg it's an icon button that opens the field over the top bar.
 -->
 <script setup>
+const props = defineProps({ compact: Boolean }) // the minimized side menu: an icon there too
+
 const { request } = useApi()
 const router = useRouter()
 
 const input = ref(null)
+const icon = ref(null)       // the button that opens the field
 const query = ref('')
 const results = ref(null)     // { tasks, projects } for `searched`
 const searched = ref('')
@@ -18,7 +21,7 @@ const loading = ref(false)
 const failed = ref(false)
 const open = ref(false)       // results panel
 const active = ref(-1)        // index into `options`
-const phoneOpen = ref(false)  // phones: field shown over the header
+const popped = ref(false)     // from the icon: over the header on phones, beside the menu when it's minimized
 
 const MIN_LENGTH = 2
 const listId = 'global-search-results'
@@ -78,7 +81,7 @@ function go(option) {
 function close() {
   open.value = false
   active.value = -1
-  if (phoneOpen.value) phoneOpen.value = false
+  if (popped.value) popped.value = false
 }
 
 function onKeydown(e) {
@@ -100,7 +103,8 @@ function onKeydown(e) {
       query.value = ''
     } else {
       close()
-      input.value?.blur()
+      if (props.compact) icon.value?.focus()
+      else input.value?.blur()
     }
   }
 }
@@ -112,7 +116,7 @@ function onFocusOut(e) {
 
 // "/" or Ctrl/Cmd+K focuses the search, unless you're typing somewhere else
 async function focusSearch() {
-  phoneOpen.value = window.matchMedia('(max-width: 1023px)').matches
+  popped.value = props.compact || window.matchMedia('(max-width: 1023px)').matches
   await nextTick()
   input.value?.focus()
   input.value?.select()
@@ -133,31 +137,35 @@ onBeforeUnmount(() => {
 
 // A different page closes everything
 const route = useRoute()
-watch(() => route.fullPath, () => { open.value = false; phoneOpen.value = false })
+watch(() => route.fullPath, () => { open.value = false; popped.value = false })
 </script>
 
 <template>
-  <div class="flex justify-end lg:w-full">
-    <!-- Phones: an icon that opens the field -->
+  <div :class="['flex justify-end lg:w-full', compact && 'lg:relative lg:justify-center']">
+    <!-- Phones and the minimized menu: an icon that opens the field -->
     <button
-      v-if="!phoneOpen"
+      v-if="!popped || compact"
+      ref="icon"
       type="button"
-      class="inline-flex size-11 items-center justify-center rounded-[10px] text-white transition-colors hover:bg-white/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white lg:hidden"
-      aria-label="Search"
-      @click="focusSearch"
+      class="inline-flex size-11 items-center justify-center rounded-[10px] text-white transition-colors hover:bg-white/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white"
+      :class="!compact && 'lg:hidden'"
+      aria-label="Search" :data-tip="popped ? undefined : 'Search'"
+      @mousedown="popped && $event.preventDefault()"
+      @click="popped ? close() : focusSearch()"
     >
       <span class="material-symbols-outlined text-[22px]" aria-hidden="true">search</span>
     </button>
 
     <div
       :class="[
-        phoneOpen ? 'fixed inset-x-0 top-0 z-50 flex h-16 items-center gap-2 bg-bg px-4 sm:px-8' : 'relative hidden w-full lg:block',
+        popped ? 'fixed inset-x-0 top-0 z-50 flex h-16 items-center gap-2 bg-bg px-4 sm:px-8' : ['relative hidden w-full', !compact && 'lg:block'],
+        popped && compact && 'lg:absolute lg:inset-x-auto lg:-top-2.5 lg:left-full lg:ml-3 lg:w-[26rem] lg:rounded-2xl lg:border lg:border-border lg:bg-surface lg:px-2.5 lg:shadow-xl lg:shadow-black/20',
       ]"
       @focusout="onFocusOut"
     >
       <label class="relative block w-full">
         <span class="sr-only">Search tasks and projects</span>
-        <span class="pointer-events-none absolute inset-y-0 left-0 flex items-center pl-3 text-muted lg:text-white">
+        <span class="pointer-events-none absolute inset-y-0 left-0 flex items-center pl-3 text-muted" :class="!compact && 'lg:text-white'">
           <span class="material-symbols-outlined text-[20px]" aria-hidden="true">search</span>
         </span>
         <input
@@ -172,15 +180,16 @@ watch(() => route.fullPath, () => { open.value = false; phoneOpen.value = false 
           aria-autocomplete="list"
           :aria-activedescendant="active >= 0 ? options[active]?.id : undefined"
           placeholder="Search"
-          class="min-h-11 w-full rounded-[10px] border border-border bg-bg py-2 pl-10 pr-10 text-sm text-fg placeholder:text-muted transition-colors focus:border-accent focus:outline-none focus:ring-1 focus:ring-accent lg:border-transparent lg:bg-white/10 lg:text-white lg:placeholder:text-white/85 lg:focus:border-white lg:focus:ring-white"
+          class="min-h-11 w-full rounded-[10px] border border-border bg-bg py-2 pl-10 pr-10 text-sm text-fg placeholder:text-muted transition-colors focus:border-accent focus:outline-none focus:ring-1 focus:ring-accent"
+          :class="!compact && 'lg:border-transparent lg:bg-white/10 lg:text-white lg:placeholder:text-white/85 lg:focus:border-white lg:focus:ring-white'"
           @focus="open = true"
           @input="open = true"
           @keydown="onKeydown"
         />
-        <kbd v-if="!query" class="pointer-events-none absolute inset-y-0 right-2 my-auto hidden h-6 items-center rounded-md border border-border px-1.5 font-sans text-xs text-muted md:flex lg:border-white/40 lg:text-white" aria-hidden="true">/</kbd>
+        <kbd v-if="!query" class="pointer-events-none absolute inset-y-0 right-2 my-auto hidden h-6 items-center rounded-md border border-border px-1.5 font-sans text-xs text-muted md:flex" :class="compact ? '' : 'lg:border-white/40 lg:text-white'" aria-hidden="true">/</kbd>
       </label>
       <button
-        v-if="phoneOpen"
+        v-if="popped"
         type="button"
         class="shrink-0 rounded-lg px-2 py-2 text-sm font-medium text-muted hover:text-fg"
         @click="query = ''; close()"
@@ -193,7 +202,7 @@ watch(() => route.fullPath, () => { open.value = false; phoneOpen.value = false 
         v-show="showPanel"
         :class="[
           'absolute z-50 mt-2 text-fg max-h-[min(70vh,480px)] overflow-y-auto overscroll-contain rounded-2xl border border-border bg-surface p-1 shadow-xl shadow-black/20',
-          phoneOpen ? 'inset-x-3 top-full' : 'left-0 top-full w-[26rem]',
+          popped ? ['inset-x-3 top-full', compact && 'lg:inset-x-0'] : 'left-0 top-full w-[26rem]',
         ]"
       >
         <ul :id="listId" role="listbox" aria-label="Search results">

@@ -4,6 +4,8 @@
   one does, or "Mark all as read".
 -->
 <script setup>
+defineProps({ compact: Boolean }) // the minimized side menu: under the logo, its list to the right
+
 const { items, unread, failed, refresh, markRead, markAllRead } = useNotifications()
 const { open, root, button, onFocusOut, onKeydown } = useDisclosure()
 
@@ -36,11 +38,11 @@ watch(unread, (now, before) => {
 </script>
 
 <template>
-  <div ref="root" class="shrink-0 lg:absolute lg:right-3 lg:top-[17px]" @focusout="onFocusOut" @keydown="onKeydown">
+  <div ref="root" :class="['shrink-0', compact ? 'lg:relative lg:self-center' : 'lg:absolute lg:right-3 lg:top-[17px]']" @focusout="onFocusOut" @keydown="onKeydown">
     <button
       ref="button" type="button"
       :class="['relative flex size-11 items-center justify-center rounded-[10px] text-white transition-colors hover:bg-white/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white', open && 'bg-white/15']"
-      :aria-expanded="open" aria-controls="notifications-panel" :aria-label="label" @click="toggle"
+      :aria-expanded="open" aria-controls="notifications-panel" :aria-label="label" :data-tip="label" @click="toggle"
     >
       <span class="material-symbols-outlined text-[22px]" aria-hidden="true">notifications</span>
       <span v-if="unread" class="absolute right-0.5 top-0.5 flex h-[18px] min-w-[18px] items-center justify-center rounded-full bg-sun px-1 text-xs font-semibold tabular-nums text-on-sun" aria-hidden="true">{{ unread > 99 ? '99+' : unread }}</span>
@@ -49,7 +51,8 @@ watch(unread, (now, before) => {
 
     <section
       v-if="open" id="notifications-panel" aria-labelledby="notifications-heading"
-      class="custom-scrollbar fixed inset-x-2 top-[68px] z-50 max-h-[min(72dvh,560px)] overflow-y-auto overscroll-contain rounded-2xl border border-border bg-surface p-2 text-fg shadow-xl shadow-black/15 sm:absolute sm:inset-x-auto sm:right-8 sm:w-[384px] lg:left-0 lg:right-auto lg:top-full lg:mt-2"
+      class="custom-scrollbar fixed inset-x-2 top-[68px] z-50 max-h-[min(72dvh,560px)] overflow-y-auto overscroll-contain rounded-2xl border border-border bg-surface p-2 text-fg shadow-xl shadow-black/15 sm:absolute sm:inset-x-auto sm:right-8 sm:w-[384px] lg:right-auto"
+      :class="compact ? 'lg:left-full lg:top-0 lg:ml-3' : 'lg:left-0 lg:top-full lg:mt-2'"
     >
       <div class="flex min-h-11 items-center justify-between gap-3 px-2.5">
         <h2 id="notifications-heading" class="section-title">Notifications</h2>
