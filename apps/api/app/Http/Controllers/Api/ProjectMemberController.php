@@ -9,6 +9,7 @@ use App\Models\Activity;
 use App\Models\Project;
 use App\Models\ProjectInvitation;
 use App\Models\User;
+use App\Models\UserNotification;
 use App\Support\InvitationMailer;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -36,6 +37,7 @@ class ProjectMemberController extends Controller
         if ($member = $request->member()) {
             $project->members()->attach($member, ['role' => 'member']);
             Activity::record($request->user(), $project, 'member.added', properties: ['member' => ['id' => $member->id, 'name' => $member->name]]);
+            UserNotification::addedToProject($request->user(), $project, $member);
 
             return response()->json([
                 ...$this->present($request, $project)->resolve($request),

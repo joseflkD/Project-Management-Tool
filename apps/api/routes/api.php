@@ -6,6 +6,7 @@ use App\Http\Controllers\Api\AuthController;
 use App\Http\Controllers\Api\ChecklistItemController;
 use App\Http\Controllers\Api\DashboardController;
 use App\Http\Controllers\Api\LabelController;
+use App\Http\Controllers\Api\NotificationController;
 use App\Http\Controllers\Api\PasswordResetController;
 use App\Http\Controllers\Api\ProjectController;
 use App\Http\Controllers\Api\ProjectInvitationController;
@@ -70,6 +71,10 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::post('tasks/{task}/comments', [TaskCommentController::class, 'store'])->whereNumber('task')->middleware('throttle:30,1');
     Route::patch('comments/{comment}', [TaskCommentController::class, 'update'])->whereNumber('comment')->middleware('throttle:30,1');
     Route::delete('comments/{comment}', [TaskCommentController::class, 'destroy'])->whereNumber('comment');
+
+    Route::get('notifications', [NotificationController::class, 'index']);
+    Route::post('notifications/read-all', [NotificationController::class, 'readAll']);
+    Route::post('notifications/{notification}/read', [NotificationController::class, 'read'])->whereNumber('notification');
 
     Route::get('team', [TeamController::class, 'index']);
     Route::get('team/{user}/tasks', [TeamController::class, 'tasks'])->whereNumber('user');

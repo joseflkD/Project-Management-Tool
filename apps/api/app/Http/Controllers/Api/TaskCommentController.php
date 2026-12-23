@@ -7,6 +7,7 @@ use App\Http\Resources\TaskCommentResource;
 use App\Models\Activity;
 use App\Models\Task;
 use App\Models\TaskComment;
+use App\Models\UserNotification;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
 use Illuminate\Http\Response;
@@ -38,6 +39,7 @@ class TaskCommentController extends Controller
         $comment = DB::transaction(function () use ($request, $task, $body) {
             $comment = $task->comments()->create(['user_id' => $request->user()->id, 'body' => $body]);
             Activity::record($request->user(), $task->project, 'task.commented', $task);
+            UserNotification::taskCommented($request->user(), $task, $comment);
 
             return $comment;
         });
