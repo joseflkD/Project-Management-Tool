@@ -46,6 +46,10 @@ export function useTaskChanges(reload: () => unknown, list: () => any[]) {
     error.value = ''
     setSaving(task.id, true)
     running++
+    // A new date or stage can move its row to another group: keep focus on it
+    if (document.activeElement !== document.body && ('due_date' in fields || (fields.status && fields.status !== 'done'))) {
+      nextTick(() => { if (document.activeElement === document.body) focusTask(task.id) })
+    }
 
     // One save at a time for each task, so a quick undo can't arrive first
     const earlier = inFlight.get(task.id)
@@ -62,8 +66,8 @@ export function useTaskChanges(reload: () => unknown, list: () => any[]) {
         Object.assign(task, before)
         forgetFinished(task.id)
         error.value = e?.statusCode === 403
-          ? `You're not on ${task.code}'s project any more, so it can't be changed.`
-          : `Couldn't change ${task.code}. Please try again.`
+          ? `You're not on the project of “${task.title}” any more, so it can't be changed.`
+          : `Couldn't save “${task.title}”. Please try again.`
         return false
       }
     })()

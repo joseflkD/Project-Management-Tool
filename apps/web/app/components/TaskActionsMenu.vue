@@ -1,6 +1,6 @@
 <!--
-  The "⋯" menu on a task: open it, move it to another column, change its
-  priority, assign it to yourself or unassign it, copy its link, delete it.
+  The "⋯" menu on a task: open it, move it to tomorrow, change its stage
+  or priority, assign it to yourself or unassign it, copy its link, delete it.
   The parent does the saving: `change` gets the fields to PATCH, e.g.
   { status: 'done' }, and `delete` asks for the task to be deleted.
 
@@ -33,7 +33,10 @@ const mine = computed(() => user.value && props.task.assignee?.id === user.value
 /** The menu's items, in order; dividers between groups. */
 const items = computed(() => [
   { key: 'open', label: 'Open task', icon: 'open_in_new', run: () => emit('open') },
-  { divider: true, heading: 'Move to' },
+  ...props.task.status !== 'done' && props.task.due_on !== localDate(1)
+    ? [{ key: 'tomorrow', label: 'Move to tomorrow', icon: 'event_upcoming', run: () => emit('change', { due_date: localDate(1) }) }]
+    : [],
+  { divider: true, heading: 'Stage' },
   ...TASK_COLUMNS.map(s => ({
     key: `status-${s.value}`,
     label: s.label,

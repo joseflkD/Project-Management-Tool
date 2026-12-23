@@ -37,8 +37,8 @@ export function useUndoableDelete(seconds = 6) {
       if (e?.statusCode === 404) return p.onDeleted?.() // already gone
       setHidden(p.task.id, false)
       error.value = e?.statusCode === 403
-        ? `You can't delete ${p.task.code}.`
-        : `Couldn't delete ${p.task.code}, so it's back. Please try again.`
+        ? `You can't delete “${p.task.title}”.`
+        : `Couldn't delete “${p.task.title}”, so it's back. Please try again.`
     }
   }
 
