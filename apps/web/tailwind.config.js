@@ -21,6 +21,7 @@ export default {
         'in-out-strong': 'cubic-bezier(0.77, 0, 0.175, 1)',
       },
       colors: {
+        page: token('page'),
         bg: token('bg'),
         surface: token('surface'),
         'surface-2': token('surface-2'),
@@ -35,6 +36,8 @@ export default {
         brand: token('brand'),
         lane: { soft: token('lane-soft'), strong: token('lane-strong') },
         soft: token('soft'),
+        sun: { DEFAULT: token('sun'), hover: token('sun-hover') },
+        'on-sun': token('on-sun'),
         side: token('side'),
         track: token('track'),
         success: token('success'),

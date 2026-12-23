@@ -219,7 +219,7 @@ async function onAdded() {
         </template>
 
         <!-- Loading -->
-        <div v-else-if="current.pending.value && !current.data.value.length" class="space-y-3">
+        <div v-else-if="current.pending.value && !current.data.value.length" class="card space-y-3">
           <div v-for="n in 4" :key="n" class="h-10 animate-pulse rounded-[10px] bg-surface-2"></div>
         </div>
 
@@ -231,7 +231,7 @@ async function onAdded() {
         </div>
 
         <!-- Nothing at all -->
-        <div v-else-if="!current.data.value.length">
+        <div v-else-if="!current.data.value.length" class="card">
           <p class="section-title">{{ tab === 'open' ? 'Nothing is on your plate.' : 'Nothing finished yet.' }}</p>
           <p class="mt-1.5 max-w-xl text-base text-muted">
             {{ tab === 'done' ? 'Tasks you finish show up here.' : unclaimed.length ? 'Take one of the tasks below, or add your own.' : 'Tasks assigned to you show up here, soonest due first.' }}
@@ -241,8 +241,8 @@ async function onAdded() {
         <p v-else-if="!visible.length && filtered" class="text-base text-muted">No tasks match.</p>
 
         <!-- Open, by due date; or done, newest first -->
-        <div v-else class="task-list space-y-8">
-          <section v-for="g in tab === 'open' ? groups : [{ key: 'done', tasks: visible }]" :key="g.key" :aria-label="g.label ?? 'Done'">
+        <div v-else class="task-list space-y-5">
+          <section v-for="g in tab === 'open' ? groups : [{ key: 'done', tasks: visible }]" :key="g.key" :aria-label="g.label ?? 'Done'" class="card">
             <h2 v-if="g.label" class="section-title mb-1.5">{{ g.label }}</h2>
             <ul>
               <TaskRow
@@ -258,10 +258,10 @@ async function onAdded() {
         <p v-if="!calendarView && tab === 'done' && !filtered && current.data.value.length >= 100" class="mt-6 text-sm text-muted">Showing your 100 most recently completed tasks.</p>
 
         <!-- Tasks without anyone, while there's room on your list -->
-        <section v-if="unclaimed.length" class="mt-10" aria-labelledby="unclaimed-heading">
+        <section v-if="unclaimed.length" class="card mt-5" aria-labelledby="unclaimed-heading">
           <h2 id="unclaimed-heading" tabindex="-1" class="section-title mb-1.5 outline-none">Nobody has these yet</h2>
           <ul>
-            <li v-for="t in unclaimed.slice(0, 5)" :key="t.id" :data-task-id="t.id" class="flex items-center justify-between gap-4 border-b border-border py-2">
+            <li v-for="t in unclaimed.slice(0, 5)" :key="t.id" :data-task-id="t.id" class="flex items-center justify-between gap-4 border-b border-border py-2 last:border-b-0">
               <button type="button" class="task-open !min-h-0 !py-1" @click="openTask(t)">
                 <span class="task-title">{{ t.title }}</span>
                 <span class="mt-0.5 block text-sm text-muted">{{ t.project.name }}, {{ duePhrase(t, today) }}</span>

@@ -2,6 +2,7 @@
   Home: what's late and due today in one sentence, then every open task in
   your projects by due date. ?who= keeps only one person's: "me", "none" or
   someone's id. The last choice is remembered until the browser closes.
+  Beside them: the week ahead, for the same people, and everyone's progress.
 -->
 <script setup>
 definePageMeta({ middleware: 'auth' })
@@ -12,7 +13,9 @@ const { user } = useAuth()
 const today = useToday()
 const { data, error, refresh } = useFetch('/timeline', { baseURL: useRuntimeConfig().public.apiBase, headers: useApiHeaders(), deep: true })
 const { counts, refresh: refreshTaskCounts } = useMyTaskCounts()
-const reload = () => Promise.all([refresh(), refreshTaskCounts()])
+const { data: navProjects, refresh: refreshProgress } = useNavProjects()
+const underway = computed(() => navProjects.value.filter(p => ['active', 'on_hold'].includes(p.status)))
+const reload = () => Promise.all([refresh(), refreshTaskCounts(), refreshProgress()])
 
 const projects = computed(() => data.value?.projects ?? [])
 const allTasks = computed(() => (data.value?.tasks ?? []).filter(t => t.status !== 'done' && !isHidden(t.id)))
@@ -136,7 +139,7 @@ async function showAdded() {
 <template>
   <div class="flex items-start">
     <div class="page min-w-0 flex-1">
-      <div class="max-w-[840px]">
+      <div class="home max-w-[1160px]">
         <div v-if="error && !data" class="pt-16 text-center">
           <p class="section-title">Couldn't load your tasks.</p>
           <button type="button" class="btn-secondary mt-4" @click="refresh()">Try again</button>
@@ -170,26 +173,34 @@ async function showAdded() {
 
           <p v-if="yours" class="mt-2 text-base text-muted">{{ yours }}</p>
 
-          <TaskQuickAdd v-if="few || adding" class="mt-7 max-w-xl" :projects="projects" :today="today" :assignee="addFor" :closable="!few" @added="onAdded" @details="addDetails" @close="adding = false" />
+          <div class="home-columns mt-6">
+            <div class="space-y-5">
+              <TaskQuickAdd v-if="few || adding" class="card" :projects="projects" :today="today" :assignee="addFor" :closable="!few" @added="onAdded" @details="addDetails" @close="adding = false" />
 
-          <div class="task-list">
-            <section v-for="g in shownGroups" :key="g.key" :aria-labelledby="`due-${g.key}`" class="mt-8">
-              <h2 :id="`due-${g.key}`" class="section-title mb-1.5">{{ g.label }}</h2>
-              <ul>
-                <TaskRow
-                  v-for="t in g.tasks" :key="t.id" :task="t" :today="today" :current="openedTask?.id === t.id" :highlight="highlighted === t.id" :saving="saving.has(t.id)"
-                  @open="open(t)" @change="change(t, $event)" @delete="deleteTask(t)"
-                />
-              </ul>
-            </section>
+              <div v-if="shownGroups.length" class="task-list space-y-5">
+                <section v-for="g in shownGroups" :key="g.key" :aria-labelledby="`due-${g.key}`" class="card">
+                  <h2 :id="`due-${g.key}`" class="section-title mb-1.5">{{ g.label }}</h2>
+                  <ul>
+                    <TaskRow
+                      v-for="t in g.tasks" :key="t.id" :task="t" :today="today" :current="openedTask?.id === t.id" :highlight="highlighted === t.id" :saving="saving.has(t.id)"
+                      @open="open(t)" @change="change(t, $event)" @delete="deleteTask(t)"
+                    />
+                  </ul>
+                </section>
+              </div>
+              <button v-if="canHideLater" type="button" class="link-button" :aria-expanded="showLater" @click="showLater = !showLater">
+                {{ showLater ? 'Hide what comes later' : `Show ${laterCount} more for later` }}
+              </button>
+              <StageLegend v-if="tasks.length" />
+              <p v-if="who && !tasks.length" class="text-base text-muted">
+                No open tasks {{ who === 'none' ? 'are without anyone' : 'here' }}. <button type="button" class="link-button" @click="setWho('')">See everyone's</button>
+              </p>
+            </div>
+            <aside class="space-y-5" aria-label="At a glance">
+              <WeekStrip v-if="tasks.length" :tasks="tasks" :today="today" @open="open" />
+              <ProjectProgress v-if="underway.length" :projects="underway" />
+            </aside>
           </div>
-          <button v-if="canHideLater" type="button" class="link-button -ml-2 mt-6" :aria-expanded="showLater" @click="showLater = !showLater">
-            {{ showLater ? 'Hide what comes later' : `Show ${laterCount} more for later` }}
-          </button>
-          <StageLegend v-if="tasks.length" class="mt-10" />
-          <p v-if="who && !tasks.length" class="mt-7 text-base text-muted">
-            No open tasks {{ who === 'none' ? 'are without anyone' : 'here' }}. <button type="button" class="link-button" @click="setWho('')">See everyone's</button>
-          </p>
         </template>
       </div>
     </div>

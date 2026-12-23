@@ -337,13 +337,13 @@ async function confirmDelete() {
     </div>
 
     <div v-else-if="!project" class="page" aria-hidden="true">
-      <div class="h-40 max-w-[740px] animate-pulse rounded-[18px] bg-surface-2"></div>
-      <div v-for="n in 5" :key="n" class="mt-3 h-10 max-w-[740px] animate-pulse rounded-[10px] bg-surface-2"></div>
+      <div class="h-40 max-w-[780px] animate-pulse rounded-[18px] bg-surface-2"></div>
+      <div v-for="n in 5" :key="n" class="mt-3 h-10 max-w-[780px] animate-pulse rounded-[10px] bg-surface-2"></div>
     </div>
 
     <div v-else class="flex items-start">
       <div class="page min-w-0 flex-1">
-        <div :class="view === 'list' && 'max-w-[740px]'">
+        <div :class="view === 'list' && 'max-w-[780px]'">
           <header class="rounded-[18px] bg-lane-soft px-5 py-5 text-fg sm:px-7 sm:py-6">
             <h1 class="page-title [overflow-wrap:anywhere]">{{ project.name }}</h1>
             <p v-if="project.description" class="mt-2 max-w-2xl whitespace-pre-line text-base">{{ project.description }}</p>
@@ -444,9 +444,9 @@ async function confirmDelete() {
 
             <!-- List -->
             <template v-else>
-              <TaskQuickAdd v-if="addForm" class="mt-7 max-w-xl" :projects="[project]" :today="today" :assignee="addFor" :closable="!few" @added="onAdded" @details="newTask" @close="adding = false" />
+              <TaskQuickAdd v-if="addForm" class="card mt-5" :projects="[project]" :today="today" :assignee="addFor" :closable="!few" @added="onAdded" @details="newTask" @close="adding = false" />
               <div class="task-list">
-                <section v-for="g in listGroups" :key="g.value" :aria-labelledby="`stage-${g.value}`" class="mt-8">
+                <section v-for="g in listGroups" :key="g.value" :aria-labelledby="`stage-${g.value}`" class="card mt-5">
                   <h3 :id="`stage-${g.value}`" class="section-title mb-1.5 flex items-center gap-2.5">
                     <StageBar v-if="g.value !== 'done'" :status="g.value" silent />{{ g.label }} <span class="text-base font-normal tabular-nums text-muted">{{ g.tasks.length }}</span>
                   </h3>
@@ -463,7 +463,7 @@ async function confirmDelete() {
             </template>
           </section>
 
-          <section aria-labelledby="activity-heading" class="mt-12 max-w-[740px] border-t border-border pt-7">
+          <section aria-labelledby="activity-heading" class="card mt-8 max-w-[780px]">
             <h2 id="activity-heading" class="section-title mb-5">Activity</h2>
             <ProjectActivity ref="activityFeed" :project-id="project.id" @open-task="openTaskById" />
           </section>
@@ -511,7 +511,7 @@ async function confirmDelete() {
         <p v-if="deleteError" class="mt-3 text-sm text-danger">{{ deleteError }}</p>
         <div class="mt-6 flex justify-end gap-3">
           <button class="btn-secondary" :disabled="deleting" @click="showDelete = false">Cancel</button>
-          <button class="btn-primary !py-2.5 !bg-danger hover:!bg-danger/90" :disabled="deleting" @click="confirmDelete">
+          <button class="btn-primary !py-2.5 !bg-danger !text-bg hover:!bg-danger/90" :disabled="deleting" @click="confirmDelete">
             {{ deleting ? 'Deleting…' : 'Delete project' }}
           </button>
         </div>

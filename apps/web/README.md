@@ -50,11 +50,13 @@ All colours are design tokens defined once in [`app/assets/css/main.css`](app/as
 
 | Class colour | Used for |
 | --- | --- |
-| `bg`, `surface`, `surface-2` | Page background, cards and panels, inputs and hovers |
+| `page`, `side` | The page behind the cards, and the menu (white text on it) |
+| `bg`, `surface`, `surface-2` | Cards and fields, dialogs and menus, fills and hovers |
+| `sun` (`on-sun` for its text) | The main button and today |
 | `border` | Borders and dividers |
 | `fg`, `muted` | Main and secondary text |
-| `accent` (`accent-hover`) | Violet fills: buttons, bars, active backgrounds |
-| `accent-fg` | Violet text and links (lighter in dark mode, so it stays readable) |
+| `accent` (`accent-hover`) | Slate fills: ticks, bars, selected things |
+| `accent-fg` | Slate text and links (lighter in dark mode, so it stays readable) |
 | `success`, `warning`, `danger` | Status colours |
 
 Use the token classes (`bg-surface`, `text-muted`, `bg-accent/10` …) instead of hex values or `dark:` variants. Changing a colour in `main.css` updates both themes everywhere. Shared form and button styles (`field-input`, `btn-primary`, `btn-secondary`) are in the same file.

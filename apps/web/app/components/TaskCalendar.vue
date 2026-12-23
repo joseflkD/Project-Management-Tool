@@ -140,7 +140,7 @@ function onDragEnd() {
             <span
               :class="[
                 'flex size-6 items-center justify-center rounded-full text-xs tabular-nums',
-                day === today ? 'bg-accent font-semibold text-bg' : inMonth(day) ? 'text-fg' : 'text-muted',
+                day === today ? 'bg-sun font-semibold text-on-sun' : inMonth(day) ? 'text-fg' : 'text-muted',
               ]"
               aria-hidden="true"
             >{{ Number(day.slice(8)) }}</span>
