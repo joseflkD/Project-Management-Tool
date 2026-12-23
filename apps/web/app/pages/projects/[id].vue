@@ -197,11 +197,18 @@ async function showFilters() {
 // Activity, refreshed after each change made here
 const activityFeed = ref(null)
 
-// Links from the dashboard's activity open a task: /projects/1?task=12
-watch([tasks, () => route.query.task], ([list, id]) => {
-  if (!import.meta.client || !id || !list.length) return
+// Links from search and notifications open a task: /projects/1?task=12
+watch([tasksPending, () => route.query.task], async ([loading, id]) => {
+  if (!import.meta.client || !id || loading) return
+  await navigateTo({ query: { ...route.query, task: undefined } }, { replace: true })
+  // Someone may have added it since this list loaded
+  if (!tasks.value.some(t => t.id === Number(id))) await refreshTasks()
+  // Already open: open it afresh, for a comment that's just come in
+  if (openedTask.value?.id === Number(id)) {
+    await close({ refocus: false })
+    await nextTick()
+  }
   openTaskById(id)
-  navigateTo({ query: { ...route.query, task: undefined } }, { replace: true })
 }, { immediate: true })
 
 // On the board, drag a card to another column or up and down in its own

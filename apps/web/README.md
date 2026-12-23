@@ -67,5 +67,6 @@ All paths are relative to `NUXT_PUBLIC_API_BASE`:
 
 - `POST /auth/register`, `POST /auth/login`, `POST /auth/logout`, `GET /auth/me`
 - `GET /dashboard/stats`, `GET /dashboard/activity`, `GET /tasks/my`
+- `GET /notifications` (once a minute while the tab is showing), `POST /notifications/{id}/read`, `POST /notifications/read-all`
 
 The login token is stored in the `sanctum_token` cookie and sent as a `Bearer` header.

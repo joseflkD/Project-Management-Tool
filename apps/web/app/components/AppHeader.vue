@@ -28,12 +28,13 @@ const linkClass = active => [
 </script>
 
 <template>
-  <header class="relative z-30 flex h-16 shrink-0 items-center gap-2 bg-side px-4 text-white sm:px-8 lg:h-dvh lg:w-60 lg:flex-col lg:items-stretch lg:gap-0 lg:px-3 lg:pb-4 lg:pt-5">
+  <header class="relative z-30 flex h-16 shrink-0 items-center gap-1 bg-side px-4 text-white max-[340px]:px-3 sm:gap-2 sm:px-8 lg:h-dvh lg:w-60 lg:flex-col lg:items-stretch lg:gap-0 lg:px-3 lg:pb-4 lg:pt-5">
     <NuxtLink to="/dashboard" aria-label="Tasklane home" class="mr-auto rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white lg:mb-4 lg:mr-0 lg:self-start lg:px-3 lg:py-1">
       <BrandLogo on-side />
     </NuxtLink>
 
     <GlobalSearch />
+    <NotificationBell />
 
     <div class="no-scrollbar -mr-3 mt-1 hidden min-h-0 flex-1 overflow-y-auto py-4 lg:block">
       <nav aria-label="Main">

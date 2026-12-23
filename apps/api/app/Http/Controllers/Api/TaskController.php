@@ -12,6 +12,7 @@ use App\Models\Activity;
 use App\Models\Project;
 use App\Models\Task;
 use App\Models\User;
+use App\Models\UserNotification;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -132,6 +133,7 @@ class TaskController extends Controller
             $task->labels()->sync($data['label_ids']);
         }
         Activity::record($request->user(), $project, 'task.created', $task);
+        UserNotification::taskAssigned($request->user(), $task);
 
         return $this->present($task)->response()->setStatusCode(201);
     }
@@ -223,7 +225,8 @@ class TaskController extends Controller
 
     /**
      * Log an edit: moving columns and assigning get entries of their own,
-     * anything else one "updated" entry naming the fields.
+     * anything else one "updated" entry naming the fields. Those first two
+     * can also notify someone.
      *
      * @param  list<string>  $changed  attributes that changed
      */
@@ -233,6 +236,7 @@ class TaskController extends Controller
 
         if (in_array('status', $changed, true)) {
             Activity::record($user, $project, 'task.status_changed', $task, ['from' => $fromStatus, 'to' => $task->status->value]);
+            UserNotification::taskStatusChanged($user, $task);
         }
 
         if (in_array('assignee_id', $changed, true)) {
@@ -240,6 +244,7 @@ class TaskController extends Controller
             Activity::record($user, $project, 'task.assigned', $task, [
                 'assignee' => $assignee ? ['id' => $assignee->id, 'name' => $assignee->name] : null,
             ]);
+            UserNotification::taskAssigned($user, $task);
         }
 
         $fields = array_values(array_diff($changed, ['status', 'assignee_id', 'position']));

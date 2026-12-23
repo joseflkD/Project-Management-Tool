@@ -2,26 +2,7 @@
 <script setup>
 const { user, logout } = useAuth()
 const router = useRouter()
-const route = useRoute()
-const open = ref(false)
-const button = ref(null)
-const root = ref(null)
-
-function onFocusOut(e) {
-  if (e.relatedTarget && !e.currentTarget.contains(e.relatedTarget)) open.value = false
-}
-function onKeydown(e) {
-  if (e.key !== 'Escape' || !open.value) return
-  open.value = false
-  button.value?.focus()
-}
-// Safari doesn't focus a clicked button, so focusout alone would miss clicks elsewhere
-function onPointerDown(e) {
-  if (open.value && !root.value?.contains(e.target)) open.value = false
-}
-onMounted(() => document.addEventListener('pointerdown', onPointerDown))
-onBeforeUnmount(() => document.removeEventListener('pointerdown', onPointerDown))
-watch(() => route.fullPath, () => { open.value = false })
+const { open, root, button, onFocusOut, onKeydown } = useDisclosure()
 
 async function handleLogout() {
   await logout()
