@@ -10,6 +10,7 @@ const props = defineProps({
   task:        { type: Object, required: true },
   today:       { type: String, required: true },
   current:     { type: Boolean, default: false }, // it's the open one
+  highlight:   { type: Boolean, default: false }, // point it out for a moment
   saving:      { type: Boolean, default: false },
   hideProject: { type: Boolean, default: false },
   hideWho:     { type: Boolean, default: false },
@@ -31,7 +32,7 @@ function toggle() {
 <template>
   <li
     :data-task-id="task.id" :data-current="current ? '' : undefined"
-    :class="['task-row group/row', task.project && laneClass(task.project.color), current && 'bg-soft', saving && 'opacity-60']"
+    :class="['task-row group/row', task.project && laneClass(task.project.color), (current || highlight) && 'bg-soft', saving && 'opacity-60']"
   >
     <button
       type="button" class="group/tick flex h-12 w-11 shrink-0 items-center justify-center rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-fg"

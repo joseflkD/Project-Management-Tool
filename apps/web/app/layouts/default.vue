@@ -6,12 +6,13 @@
 <script setup>
 const newTask = ref(false)
 const { refresh: refreshTaskCounts } = useMyTaskCounts()
-const { bump } = useTasksChanged()
+const { bump, lastAdded } = useTasksChanged()
 
-async function onTaskSaved() {
+async function onTaskSaved(task) {
   newTask.value = false
   bump() // for lists that aren't loaded with useFetch
   await Promise.all([refreshNuxtData(), refreshTaskCounts()])
+  lastAdded.value = task
 }
 </script>
 

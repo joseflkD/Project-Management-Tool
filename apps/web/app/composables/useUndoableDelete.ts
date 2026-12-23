@@ -50,12 +50,15 @@ export function useUndoableDelete(seconds = 6) {
     pending.value = p
   }
 
-  function undo() {
+  async function undo() {
     const p = pending.value
     if (!p) return
     clearTimeout(p.timer)
     pending.value = null
     setHidden(p.task.id, false)
+    // Undo itself is going away: keep keyboard focus on the task
+    await nextTick()
+    if (focusIsNowhere() && !focusTask(p.task.id)) focusPage()
   }
 
   // Leaving the page (or closing the tab) finishes the delete straight away

@@ -50,10 +50,32 @@ const openCount = computed(() => tasks.value.filter(t => t.status !== 'done' && 
 const few = computed(() => project.value?.status === 'active' && !filtering.value && tasksLoaded.value && openCount.value < 3)
 const adding = ref(false)
 const addForm = computed(() => view.value === 'list' && (few.value || adding.value))
-async function onAdded() {
+async function onAdded(task) {
   adding.value = true // stays open, even once there are more than a few
   await reload()
+  noteIfHidden(task)
 }
+
+// A new task the filters hide: say so, and offer to show it
+const { added, highlighted, note, clear: clearAdded, point } = useAddedTask()
+function noteIfHidden({ id }) {
+  const task = tasks.value.find(t => t.id === id)
+  if (task && (!matches(task) || (view.value === 'list' && task.status === 'done' && !showDone.value))) note({ ...task, project: project.value })
+  else clearAdded()
+}
+async function showAdded() {
+  const { id, status } = added.value
+  clearAdded()
+  await clearFilters()
+  if (status === 'done') showDone.value = true
+  await point(id)
+}
+// Who a task added here is for, going by whose tasks are shown
+const addFor = computed(() => {
+  const who = filters.value.assignee
+  if (who === 'none') return null
+  return project.value.members?.find(m => m.id === (who === 'me' ? user.value?.id : Number(who)))
+})
 
 // Labels and filters. Whose tasks is always there; the rest opens from the ⋯
 // menu. The filters live in the address (?q=&assignee=&priority=&label=),
@@ -75,7 +97,7 @@ const moreFilters = computed(() => filtersOpen.value || !!(filters.value.q || fi
 function clearFilters() {
   filtersOpen.value = false
   search.value = ''
-  navigateTo({ query: { ...route.query, q: undefined, assignee: undefined, priority: undefined, label: undefined, sort: undefined } }, { replace: true })
+  return navigateTo({ query: { ...route.query, q: undefined, assignee: undefined, priority: undefined, label: undefined, sort: undefined } }, { replace: true })
 }
 // The text box updates the address a moment after typing stops
 const search = ref(String(route.query.q ?? ''))
@@ -113,7 +135,7 @@ const undatedShown = computed(() => shownTasks.value.filter(t => !t.due_on).leng
 
 // Every list here, the counts, the labels and the activity
 const reload = () => Promise.all([refreshTasks(), refresh(), activityFeed.value?.refresh()])
-const { saving, error: changeError, finished, change, undoFinish, dismissFinished } = useTaskChanges(reload)
+const { saving, error: changeError, finished, change, undoFinish, forgetFinished } = useTaskChanges(reload, () => tasks.value)
 const { pending: pendingDelete, error: undoError, isHidden, remove, undo } = useUndoableDelete()
 const { user } = useAuth()
 
@@ -130,7 +152,7 @@ function finishOpened() {
 }
 function deleteTask(task) {
   if (openedTask.value?.id === task.id) close({ refocus: false })
-  dismissFinished()
+  forgetFinished(task.id)
   remove(task, { onDeleted: reload })
 }
 
@@ -138,10 +160,11 @@ function deleteTask(task) {
 const dialog = reactive({ open: false, title: '', status: 'todo', dueDate: '' })
 const newTask = (details = {}) => Object.assign(dialog, { open: true, title: '', status: 'todo', dueDate: '', ...details })
 const addTask = () => { if (view.value === 'list') adding.value = true; else newTask() }
-async function onDialogSaved() {
+async function onDialogSaved(task) {
   dialog.open = false
   adding.value = false
   await Promise.all([reload(), refreshLabels()])
+  noteIfHidden(task)
 }
 
 const menu = computed(() => [
@@ -403,7 +426,7 @@ async function confirmDelete() {
 
             <!-- List -->
             <template v-else>
-              <TaskQuickAdd v-if="addForm" class="mt-7 max-w-xl" :projects="[project]" :today="today" :assignee-id="filters.assignee === 'me' ? user?.id : null" :closable="!few" @added="onAdded" @details="newTask" @close="adding = false" />
+              <TaskQuickAdd v-if="addForm" class="mt-7 max-w-xl" :projects="[project]" :today="today" :assignee="addFor" :closable="!few" @added="onAdded" @details="newTask" @close="adding = false" />
               <div class="task-list">
                 <section v-for="g in listGroups" :key="g.value" :aria-labelledby="`stage-${g.value}`" class="mt-8">
                   <h3 :id="`stage-${g.value}`" class="section-title mb-1.5 flex items-center gap-2.5">
@@ -411,7 +434,7 @@ async function confirmDelete() {
                   </h3>
                   <ul>
                     <TaskRow
-                      v-for="t in g.tasks" :key="t.id" :task="t" :today="today" hide-project :current="openedTask?.id === t.id" :saving="saving.has(t.id)"
+                      v-for="t in g.tasks" :key="t.id" :task="t" :today="today" hide-project :current="openedTask?.id === t.id" :highlight="highlighted === t.id" :saving="saving.has(t.id)"
                       @open="open(t)" @change="change(t, $event)" @delete="deleteTask(t)"
                     />
                   </ul>
@@ -432,7 +455,7 @@ async function confirmDelete() {
 
       <TaskPanel :task="openedTask" :today="today" @close="close()" @changed="reload(); refreshLabels()" @finish="finishOpened" @delete="deleteTask(openedTask)" />
 
-      <UndoNotice :pending="pendingDelete" :finished="finished" :error="undoError" @undo="finished ? undoFinish() : undo()" @dismiss="undoError = ''" />
+      <UndoNotice :pending="pendingDelete" :finished="finished" :added="added" :error="undoError" @undo-finish="undoFinish" @undo-delete="undo" @show-added="showAdded" @dismiss="undoError = ''" />
 
       <ProjectFormModal :open="showEdit" :project="project" @close="showEdit = false" @saved="onSaved" />
 
@@ -458,6 +481,7 @@ async function confirmDelete() {
         :default-title="dialog.title"
         :default-status="dialog.status"
         :default-due-date="dialog.dueDate"
+        :default-assignee-id="addFor?.id"
         @close="dialog.open = false"
         @saved="onDialogSaved"
       />
