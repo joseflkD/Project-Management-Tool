@@ -1,7 +1,7 @@
 <!--
   A ⋯ button with a short menu under it, for a page's less common actions.
-  `items`: [{ label, run, danger?, checked? }]; `checked` marks the choice
-  that's on. Arrow keys move, Escape or Tab closes.
+  `items`: [{ label, run, danger?, checked?, divider? }]; `checked` marks the
+  choice that's on, `divider` draws a line above. Arrow keys move, Escape or Tab closes.
 -->
 <script setup>
 defineProps({
@@ -56,12 +56,15 @@ onBeforeUnmount(() => document.removeEventListener('pointerdown', onPointerDown)
       <span class="material-symbols-outlined text-[22px]" aria-hidden="true">more_horiz</span>
     </button>
     <div v-if="open" role="menu" :aria-label="label" class="absolute right-0 top-full z-30 mt-1.5 w-56 rounded-xl border border-border bg-surface p-1.5 shadow-xl shadow-black/15" :style="{ transform: `translateX(${shift}px)` }">
+      <template v-for="item in items" :key="item.label">
+      <div v-if="item.divider" role="separator" class="my-1.5 border-t border-border"></div>
       <button
-        v-for="item in items" :key="item.label" type="button" tabindex="-1"
+        type="button" tabindex="-1"
         :role="'checked' in item ? 'menuitemradio' : 'menuitem'" :aria-checked="'checked' in item ? item.checked : undefined"
         :class="['flex min-h-11 w-full items-center justify-between rounded-lg px-3 text-left text-sm focus:outline-none', item.danger ? 'text-danger hover:bg-danger/10 focus:bg-danger/10' : 'text-fg hover:bg-surface-2 focus:bg-surface-2']"
         @click="choose(item)"
       >{{ item.label }}<span v-if="item.checked" class="material-symbols-outlined text-[18px] text-accent-fg" aria-hidden="true">check</span></button>
+      </template>
     </div>
   </div>
 </template>
