@@ -17,13 +17,13 @@ async function onTaskSaved(task) {
 </script>
 
 <template>
-  <div class="flex h-dvh flex-col overflow-hidden lg:flex-row bg-bg text-fg antialiased">
+  <div class="flex h-dvh flex-col overflow-hidden bg-side lg:flex-row text-fg antialiased">
     <!-- For keyboard users: jump past the menu -->
     <a href="#main" class="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-[100] focus:rounded-[10px] focus:bg-accent focus:px-5 focus:py-2.5 focus:text-sm focus:font-semibold focus:text-bg">
       Skip to content
     </a>
     <AppHeader @new-task="newTask = true" />
-    <main id="main" tabindex="-1" class="custom-scrollbar min-h-0 min-w-0 flex-1 overflow-y-auto focus:outline-none">
+    <main id="main" tabindex="-1" class="custom-scrollbar min-h-0 min-w-0 flex-1 overflow-y-auto bg-page focus:outline-none lg:rounded-l-[24px]">
       <slot />
     </main>
     <AppBottomNav />

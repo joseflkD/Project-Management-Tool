@@ -5,29 +5,35 @@
 /*
  * Tasklane design tokens.
  * Each value is "R G B" so Tailwind can add opacity (e.g. bg-accent/10).
- * Violet marks what you can do and what you've picked; a project's own colour
- * marks what belongs to it (the lanes below); red only ever means late,
- * destructive or gone wrong.
+ * The page is a pale slate with white cards on it, beside a solid slate menu.
+ * Yellow (sun) is kept for the main button and today; slate (accent) marks
+ * what you've picked, links and ticks; a project's own colour marks what
+ * belongs to it (the lanes below); red only ever means late, destructive or
+ * gone wrong. Text on sun is always text-on-sun, never white.
  * On a solid accent, success or danger fill, use text-bg: it is white in
  * light mode and near-black in dark, where those fills are light.
  * Light is the default; .dark (set on <html> by @nuxtjs/color-mode) overrides it.
  */
 @layer base {
   :root {
-    --bg: 255 255 255;           /* page background */
+    --page: 226 235 234;         /* #E2EBEA the page, behind the cards */
+    --bg: 255 255 255;           /* cards and fields */
     --surface: 255 255 255;      /* dialogs and menus */
-    --surface-2: 243 243 245;    /* #F3F3F5 fields and hovers */
-    --side: 247 246 252;         /* #F7F6FC the side menu */
-    --border: 228 228 231;       /* #E4E4E7 */
-    --track: 216 216 224;        /* #D8D8E0 the empty part of a stage bar */
-    --fg: 24 25 28;              /* #18191C main text */
-    --muted: 93 95 102;          /* #5D5F66 secondary text */
-    --accent: 98 65 224;         /* #6241E0 buttons and selected things */
-    --accent-hover: 80 49 196;
-    --accent-fg: 98 65 224;      /* links */
-    --soft: 236 232 253;         /* #ECE8FD behind what's selected */
-    --brand: 107 76 240;         /* #6B4CF0 the logo */
-    --success: 10 122 80;        /* #0A7A50 */
+    --surface-2: 237 242 241;    /* #EDF2F1 fills and hovers */
+    --side: 54 80 79;            /* #36504F the menu, with white text */
+    --border: 214 225 223;       /* #D6E1DF */
+    --track: 207 219 217;        /* #CFDBD9 the empty part of a bar */
+    --fg: 22 32 31;              /* #16201F main text */
+    --muted: 80 96 94;           /* #50605E secondary text */
+    --accent: 47 87 84;          /* #2F5754 selected things */
+    --accent-hover: 36 69 66;
+    --accent-fg: 38 80 76;       /* links */
+    --soft: 217 232 230;         /* #D9E8E6 behind what's selected */
+    --brand: 54 80 79;           /* #36504F the logo, off the menu */
+    --sun: 243 182 63;           /* #F3B63F the main button and today */
+    --sun-hover: 232 166 38;
+    --on-sun: 43 30 5;           /* #2B1E05 text on it */
+    --success: 8 106 69;         /* #086A45 */
     --warning: 143 91 0;         /* #8F5B00 */
     --danger: 196 38 46;         /* #C4262E */
     /* Chart series, checked together for colour-blind separation and contrast
@@ -38,19 +44,20 @@
   }
 
   .dark {
-    --bg: 23 24 26;              /* #17181A */
-    --surface: 30 31 34;         /* #1E1F22 */
-    --surface-2: 37 39 43;       /* #25272B */
-    --side: 29 29 35;            /* #1D1D23 */
-    --border: 52 54 59;          /* #34363B */
-    --track: 69 71 78;           /* #45474E */
-    --fg: 241 241 243;           /* #F1F1F3 */
-    --muted: 171 173 181;        /* #ABADB5 */
-    --accent: 167 147 255;       /* #A793FF */
-    --accent-hover: 186 170 255;
-    --accent-fg: 182 166 255;
-    --soft: 45 40 71;            /* #2D2847 */
-    --brand: 143 118 255;        /* #8F76FF */
+    --page: 21 27 28;            /* #151B1C */
+    --bg: 31 40 41;              /* #1F2829 */
+    --surface: 38 49 50;         /* #263132 */
+    --surface-2: 44 56 57;       /* #2C3839 */
+    --side: 38 59 58;            /* #263B3A */
+    --border: 55 69 70;          /* #374546 */
+    --track: 75 90 91;           /* #4B5A5B */
+    --fg: 239 244 243;           /* #EFF4F3 */
+    --muted: 171 185 183;        /* #ABB9B7 */
+    --accent: 143 196 191;       /* #8FC4BF */
+    --accent-hover: 164 210 205;
+    --accent-fg: 163 211 206;
+    --soft: 42 67 66;            /* #2A4342 */
+    --brand: 143 196 191;        /* #8FC4BF */
     --success: 43 212 154;       /* #2BD49A */
     --warning: 245 181 68;       /* #F5B544 */
     --danger: 255 138 138;       /* #FF8A8A */
@@ -63,7 +70,8 @@
    * Lanes: one colour per project (the API's Project::COLORS), used wherever
    * that project appears. Put lane-<name> on an element, then on it or inside
    * it: bg-lane-soft behind text (text-fg and text-muted both pass AA),
-   * bg-lane-strong for dots and bars, never behind text.
+   * bg-lane-strong for dots and bars, never behind text. Add on-side for a
+   * dot on the menu, which is dark in both themes.
    */
   .lane-amber { --lane-strong: 198 129 0; --lane-soft: 253 240 213; }
   .lane-blue { --lane-strong: 47 115 222; --lane-soft: 227 237 253; }
@@ -73,17 +81,17 @@
   .lane-teal { --lane-strong: 18 144 124; --lane-soft: 220 243 238; }
   .lane-pink { --lane-strong: 209 78 148; --lane-soft: 252 230 242; }
   .lane-sand { --lane-strong: 148 126 78; --lane-soft: 241 236 223; }
-  .dark .lane-amber { --lane-strong: 229 165 46; --lane-soft: 53 42 16; }
-  .dark .lane-blue { --lane-strong: 111 163 247; --lane-soft: 27 42 69; }
-  .dark .lane-coral { --lane-strong: 245 146 108; --lane-soft: 56 32 22; }
-  .dark .lane-green { --lane-strong: 118 200 116; --lane-soft: 24 46 27; }
-  .dark .lane-violet { --lane-strong: 172 148 255; --lane-soft: 41 34 68; }
-  .dark .lane-teal { --lane-strong: 61 191 168; --lane-soft: 21 51 45; }
-  .dark .lane-pink { --lane-strong: 240 138 190; --lane-soft: 56 26 43; }
-  .dark .lane-sand { --lane-strong: 196 176 132; --lane-soft: 46 41 30; }
+  .dark .lane-amber, .on-side.lane-amber { --lane-strong: 229 165 46; --lane-soft: 53 42 16; }
+  .dark .lane-blue, .on-side.lane-blue { --lane-strong: 111 163 247; --lane-soft: 27 42 69; }
+  .dark .lane-coral, .on-side.lane-coral { --lane-strong: 245 146 108; --lane-soft: 56 32 22; }
+  .dark .lane-green, .on-side.lane-green { --lane-strong: 118 200 116; --lane-soft: 24 46 27; }
+  .dark .lane-violet, .on-side.lane-violet { --lane-strong: 172 148 255; --lane-soft: 41 34 68; }
+  .dark .lane-teal, .on-side.lane-teal { --lane-strong: 61 191 168; --lane-soft: 21 51 45; }
+  .dark .lane-pink, .on-side.lane-pink { --lane-strong: 240 138 190; --lane-soft: 56 26 43; }
+  .dark .lane-sand, .on-side.lane-sand { --lane-strong: 196 176 132; --lane-soft: 46 41 30; }
 
   body {
-    @apply bg-bg text-fg font-sans antialiased;
+    @apply bg-page text-fg font-sans antialiased;
   }
 }
 
@@ -94,6 +102,9 @@
   }
   .page-title {
     @apply text-[28px] font-[680] leading-[1.12] tracking-[-0.015em] text-fg [text-wrap:balance] sm:text-[38px];
+  }
+  .card {
+    @apply rounded-2xl bg-bg p-4 sm:p-5;
   }
   .section-title {
     @apply text-lg font-[650] leading-tight text-fg;
@@ -107,15 +118,15 @@
       focus:border-accent focus:ring-1 focus:ring-accent;
   }
   .btn-primary {
-    @apply inline-flex min-h-11 items-center justify-center gap-2 rounded-[10px] bg-accent px-[18px] py-2 text-sm font-semibold text-bg
-      transition-colors hover:bg-accent-hover
-      focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-fg focus-visible:ring-offset-2 focus-visible:ring-offset-bg
+    @apply inline-flex min-h-11 items-center justify-center gap-2 rounded-[10px] bg-sun px-[18px] py-2 text-sm font-semibold text-on-sun
+      transition-colors hover:bg-sun-hover
+      focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-fg focus-visible:ring-offset-2 focus-visible:ring-offset-page
       disabled:cursor-not-allowed disabled:opacity-60;
   }
   .btn-secondary {
     @apply inline-flex min-h-11 items-center justify-center gap-2 rounded-[10px] border border-border bg-bg px-4 py-2 text-sm font-semibold text-fg
       transition-colors hover:bg-surface-2
-      focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-fg focus-visible:ring-offset-2 focus-visible:ring-offset-bg
+      focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-fg focus-visible:ring-offset-2 focus-visible:ring-offset-page
       disabled:cursor-not-allowed disabled:opacity-60;
   }
   /* A dropdown in a row of filters: as wide as its choice */
@@ -128,7 +139,7 @@
   }
   /* A pill with two or three choices, one of them on (aria-pressed or aria-selected) */
   .segmented {
-    @apply inline-flex shrink-0 gap-1 rounded-xl bg-surface-2 p-1;
+    @apply inline-flex shrink-0 gap-1 rounded-xl bg-fg/[0.07] p-1;
   }
   .segmented > button {
     @apply inline-flex min-h-9 items-center gap-1.5 whitespace-nowrap rounded-lg px-3.5 text-sm font-semibold text-fg transition-colors
@@ -145,7 +156,7 @@
    */
   .task-list { container-type: inline-size; }
   .task-row {
-    @apply relative flex items-center border-b border-border;
+    @apply relative flex items-center border-b border-border last:border-b-0;
   }
   /* The circle lines up with the headings; its larger tap area sticks out */
   .task-row > :first-child { @apply -ml-3; }
@@ -158,17 +169,43 @@
   .task-who { @apply min-w-0 truncate; }
   .task-due { @apply ml-auto shrink-0 whitespace-nowrap pl-2; }
   .task-more { display: none; }
-  @container (min-width: 680px) {
+  @container (max-width: 759.98px) {
+    .task-row[data-current] { @apply -mx-2 rounded-[10px] border-transparent px-2; }
+  }
+  @container (min-width: 760px) {
     .task-row { @apply -mx-3 rounded-[10px] border-b-0; }
     .task-row > :first-child { @apply ml-0; }
-    .task-open { @apply flex min-h-12 items-center gap-5 py-1.5 pl-0.5 pr-1; }
+    .task-open { @apply flex min-h-12 items-center gap-4 py-1.5 pl-0.5 pr-1; }
     .task-title { flex: 1 1 0; min-width: 0; }
     .task-meta { display: contents; }
-    .task-project { @apply text-sm text-muted; flex: 0 0 160px; }
-    .task-who { @apply text-sm text-muted; flex: 0 0 112px; }
-    .task-due { @apply ml-0 pl-0 text-right text-sm; flex: 0 0 100px; }
+    .task-project { @apply text-sm text-muted; flex: 0 0 156px; }
+    .task-who { @apply text-sm text-muted; flex: 0 0 100px; }
+    .task-due { @apply ml-0 pl-0 text-right text-sm; flex: 0 0 92px; }
     .task-more { display: block; }
   }
+  /*
+   * Home: the tasks, and beside them the week and your projects when there's
+   * room (an open task takes some of it); otherwise they follow the tasks.
+   */
+  .home { container-type: inline-size; }
+  .home-columns > * + * { margin-top: 1.25rem; }
+  @container (min-width: 900px) {
+    .home-columns { display: grid; grid-template-columns: minmax(0, 1fr) 300px; gap: 1.25rem; align-items: start; }
+    .home-columns > * + * { margin-top: 0; }
+  }
+
+  /*
+   * The menu's current page: a tab in the page's colour that runs into it,
+   * with the corners above and below curving away. Its list has no right
+   * padding, so it reaches the edge.
+   */
+  .menu-tab { @apply relative !rounded-r-none bg-page font-semibold text-fg; }
+  .menu-tab::before, .menu-tab::after {
+    content: ''; position: absolute; right: 0; width: 16px; height: 16px; pointer-events: none;
+  }
+  .menu-tab::before { bottom: 100%; background: radial-gradient(circle at 0 0, transparent 15.5px, rgb(var(--page)) 16px); }
+  .menu-tab::after { top: 100%; background: radial-gradient(circle at 0 100%, transparent 15.5px, rgb(var(--page)) 16px); }
+
   @media (hover: hover) and (pointer: fine) {
     .task-row:not([data-current]):hover { @apply bg-surface-2; }
   }
@@ -204,3 +241,6 @@ a, button, input, select, textarea, label, [role="button"] {
   background-color: rgb(var(--border));
   border-radius: 9999px;
 }
+
+.no-scrollbar { scrollbar-width: none; }
+.no-scrollbar::-webkit-scrollbar { display: none; }

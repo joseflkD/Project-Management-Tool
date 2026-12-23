@@ -85,7 +85,7 @@ async function onTaskChanged() {
 
     <template v-else>
       <!-- Just you so far -->
-      <div v-if="!others.length" class="rounded-[18px] bg-soft px-5 py-6 sm:px-7">
+      <div v-if="!others.length" class="card">
         <p class="section-title">It's just you so far.</p>
         <p class="mt-2 max-w-xl text-base text-muted">Add people to a project by email, and see here what each of them has on their plate. They need a Tasklane account first.</p>
         <div class="mt-5 flex flex-wrap gap-2">
@@ -99,7 +99,7 @@ async function onTaskChanged() {
         <button class="text-accent-fg hover:underline" @click="search = ''; projectId = ''">Clear filters</button>
       </div>
 
-      <ul v-if="visible.length" class="divide-y divide-border border-y border-border">
+      <ul v-if="visible.length" class="card divide-y divide-border !py-0">
         <li v-for="p in visible" :key="p.id" class="flex flex-col gap-4 py-5 lg:flex-row lg:items-center lg:gap-8">
           <div class="flex min-w-0 items-center gap-4 lg:w-80 lg:shrink-0">
             <span :class="['flex size-11 shrink-0 items-center justify-center rounded-full text-sm font-semibold', p.is_me ? 'bg-soft text-accent-fg' : 'bg-surface-2 text-fg']" aria-hidden="true">{{ initials(p.name) }}</span>

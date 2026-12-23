@@ -9,7 +9,7 @@
       </div>
 
       <!-- Login Card -->
-      <div class="flex flex-col gap-6">
+      <div class="card flex flex-col gap-6 sm:!p-8">
         <!-- Header -->
         <div class="text-center">
           <h1 class="text-[32px] font-semibold leading-tight tracking-[-0.02em] text-fg">Welcome back</h1>

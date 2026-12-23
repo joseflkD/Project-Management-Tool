@@ -142,7 +142,7 @@ watch(() => route.fullPath, () => { open.value = false; phoneOpen.value = false 
     <button
       v-if="!phoneOpen"
       type="button"
-      class="inline-flex size-11 items-center justify-center rounded-[10px] text-fg transition-colors hover:bg-surface-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-fg lg:hidden"
+      class="inline-flex size-11 items-center justify-center rounded-[10px] text-white transition-colors hover:bg-white/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white lg:hidden"
       aria-label="Search"
       @click="focusSearch"
     >
@@ -157,7 +157,7 @@ watch(() => route.fullPath, () => { open.value = false; phoneOpen.value = false 
     >
       <label class="relative block w-full">
         <span class="sr-only">Search tasks and projects</span>
-        <span class="pointer-events-none absolute inset-y-0 left-0 flex items-center pl-3 text-muted">
+        <span class="pointer-events-none absolute inset-y-0 left-0 flex items-center pl-3 text-muted lg:text-white">
           <span class="material-symbols-outlined text-[20px]" aria-hidden="true">search</span>
         </span>
         <input
@@ -172,12 +172,12 @@ watch(() => route.fullPath, () => { open.value = false; phoneOpen.value = false 
           aria-autocomplete="list"
           :aria-activedescendant="active >= 0 ? options[active]?.id : undefined"
           placeholder="Search"
-          class="min-h-11 w-full rounded-[10px] border border-border bg-bg py-2 pl-10 pr-10 text-sm text-fg placeholder:text-muted transition-colors focus:border-accent focus:outline-none focus:ring-1 focus:ring-accent"
+          class="min-h-11 w-full rounded-[10px] border border-border bg-bg py-2 pl-10 pr-10 text-sm text-fg placeholder:text-muted transition-colors focus:border-accent focus:outline-none focus:ring-1 focus:ring-accent lg:border-transparent lg:bg-white/10 lg:text-white lg:placeholder:text-white/85 lg:focus:border-white lg:focus:ring-white"
           @focus="open = true"
           @input="open = true"
           @keydown="onKeydown"
         />
-        <kbd v-if="!query" class="pointer-events-none absolute inset-y-0 right-2 my-auto hidden h-6 items-center rounded-md border border-border px-1.5 font-sans text-xs text-muted md:flex" aria-hidden="true">/</kbd>
+        <kbd v-if="!query" class="pointer-events-none absolute inset-y-0 right-2 my-auto hidden h-6 items-center rounded-md border border-border px-1.5 font-sans text-xs text-muted md:flex lg:border-white/40 lg:text-white" aria-hidden="true">/</kbd>
       </label>
       <button
         v-if="phoneOpen"
@@ -192,7 +192,7 @@ watch(() => route.fullPath, () => { open.value = false; phoneOpen.value = false 
       <div
         v-show="showPanel"
         :class="[
-          'absolute z-50 mt-2 max-h-[min(70vh,480px)] overflow-y-auto overscroll-contain rounded-2xl border border-border bg-surface p-1 shadow-xl shadow-black/20',
+          'absolute z-50 mt-2 text-fg max-h-[min(70vh,480px)] overflow-y-auto overscroll-contain rounded-2xl border border-border bg-surface p-1 shadow-xl shadow-black/20',
           phoneOpen ? 'inset-x-3 top-full' : 'left-0 top-full w-[26rem]',
         ]"
       >

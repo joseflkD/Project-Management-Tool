@@ -137,14 +137,14 @@ async function deleteAccount() {
 </script>
 
 <template>
-  <div class="page max-w-3xl space-y-10">
+  <div class="page max-w-3xl space-y-5">
     <div>
       <h1 class="page-title">Settings</h1>
       <p class="text-muted mt-1">Your profile, password, appearance and where you're logged in.</p>
     </div>
 
     <!-- Profile -->
-    <section class="border-t border-border pt-8" aria-labelledby="profile-heading">
+    <section class="card" aria-labelledby="profile-heading">
       <h2 id="profile-heading" class="section-title">Profile</h2>
       <p class="mb-5 text-sm text-muted">How you appear to your team.</p>
       <form class="space-y-4" novalidate @submit.prevent="saveProfile">
@@ -184,7 +184,7 @@ async function deleteAccount() {
     </section>
 
     <!-- Password -->
-    <section class="border-t border-border pt-8" aria-labelledby="password-heading">
+    <section class="card" aria-labelledby="password-heading">
       <h2 id="password-heading" class="section-title">Password</h2>
       <p class="mb-5 text-sm text-muted">Changing it logs you out everywhere else.</p>
       <form class="space-y-4" novalidate @submit.prevent="savePassword">
@@ -219,7 +219,7 @@ async function deleteAccount() {
     </section>
 
     <!-- Appearance -->
-    <section class="border-t border-border pt-8" aria-labelledby="theme-heading">
+    <section class="card" aria-labelledby="theme-heading">
       <h2 id="theme-heading" class="section-title">Appearance</h2>
       <p class="mb-5 text-sm text-muted">Saved in this browser.</p>
       <ClientOnly>
@@ -246,7 +246,7 @@ async function deleteAccount() {
     </section>
 
     <!-- Sessions -->
-    <section class="border-t border-border pt-8" aria-labelledby="sessions-heading">
+    <section class="card" aria-labelledby="sessions-heading">
       <div class="mb-5 flex flex-wrap items-start justify-between gap-3">
         <div>
           <h2 id="sessions-heading" class="section-title">Where you're logged in</h2>
@@ -291,7 +291,7 @@ async function deleteAccount() {
     </section>
 
     <!-- Delete account -->
-    <section class="border-t border-border pt-8" aria-labelledby="delete-heading">
+    <section class="card" aria-labelledby="delete-heading">
       <h2 id="delete-heading" class="section-title">Delete account</h2>
       <p class="text-sm text-muted">
         This permanently deletes your account and the projects only you are on. Tasks assigned to you in other projects become unassigned. It can't be undone.

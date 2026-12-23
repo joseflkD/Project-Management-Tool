@@ -2,9 +2,9 @@
   <div class="min-h-screen flex flex-col lg:flex-row">
 
     <!-- Left: what Tasklane looks like -->
-    <div class="hidden w-1/2 flex-col justify-center gap-10 bg-side px-14 py-12 lg:flex">
-      <BrandLogo />
-      <h1 class="max-w-xl text-[48px] font-[680] leading-[1.06] tracking-[-0.02em] text-fg">See what's late, what's next and who has it.</h1>
+    <div class="hidden w-1/2 flex-col justify-center gap-10 rounded-r-[24px] bg-side px-14 py-12 lg:flex">
+      <BrandLogo on-side />
+      <h1 class="max-w-xl text-[48px] font-[680] leading-[1.06] tracking-[-0.02em] text-white">See what's late, what's next and who has it.</h1>
       <ul class="max-w-lg rounded-[18px] bg-bg px-6 py-4" aria-hidden="true">
         <li v-for="t in sample" :key="t.title" :class="['flex min-h-14 items-center gap-4 text-fg', laneClass(t.color)]">
           <span class="size-5 shrink-0 rounded-full border-[1.75px] border-muted"></span>

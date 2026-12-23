@@ -5,7 +5,7 @@ const STAGES = TASK_COLUMNS.filter(c => c.value !== 'done')
 </script>
 
 <template>
-  <div :class="['flex flex-wrap items-center gap-x-6 gap-y-1.5 text-sm text-muted', laneClass()]" aria-hidden="true">
+  <div :class="['flex flex-wrap items-center gap-x-6 gap-y-1.5 px-1 text-sm text-muted', laneClass()]" aria-hidden="true">
     <span v-for="s in STAGES" :key="s.value" class="flex items-center gap-2"><StageBar :status="s.value" silent />{{ s.label }}</span>
   </div>
 </template>
