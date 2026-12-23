@@ -1,6 +1,7 @@
 <!--
-  The open task, beside the list it came from. On wide screens (xl) it's part
-  of the page; below that it slides over the page, and fills a phone.
+  The open task, beside the list it came from. On wide screens (xl, or 1440px
+  when the page needs the room) it's part of the page; below that it slides
+  over the page, and fills a phone.
   Put it last in a flex row, after the page's content.
   Who, stage, priority, due date, labels, checklist, files and comments save
   as you change them; "Edit" opens the full form for the rest.
@@ -11,6 +12,7 @@
 const props = defineProps({
   task:  { type: Object, default: null },
   today: { type: String, required: true },
+  wide:  { type: Boolean, default: false }, // the page needs room: a board or calendar
 })
 const emit = defineEmits(['close', 'changed', 'finish', 'delete'])
 
@@ -134,10 +136,10 @@ const field = 'field-input min-h-11 min-w-0 flex-1 !py-2'
 
 <template>
   <template v-if="task">
-    <div class="fixed inset-0 z-40 hidden bg-black/40 sm:block xl:hidden" aria-hidden="true" @click="emit('close')"></div>
+    <div :class="['fixed inset-0 z-40 hidden bg-black/40 sm:block', wide ? 'min-[1440px]:hidden' : 'xl:hidden']" aria-hidden="true" @click="emit('close')"></div>
     <aside
       :aria-label="`Task ${task.code}`"
-      :class="['custom-scrollbar fixed inset-y-0 right-0 z-40 w-full shrink-0 overflow-y-auto overscroll-contain bg-bg text-sm text-fg sm:w-[420px] sm:border-l sm:border-border xl:sticky xl:inset-y-auto xl:top-0 xl:z-10 xl:h-dvh xl:w-[372px]', shown.project && laneClass(shown.project.color)]"
+      :class="['custom-scrollbar fixed inset-y-0 right-0 z-40 w-full shrink-0 overflow-y-auto overscroll-contain bg-bg text-sm text-fg sm:w-[420px] sm:border-l sm:border-border', wide ? 'min-[1440px]:sticky min-[1440px]:inset-y-auto min-[1440px]:top-0 min-[1440px]:z-10 min-[1440px]:h-dvh min-[1440px]:w-[372px]' : 'xl:sticky xl:inset-y-auto xl:top-0 xl:z-10 xl:h-dvh xl:w-[372px]', shown.project && laneClass(shown.project.color)]"
     >
       <div v-if="!editing" class="px-4 pb-10 pt-4 sm:px-7 lg:pt-8">
         <div class="flex items-center justify-between">

@@ -1,6 +1,7 @@
 <!--
   A project: its tasks grouped by stage, or as a board (?view=board) or
-  calendar (?view=calendar). Filters live in the address too.
+  calendar (?view=calendar). Filters live in the address too. The view and
+  whose tasks you see are remembered for each project.
 -->
 <script setup>
 definePageMeta({ middleware: 'auth' })
@@ -26,12 +27,11 @@ const progress = computed(() => {
   return `${project.value.tasks_done} of ${project.value.tasks_total} done${late ? `, ${late} late` : ''}`
 })
 
-// The list, furthest along first; finished tasks wait behind a button.
+// The list, by stage in the board's order; finished tasks wait behind a button.
 // On the board tasks are in the order you put them.
-const STAGES = ['in_progress', 'review', 'todo', 'done'].map(v => TASK_COLUMNS.find(c => c.value === v))
 const byUrgency = computed(() => route.query.sort === 'priority')
 const showDone = ref(false)
-const groups = computed(() => STAGES
+const groups = computed(() => TASK_COLUMNS
   .map(s => ({
     ...s,
     tasks: shownTasks.value.filter(t => t.status === s.value).sort((a, b) => s.value === 'done'
@@ -41,6 +41,7 @@ const groups = computed(() => STAGES
   .filter(s => s.tasks.length))
 const listGroups = computed(() => groups.value.filter(s => s.value !== 'done' || showDone.value))
 const doneCount = computed(() => shownTasks.value.filter(t => t.status === 'done').length)
+const pressing = t => t.status !== 'done' && ['high', 'urgent'].includes(t.priority)
 const columns = computed(() => TASK_COLUMNS.map(c => ({ ...c, tasks: shownTasks.value.filter(t => t.status === c.value) })))
 
 const today = useToday()
@@ -79,24 +80,34 @@ const addFor = computed(() => {
 
 // Labels and filters. Whose tasks is always there; the rest opens from the ⋯
 // menu. The filters live in the address (?q=&assignee=&priority=&label=),
-// so a filtered board survives a reload and can be shared.
+// so a filtered board survives a reload and can be shared. Whose tasks also
+// stays when you leave the project, until the browser closes.
 const { data: labels, refresh: refreshLabels } = useFetch(() => `/projects/${route.params.id}/labels`, { baseURL: apiBase, headers, default: () => [] })
 const showLabels = ref(false)
 const filtersOpen = ref(false)
+const savedWho = useProjectChoice('who', () => route.params.id)
+const assignee = computed(() => {
+  if (route.query.assignee !== undefined) return String(route.query.assignee)
+  const who = savedWho.value
+  // Someone who has left the project isn't a choice any more
+  return ['me', 'none'].includes(who) || project.value?.members?.some(m => String(m.id) === who) ? who : ''
+})
 const filters = computed(() => ({
   q: String(route.query.q ?? '').trim().toLowerCase(),
-  assignee: String(route.query.assignee ?? ''),
+  assignee: assignee.value,
   priority: String(route.query.priority ?? ''),
   label: String(route.query.label ?? ''),
 }))
 const filtering = computed(() => Object.values(filters.value).some(Boolean))
 function setFilter(key, value) {
+  if (key === 'assignee') savedWho.value = value
   navigateTo({ query: { ...route.query, [key]: value || undefined } }, { replace: true })
 }
 const moreFilters = computed(() => filtersOpen.value || !!(filters.value.q || filters.value.priority || filters.value.label || byUrgency.value))
 function clearFilters() {
   filtersOpen.value = false
   search.value = ''
+  savedWho.value = ''
   return navigateTo({ query: { ...route.query, q: undefined, assignee: undefined, priority: undefined, label: undefined, sort: undefined } }, { replace: true })
 }
 // The text box updates the address a moment after typing stops
@@ -122,9 +133,12 @@ const totalShown = computed(() => shownTasks.value.length)
 const totalTasks = computed(() => tasks.value.filter(t => !isHidden(t.id)).length)
 
 // List, board or calendar, and the calendar's month (?view=calendar&month=2027-03)
-const view = computed(() => ['board', 'calendar'].includes(route.query.view) ? route.query.view : 'list')
+const VIEWS = [{ value: 'list', label: 'List' }, { value: 'board', label: 'Board' }, { value: 'calendar', label: 'Calendar' }]
+const savedView = useProjectChoice('view', () => route.params.id, 365)
+const view = computed(() => [route.query.view, savedView.value].find(v => VIEWS.some(o => o.value === v)) ?? 'list')
 const month = computed(() => calendarMonth(route.query.month))
 function setView(value) {
+  savedView.value = value === 'list' ? '' : value
   navigateTo({ query: { ...route.query, view: value === 'list' ? undefined : value, month: undefined } }, { replace: true })
 }
 function setMonth(value) {
@@ -168,14 +182,11 @@ async function onDialogSaved(task) {
 }
 
 const menu = computed(() => [
-  { label: 'View as list', checked: view.value === 'list', run: () => setView('list') },
-  { label: 'View as board', checked: view.value === 'board', run: () => setView('board') },
-  { label: 'View as calendar', checked: view.value === 'calendar', run: () => setView('calendar') },
   { label: 'Filter and sort', run: showFilters },
   { label: project.value.can.update ? 'Manage team' : 'View team', run: () => { showMembers.value = true } },
   { label: 'Labels', run: () => { showLabels.value = true } },
   ...project.value.can.update ? [{ label: 'Edit project', run: () => { showEdit.value = true } }] : [],
-  ...project.value.can.delete ? [{ label: 'Delete project', danger: true, run: () => { showDelete.value = true } }] : [],
+  ...project.value.can.delete ? [{ label: 'Delete project', danger: true, divider: true, run: () => { showDelete.value = true } }] : [],
 ])
 async function showFilters() {
   filtersOpen.value = true
@@ -349,6 +360,9 @@ async function confirmDelete() {
           <section aria-labelledby="tasks-heading">
             <h2 id="tasks-heading" class="sr-only">Tasks</h2>
             <div class="mt-5 flex flex-wrap items-center gap-2">
+              <div class="segmented max-sm:w-full" role="group" aria-label="View">
+                <button v-for="v in VIEWS" :key="v.value" type="button" class="justify-center max-sm:!min-h-11 max-sm:flex-1" :aria-pressed="view === v.value" @click="setView(v.value)">{{ v.label }}</button>
+              </div>
               <select aria-label="Whose tasks" class="field-input filter" @change="setFilter('assignee', $event.target.value)">
                 <option value="" :selected="!filters.assignee">Everyone</option>
                 <option value="me" :selected="filters.assignee === 'me'">Just me</option>
@@ -377,7 +391,9 @@ async function confirmDelete() {
               </select>
               <button type="button" class="link-button" @click="clearFilters">Clear</button>
             </div>
-            <p v-if="filtering" class="mt-3 text-sm text-muted" aria-live="polite">Showing {{ totalShown }} of {{ totalTasks }} {{ totalTasks === 1 ? 'task' : 'tasks' }}.</p>
+            <!-- Above every view: how much the filters hide -->
+            <p v-if="filtering && !totalShown && tasksLoaded" class="mt-7 text-base text-muted"><span role="status">No tasks match.</span> <button type="button" class="link-button" @click="clearFilters">Clear filters</button></p>
+            <p v-else-if="filtering" class="mt-3 text-sm text-muted" aria-live="polite">Showing {{ totalShown }} of {{ totalTasks }} {{ totalTasks === 1 ? 'task' : 'tasks' }}.</p>
 
             <TaskCalendar
               v-if="view === 'calendar'" class="mt-6"
@@ -397,9 +413,9 @@ async function confirmDelete() {
             </div>
 
             <!-- Board -->
-            <div v-else-if="view === 'board'" class="custom-scrollbar -mx-4 mt-6 overflow-x-auto px-4 pb-3 sm:-mx-8 sm:px-8 lg:mx-0 lg:px-0">
-              <div class="grid min-w-[880px] grid-cols-4" @dragover="onDragOver" @drop.prevent="onDrop">
-                <section v-for="c in columns" :key="c.value" :aria-labelledby="`col-${c.value}`" :class="['min-h-[320px] rounded-xl px-2 pb-2 transition-colors', dropTarget?.status === c.value && 'bg-lane-soft']">
+            <div v-else-if="view === 'board'" v-show="totalShown || !filtering" class="custom-scrollbar -mx-4 mt-6 overflow-x-auto px-4 pb-3 sm:-mx-8 sm:px-8 lg:mx-0 lg:px-0">
+              <div class="grid min-w-[880px] grid-cols-4 lg:min-w-[660px]" @dragover="onDragOver" @drop.prevent="onDrop">
+                <section v-for="c in columns" :key="c.value" :aria-labelledby="`col-${c.value}`" :class="['min-h-[320px] min-w-0 rounded-xl px-1 pb-1 transition-colors', dropTarget?.status === c.value && 'bg-lane-soft']">
                   <div class="flex items-center justify-between py-1.5 pl-1">
                     <h3 :id="`col-${c.value}`" class="text-base font-[650] text-fg">{{ c.label }} <span class="font-normal tabular-nums text-muted">{{ c.tasks.length }}</span></h3>
                     <button type="button" class="flex size-9 items-center justify-center rounded-lg text-muted hover:bg-surface-2 hover:text-fg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-fg" :aria-label="`New task in ${c.label}`" :title="`New task in ${c.label}`" @click="newTask({ status: c.value })">
@@ -409,14 +425,17 @@ async function confirmDelete() {
                   <ul class="space-y-2">
                     <li
                       v-for="t in c.tasks" :key="t.id" draggable="true" :data-task-id="t.id" :data-status="t.status"
-                      :class="['flex items-start rounded-xl border bg-bg transition-opacity', openedTask?.id === t.id ? 'border-accent' : 'border-border', (dragging?.id === t.id || saving.has(t.id)) && 'opacity-50', dropTarget?.beforeId === t.id && 'shadow-[0_-3px_0_0_rgb(var(--accent))]']"
+                      :class="['relative rounded-xl border bg-bg transition-opacity', openedTask?.id === t.id ? 'border-accent' : 'border-border', (dragging?.id === t.id || saving.has(t.id)) && 'opacity-50', dropTarget?.beforeId === t.id && 'shadow-[0_-3px_0_0_rgb(var(--accent))]']"
                       @dragstart="onDragStart($event, t)" @dragend="onDragEnd"
                     >
-                      <button type="button" class="task-open !min-h-0 !px-3.5" @click="open(t)">
-                        <span :class="['block font-medium leading-snug [overflow-wrap:anywhere]', t.status === 'done' ? 'text-muted line-through' : 'text-fg']">{{ t.title }}</span>
+                      <!-- Its ::after covers the card, so all of it opens the task -->
+                      <button type="button" class="task-open !min-h-0 w-full !px-3 after:absolute after:inset-0 after:rounded-xl" @click="open(t)">
+                        <span :class="['block pr-8 font-medium leading-snug [overflow-wrap:anywhere]', t.status === 'done' ? 'text-muted line-through' : 'text-fg']">{{ t.title }}</span>
+                        <span v-if="pressing(t)" class="mt-1 block text-sm font-semibold capitalize text-fg">{{ t.priority }}<span class="sr-only"> priority</span></span>
                         <span class="mt-1 block text-sm text-muted">{{ assigneeLabel(t, user?.id) }}, <span :class="isTaskLate(t, today) && 'font-semibold text-danger'">{{ duePhrase(t, today) }}</span></span>
                       </button>
-                      <TaskActionsMenu :task="t" :disabled="saving.has(t.id)" class="mt-0.5" @open="open(t)" @change="change(t, $event)" @delete="deleteTask(t)" />
+                      <TaskLabelChips v-if="t.labels?.length" :labels="t.labels" class="px-3 pb-2.5 [overflow-wrap:anywhere]" />
+                      <span class="absolute right-0 top-0.5 z-[1]"><TaskActionsMenu :task="t" :disabled="saving.has(t.id)" @open="open(t)" @change="change(t, $event)" @delete="deleteTask(t)" /></span>
                     </li>
                   </ul>
                 </section>
@@ -439,8 +458,7 @@ async function confirmDelete() {
                   </ul>
                 </section>
               </div>
-              <p v-if="!shownTasks.length && filtering" class="mt-7 text-base text-muted">No tasks match. <button type="button" class="link-button" @click="clearFilters">Clear filters</button></p>
-              <p v-else-if="!openCount && doneCount" class="mt-7 text-base text-muted">Everything here is done.</p>
+              <p v-if="!openCount && doneCount" class="mt-7 text-base text-muted">Everything here is done.</p>
               <button v-if="doneCount" type="button" class="link-button -ml-2 mt-6" :aria-expanded="showDone" @click="showDone = !showDone">{{ showDone ? 'Hide done tasks' : `Show ${doneCount} done` }}</button>
             </template>
           </section>
@@ -452,7 +470,7 @@ async function confirmDelete() {
         </div>
       </div>
 
-      <TaskPanel :task="openedTask" :today="today" @close="close()" @changed="reload(); refreshLabels()" @finish="finishOpened" @delete="deleteTask(openedTask)" />
+      <TaskPanel :task="openedTask" :wide="view !== 'list'" :today="today" @close="close()" @changed="reload(); refreshLabels()" @finish="finishOpened" @delete="deleteTask(openedTask)" />
 
       <UndoNotice :pending="pendingDelete" :finished="finished" :added="added" :error="changeError || undoError" @undo-finish="undoFinish" @undo-delete="undo" @show-added="showAdded" @dismiss="changeError = undoError = ''" />
 

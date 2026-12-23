@@ -1,7 +1,8 @@
 <!--
   Tasks on a month calendar, by due date.
   - Wide screens: a month grid. Click a task to open it, drag it to another
-    day to change its due date, or use a day's + to add a task due then.
+    day to change its due date, or use a day's + to add a task due then
+    (it shows on today, on the day you point at, and always on touch screens).
   - Phones: the month's days that have tasks, as a list.
   Done tasks are struck through; open tasks past their date are red.
   v-model:month is "YYYY-MM". Emits `open` (task), `create` (day) and
@@ -139,13 +140,13 @@ function onDragEnd() {
             <span
               :class="[
                 'flex size-6 items-center justify-center rounded-full text-xs tabular-nums',
-                day === today ? 'bg-accent font-semibold text-bg' : inMonth(day) ? 'text-fg' : 'text-muted/70',
+                day === today ? 'bg-accent font-semibold text-bg' : inMonth(day) ? 'text-fg' : 'text-muted',
               ]"
               aria-hidden="true"
             >{{ Number(day.slice(8)) }}</span>
             <button
               v-if="canCreate" type="button"
-              class="flex size-6 items-center justify-center rounded-md text-muted opacity-0 hover:bg-surface-2 hover:text-fg focus-visible:opacity-100 group-hover/day:opacity-100"
+              :class="['flex size-6 items-center justify-center rounded-md text-muted hover:bg-surface-2 hover:text-fg focus-visible:opacity-100 group-hover/day:opacity-100 [@media(hover:none)]:-m-1 [@media(hover:none)]:size-9 [@media(hover:none)]:opacity-100', day !== today && 'opacity-0']"
               :aria-label="`New task due ${dayLabel(day)}`" title="New task due this day"
               @click="emit('create', day)"
             >
@@ -158,7 +159,7 @@ function onDragEnd() {
                 type="button"
                 :draggable="canMove && !savingIds.has(t.id)"
                 :class="[
-                  'flex w-full min-w-0 items-center gap-1.5 rounded-md px-1.5 py-1 text-left text-xs transition-colors',
+                  'block w-full min-w-0 rounded-md px-1.5 py-1 text-left text-xs transition-colors',
                   t.project && laneClass(t.project.color), chipClass(t),
                   canMove && 'cursor-grab active:cursor-grabbing',
                   (dragging?.id === t.id || savingIds.has(t.id)) && 'opacity-40',
@@ -168,7 +169,7 @@ function onDragEnd() {
                 @dragstart="onDragStart($event, t)"
                 @dragend="onDragEnd"
               >
-                <span class="truncate">{{ t.title }}</span>
+                <span class="line-clamp-2 [overflow-wrap:anywhere]">{{ t.title }}</span>
                 <span class="sr-only">, {{ describe(t) }}</span>
               </button>
             </li>
