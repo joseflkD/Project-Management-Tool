@@ -38,7 +38,7 @@ watch(unread, (now, before) => {
 </script>
 
 <template>
-  <div ref="root" :class="['shrink-0', compact ? 'lg:relative lg:self-center' : 'lg:absolute lg:right-3 lg:top-[17px]']" @focusout="onFocusOut" @keydown="onKeydown">
+  <div ref="root" :class="['shrink-0', compact ? 'lg:relative lg:self-center' : 'lg:absolute lg:right-3 lg:top-[calc(var(--top)-3px)]']" @focusout="onFocusOut" @keydown="onKeydown">
     <button
       ref="button" type="button"
       :class="['relative flex size-11 items-center justify-center rounded-[10px] text-white transition-colors hover:bg-white/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white', open && 'bg-white/15']"

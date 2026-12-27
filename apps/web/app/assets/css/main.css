@@ -198,14 +198,14 @@
    * The side menu, as roomy as the screen's height allows. The groups in its
    * middle are --gap apart.
    */
-  .side-menu { --row: 40px; --gap: 20px; }
+  .side-menu { --row: 40px; --gap: 20px; --top: 20px; }
   .side-row { min-height: var(--row); }
   .side-middle { gap: var(--gap); padding-block: 16px; scroll-padding-block: 28px; }
   @media (min-width: 1024px) {
-    .side-menu { padding-block: 20px 16px; }
+    .side-menu { padding-block: var(--top) 16px; }
   }
   @media (min-width: 1024px) and (max-height: 760px) {
-    .side-menu { --row: 36px; --gap: 10px; row-gap: 0; padding-block: 12px 8px; }
+    .side-menu { --row: 36px; --gap: 10px; --top: 12px; row-gap: 0; padding-block: var(--top) 8px; }
     .side-middle { padding-block: 10px 16px; }
   }
   @media (min-width: 1024px) and (max-height: 680px) {

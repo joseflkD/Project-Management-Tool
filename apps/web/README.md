@@ -69,4 +69,4 @@ All paths are relative to `NUXT_PUBLIC_API_BASE`:
 - `GET /dashboard/stats`, `GET /dashboard/activity`, `GET /tasks/my`
 - `GET /notifications` (once a minute while the tab is showing), `POST /notifications/{id}/read`, `POST /notifications/read-all`
 
-The login token is stored in the `sanctum_token` cookie and sent as a `Bearer` header. Whether the side menu is minimized to icons is kept in `tasklane-menu-small`.
+The login token is stored in the `sanctum_token` cookie and sent as a `Bearer` header. Whether the side menu is minimized to icons is kept in `tasklane-menu-small`, and whether projects' activity is folded away in `tasklane-activity-hidden`. Task stages folded away in a project's list are kept for each project in `tasklane-project-folded`.
