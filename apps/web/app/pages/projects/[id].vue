@@ -40,6 +40,16 @@ const groups = computed(() => TASK_COLUMNS
   }))
   .filter(s => s.tasks.length))
 const listGroups = computed(() => groups.value.filter(s => s.value !== 'done' || showDone.value))
+// Stages folded away in the list, remembered for each project. Done has its
+// own button, so it doesn't fold
+const foldedChoice = useProjectChoice('folded', () => route.params.id, 365)
+const folded = computed(() => foldedChoice.value.split(',').filter(Boolean))
+const isFolded = stage => stage !== 'done' && folded.value.includes(stage)
+const hiddenInList = task => view.value === 'list' && (task.status === 'done' ? !showDone.value : isFolded(task.status))
+const lateCount = list => list.filter(t => isTaskLate(t, today.value)).length
+function toggleFold(stage) {
+  foldedChoice.value = (isFolded(stage) ? folded.value.filter(s => s !== stage) : [...folded.value, stage]).join(',')
+}
 const doneCount = computed(() => shownTasks.value.filter(t => t.status === 'done').length)
 const pressing = t => t.status !== 'done' && ['high', 'urgent'].includes(t.priority)
 const columns = computed(() => TASK_COLUMNS.map(c => ({ ...c, tasks: shownTasks.value.filter(t => t.status === c.value) })))
@@ -58,11 +68,11 @@ async function onAdded(task) {
   noteIfHidden(task)
 }
 
-// A new task the filters hide: say so, and offer to show it
+// A new task the filters or a folded stage hide: say so, and offer to show it
 const { added, highlighted, note, clear: clearAdded, point } = useAddedTask()
 function noteIfHidden({ id }) {
   const task = tasks.value.find(t => t.id === id)
-  if (task && (!matches(task) || (view.value === 'list' && task.status === 'done' && !showDone.value))) note({ ...task, project: project.value })
+  if (task && (!matches(task) || hiddenInList(task))) note({ ...task, project: project.value })
   else clearAdded()
 }
 async function showAdded() {
@@ -70,6 +80,7 @@ async function showAdded() {
   clearAdded()
   await clearFilters()
   if (status === 'done') showDone.value = true
+  else if (isFolded(status)) toggleFold(status)
   await point(id)
 }
 // Who a task added here is for, going by whose tasks are shown
@@ -196,8 +207,10 @@ async function showFilters() {
   document.getElementById('task-search')?.focus()
 }
 
-// Activity, refreshed after each change made here
+// Activity, refreshed after each change made here. Folded away or not is
+// remembered, for every project
 const activityFeed = ref(null)
+const activityHidden = useCookie('tasklane-activity-hidden', { default: () => false, sameSite: 'lax', maxAge: 365 * 86400 })
 
 // Links from search and notifications open a task: /projects/1?task=12
 watch([tasksPending, () => route.query.task], async ([loading, id]) => {
@@ -458,10 +471,15 @@ async function confirmDelete() {
               <TaskQuickAdd v-if="addForm" class="card mt-5" :projects="[project]" :today="today" :assignee="addFor" :closable="!few" @added="onAdded" @details="newTask" @close="adding = false" />
               <div class="task-list">
                 <section v-for="g in listGroups" :key="g.value" :aria-labelledby="`stage-${g.value}`" class="card mt-5">
-                  <h3 :id="`stage-${g.value}`" class="section-title mb-1.5 flex items-center gap-2.5">
-                    <StageBar v-if="g.value !== 'done'" :status="g.value" silent />{{ g.label }} <span class="text-base font-normal tabular-nums text-muted">{{ g.tasks.length }}</span>
+                  <h3 :id="`stage-${g.value}`" class="section-title">
+                    <template v-if="g.value === 'done'">{{ g.label }} <span class="ml-1 text-base font-normal tabular-nums text-muted">{{ g.tasks.length }}</span></template>
+                    <FoldButton v-else :open="!isFolded(g.value)" :controls="`tasks-${g.value}`" @toggle="toggleFold(g.value)">
+                      <StageBar :status="g.value" silent />{{ g.label }} <span class="text-base font-normal tabular-nums text-muted">{{ g.tasks.length }}</span>
+                      <!-- Late tasks still show when folded -->
+                      <span v-if="isFolded(g.value) && lateCount(g.tasks)" class="text-base font-semibold text-danger">{{ lateCount(g.tasks) }} late</span>
+                    </FoldButton>
                   </h3>
-                  <ul>
+                  <ul v-show="!isFolded(g.value)" :id="`tasks-${g.value}`" class="mt-1.5">
                     <TaskRow
                       v-for="t in g.tasks" :key="t.id" :task="t" :today="today" hide-project :current="openedTask?.id === t.id" :highlight="highlighted === t.id" :saving="saving.has(t.id)"
                       @open="open(t)" @change="change(t, $event)" @delete="deleteTask(t)"
@@ -475,8 +493,12 @@ async function confirmDelete() {
           </section>
 
           <section aria-labelledby="activity-heading" class="card mt-8 max-w-[780px]">
-            <h2 id="activity-heading" class="section-title mb-5">Activity</h2>
-            <ProjectActivity ref="activityFeed" :project-id="project.id" @open-task="openTaskById" />
+            <h2 id="activity-heading" class="section-title">
+              <FoldButton :open="!activityHidden" controls="activity-feed" @toggle="activityHidden = !activityHidden">Activity</FoldButton>
+            </h2>
+            <div v-show="!activityHidden" id="activity-feed" class="mt-5">
+              <ProjectActivity ref="activityFeed" :project-id="project.id" @open-task="openTaskById" />
+            </div>
           </section>
         </div>
       </div>
