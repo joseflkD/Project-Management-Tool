@@ -7,9 +7,9 @@ use App\Models\Task;
 use App\Models\User;
 
 /**
- * Anyone on a task's project can add, see and change its tasks, as on a
- * team board. Deleting is for whoever created the task and the project's
- * owner. Admins can do everything (the admin panel also uses this policy).
+ * Anyone on a task's project can see its tasks, and everyone but viewers can
+ * add and change them, as on a team board. Deleting is for whoever created
+ * the task, while they can still change it, and the project's owner. Admins can do everything (the admin panel also uses this policy).
  */
 class TaskPolicy
 {
@@ -19,7 +19,7 @@ class TaskPolicy
      */
     public function create(User $user, ?Project $project = null): bool
     {
-        return $user->is_admin || ($project?->hasMember($user) ?? false);
+        return $user->is_admin || ($project?->hasEditor($user) ?? false);
     }
 
     public function view(User $user, Task $task): bool
@@ -29,13 +29,13 @@ class TaskPolicy
 
     public function update(User $user, Task $task): bool
     {
-        return $this->view($user, $task);
+        return $user->is_admin || $task->project->hasEditor($user);
     }
 
     public function delete(User $user, Task $task): bool
     {
         return $user->is_admin
-            || $task->reporter_id === $user->id
-            || $task->project->owner_id === $user->id;
+            || $task->project->owner_id === $user->id
+            || ($task->reporter_id === $user->id && $task->project->hasEditor($user));
     }
 }

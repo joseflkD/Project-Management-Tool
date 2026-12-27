@@ -99,6 +99,14 @@ return [
             'expire' => 60,
             'throttle' => 60,
         ],
+
+        // Links for people an admin invited (User::INVITATION_DAYS)
+        'invitations' => [
+            'provider' => 'users',
+            'table' => 'user_invitation_tokens',
+            'expire' => 14 * 24 * 60,
+            'throttle' => 0,
+        ],
     ],
 
     /*

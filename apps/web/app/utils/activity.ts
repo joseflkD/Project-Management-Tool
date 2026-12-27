@@ -56,6 +56,7 @@ const ICONS: Record<string, string> = {
   'task.attachment_removed': 'scan_delete',
   'member.added': 'person_add',
   'member.removed': 'person_remove',
+  'member.role_changed': 'badge',
   'member.joined': 'waving_hand',
   'member.left': 'logout',
 }
@@ -107,6 +108,8 @@ export function describeActivity(entry: ActivityEntry, inProject = false): Activ
       return [t('added '), t(d.member?.name ?? 'someone', true), t(' to '), project]
     case 'member.removed':
       return [t('removed '), t(d.member?.name ?? 'someone', true), t(' from '), project]
+    case 'member.role_changed':
+      return [t('made '), t(d.member?.name ?? 'someone', true), t(` a ${d.role} on `), project]
     case 'member.joined':
       return [t('joined '), project]
     case 'member.left':

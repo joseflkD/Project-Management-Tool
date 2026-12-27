@@ -33,6 +33,13 @@ const mine = computed(() => user.value && props.task.assignee?.id === user.value
 /** The menu's items, in order; dividers between groups. */
 const items = computed(() => [
   { key: 'open', label: 'Open task', icon: 'open_in_new', run: () => emit('open') },
+  ...!canEditTask(props.task) ? [] : changes.value,
+  { key: 'copy', label: copied.value ? 'Link copied' : 'Copy link', icon: copied.value ? 'check' : 'link', keepOpen: true, run: copyLink },
+  ...props.task.can?.delete
+    ? [{ divider: true }, { key: 'delete', label: 'Delete', icon: 'delete', danger: true, run: () => emit('delete') }]
+    : [],
+])
+const changes = computed(() => [
   ...props.task.status !== 'done' && props.task.due_on !== localDate(1)
     ? [{ key: 'tomorrow', label: 'Move to tomorrow', icon: 'event_upcoming', run: () => emit('change', { due_date: localDate(1) }) }]
     : [],
@@ -56,10 +63,6 @@ const items = computed(() => [
   mine.value
     ? { key: 'unassign', label: 'Unassign me', icon: 'person_remove', run: () => emit('change', { assignee_id: null }) }
     : { key: 'assign', label: 'Assign to me', icon: 'person_add', run: () => emit('change', { assignee_id: user.value.id }) },
-  { key: 'copy', label: copied.value ? 'Link copied' : 'Copy link', icon: copied.value ? 'check' : 'link', keepOpen: true, run: copyLink },
-  ...props.task.can?.delete
-    ? [{ divider: true }, { key: 'delete', label: 'Delete', icon: 'delete', danger: true, run: () => emit('delete') }]
-    : [],
 ])
 const actionable = computed(() => items.value.filter(i => !i.divider))
 

@@ -17,9 +17,12 @@ class ProjectInvitation extends Model
 {
     public const LIFETIME_DAYS = 14;
 
-    protected $fillable = ['project_id', 'email', 'invited_by_id'];
+    protected $fillable = ['project_id', 'email', 'role', 'invited_by_id'];
 
     protected $hidden = ['token', 'token_hash'];
+
+    /** @var array<string, mixed> */
+    protected $attributes = ['role' => 'member'];
 
     /**
      * @return array<string, string>

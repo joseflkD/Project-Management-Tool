@@ -117,7 +117,7 @@ const roomForMore = computed(() => tab.value === 'open' && !calendarView.value &
   && openLoaded.value && !open.error.value && open.data.value.length < 3)
 watch([roomForMore, open.data], ([yes]) => { if (yes) refreshTimeline() })
 onMounted(() => { if (roomForMore.value) refreshTimeline() })
-const unclaimed = computed(() => (roomForMore.value ? timeline.value?.tasks ?? [] : []).filter(t => !t.assignee && t.status !== 'done' && !isHidden(t.id)))
+const unclaimed = computed(() => (roomForMore.value ? timeline.value?.tasks ?? [] : []).filter(t => !t.assignee && canEditTask(t) && t.status !== 'done' && !isHidden(t.id)))
 async function take(task) {
   if (!await change(task, { assignee_id: user.value.id })) return
   // Its button is gone: keep keyboard focus nearby

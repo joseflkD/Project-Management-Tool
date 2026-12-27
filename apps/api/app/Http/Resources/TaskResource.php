@@ -3,6 +3,7 @@
 namespace App\Http\Resources;
 
 use App\Models\Task;
+use App\Models\User;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
 use Illuminate\Http\Resources\Json\JsonResource;
@@ -17,12 +18,11 @@ class TaskResource extends JsonResource
     /** Whether to say what the current user may do with the task. */
     private bool $abilities = false;
 
-    /** Whether to say only if they may delete it, for lists. */
-    private bool $deleteAbility = false;
+    /** In lists, whether they may change it: worked out for the whole list at once. */
+    private ?bool $editable = null;
 
     /**
-     * Include `can` (update, delete). Off for lists, where checking update
-     * would cost a query per task.
+     * Include `can` (update, delete), at the cost of a query.
      */
     public function withAbilities(): static
     {
@@ -32,26 +32,18 @@ class TaskResource extends JsonResource
     }
 
     /**
-     * Include `can.delete` only. Lists use this: everyone who can see a
-     * listed task can update it, and the delete check needs no query once
-     * the task's project is loaded.
-     */
-    public function withDeleteAbility(): static
-    {
-        $this->deleteAbility = true;
-
-        return $this;
-    }
-
-    /**
-     * Tasks for a list, each saying whether the user may delete it.
+     * Tasks from the user's own projects for a list, each with `can`. One
+     * query for them all, instead of asking TaskPolicy about each.
      *
      * @param  iterable<Task>  $tasks  with their project loaded
      */
-    public static function listWithDeleteAbility(iterable $tasks): AnonymousResourceCollection
+    public static function listWithAbilities(iterable $tasks, User $user): AnonymousResourceCollection
     {
+        $viewOnly = $user->viewOnlyProjectIds();
         $collection = static::collection($tasks);
-        $collection->collection->each(fn (self $task) => $task->withDeleteAbility());
+        foreach ($collection->collection as $task) {
+            $task->editable = ! in_array($task->project_id, $viewOnly, true);
+        }
 
         return $collection;
     }
@@ -101,10 +93,19 @@ class TaskResource extends JsonResource
             'checklist_done' => $this->whenHas('checklist_done'),
             'created_at' => $this->created_at?->toIso8601String(),
             'updated_at' => $this->updated_at?->toIso8601String(),
-            'can' => $this->when($this->abilities || $this->deleteAbility, fn () => [
-                ...$this->abilities ? ['update' => (bool) $request->user()?->can('update', $this->resource)] : [],
+            'can' => $this->when($this->abilities || $this->editable !== null, fn () => $this->abilities ? [
+                'update' => (bool) $request->user()?->can('update', $this->resource),
                 'delete' => (bool) $request->user()?->can('delete', $this->resource),
+            ] : [
+                'update' => $this->editable,
+                'delete' => $this->editable && $this->ownedBy($request->user()),
             ]),
         ];
+    }
+
+    /** They added it, own its project or are an admin (see TaskPolicy::delete). */
+    private function ownedBy(User $user): bool
+    {
+        return $user->is_admin || $this->reporter_id === $user->id || $this->project->owner_id === $user->id;
     }
 }

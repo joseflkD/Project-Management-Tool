@@ -27,7 +27,7 @@ class LabelController extends Controller
 
     public function store(Request $request, Project $project): LabelResource
     {
-        Gate::authorize('view', $project);
+        Gate::authorize('contribute', $project);
 
         $data = $this->validated($request, $project);
         if ($project->labels()->count() >= Label::MAX_PER_PROJECT) {

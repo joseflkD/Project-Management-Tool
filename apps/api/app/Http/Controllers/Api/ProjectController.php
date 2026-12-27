@@ -87,7 +87,7 @@ class ProjectController extends Controller
     /**
      * The project's tasks in board order (status column, then position).
      */
-    public function tasks(Project $project): AnonymousResourceCollection
+    public function tasks(Request $request, Project $project): AnonymousResourceCollection
     {
         Gate::authorize('view', $project);
 
@@ -99,7 +99,7 @@ class ProjectController extends Controller
             ->orderBy('id')
             ->get();
 
-        return TaskResource::listWithDeleteAbility($tasks);
+        return TaskResource::listWithAbilities($tasks, $request->user());
     }
 
     private function present(Project $project): ProjectResource

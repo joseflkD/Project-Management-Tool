@@ -187,7 +187,7 @@ class TaskApiTest extends TestCase
         ])
             ->assertUnprocessable()
             ->assertJsonValidationErrors(['title', 'type', 'story_points', 'assignee_id'])
-            ->assertJsonPath('errors.assignee_id.0', 'The assignee must be a member of this project.');
+            ->assertJsonPath('errors.assignee_id.0', 'The assignee must be a member of this project who can change its tasks.');
     }
 
     public function test_outsiders_cannot_add_or_see_tasks(): void
@@ -291,8 +291,8 @@ class TaskApiTest extends TestCase
         // The owner may delete anything in their project
         $this->getJson("/api/projects/{$this->project->id}/tasks")
             ->assertOk()
-            ->assertJsonPath('0.can', ['delete' => true])
-            ->assertJsonPath('1.can', ['delete' => true]);
+            ->assertJsonPath('0.can', ['update' => true, 'delete' => true])
+            ->assertJsonPath('1.can', ['update' => true, 'delete' => true]);
 
         // Anyone else, only what they reported
         Sanctum::actingAs($other);

@@ -4,7 +4,8 @@
   over the page, and fills a phone.
   Put it last in a flex row, after the page's content.
   Who, stage, priority, due date, labels, checklist, files and comments save
-  as you change them; "Edit" opens the full form for the rest.
+  as you change them; "Edit" opens the full form for the rest. Viewers see
+  the same without anything to change.
   Emits `close`, `changed` after something was saved, and `finish` and
   `delete` for the parent to do, so both can be undone in its list.
 -->
@@ -30,6 +31,8 @@ const loadCount = ref(0)   // fresh checklist, files and comments for each load
 const closeButton = ref(null)
 
 const shown = computed(() => (full.value ? { ...props.task, ...full.value } : props.task))
+const editable = computed(() => !full.value || canEditTask(full.value))
+const assignable = computed(() => members.value.filter(canTakeTasks))
 const late = computed(() => shown.value && isTaskLate(shown.value, props.today))
 
 async function load() {
@@ -159,33 +162,37 @@ const field = 'field-input min-h-11 min-w-0 flex-1 !py-2'
 
         <template v-else>
           <div :class="row">
-            <label for="panel-due" :class="name">Due</label>
-            <input id="panel-due" type="date" :value="full.due_on ?? ''" :class="field" @change="setDue($event.target.value)" />
+            <component :is="editable ? 'label' : 'span'" :for="editable ? 'panel-due' : undefined" :class="name">Due</component>
+            <span v-if="!editable">{{ full.due_on ? formatDate(full.due_on) : 'No date' }}</span>
+            <input v-else id="panel-due" type="date" :value="full.due_on ?? ''" :class="field" @change="setDue($event.target.value)" />
             <span v-if="late" class="shrink-0 whitespace-nowrap font-semibold text-danger">{{ dueLabel(shown, today) }}</span>
           </div>
           <!-- Late: put it off without the date picker -->
-          <div v-if="late" class="-mt-1 mb-1 flex items-center gap-1 pl-[84px]">
+          <div v-if="late && editable" class="-mt-1 mb-1 flex items-center gap-1 pl-[84px]">
             <span class="text-muted">Move to</span>
             <button type="button" class="link-button" @click="putOff(0)">today</button>
             <button type="button" class="link-button" @click="putOff(1)">tomorrow</button>
           </div>
           <div :class="row">
-            <label for="panel-who" :class="name">Who</label>
-            <select id="panel-who" :class="field" @change="setAssignee($event.target.value)">
+            <component :is="editable ? 'label' : 'span'" :for="editable ? 'panel-who' : undefined" :class="name">Who</component>
+            <span v-if="!editable">{{ assigneeLabel(full, user?.id) }}</span>
+            <select v-else id="panel-who" :class="field" @change="setAssignee($event.target.value)">
               <option value="" :selected="!full.assignee">Nobody yet</option>
-              <option v-if="full.assignee && !members.some(m => m.id === full.assignee.id)" :value="full.assignee.id" selected>{{ full.assignee.id === user?.id ? 'You' : full.assignee.name }}</option>
-              <option v-for="m in members" :key="m.id" :value="m.id" :selected="m.id === full.assignee?.id">{{ m.id === user?.id ? 'You' : m.name }}</option>
+              <option v-if="full.assignee && !assignable.some(m => m.id === full.assignee.id)" :value="full.assignee.id" selected>{{ full.assignee.id === user?.id ? 'You' : full.assignee.name }}</option>
+              <option v-for="m in assignable" :key="m.id" :value="m.id" :selected="m.id === full.assignee?.id">{{ m.id === user?.id ? 'You' : m.name }}</option>
             </select>
           </div>
           <div :class="row">
-            <label for="panel-stage" :class="name">Stage</label>
-            <select id="panel-stage" :class="field" @change="save({ status: $event.target.value }, { status: $event.target.value })">
+            <component :is="editable ? 'label' : 'span'" :for="editable ? 'panel-stage' : undefined" :class="name">Stage</component>
+            <span v-if="!editable">{{ TASK_COLUMNS.find(s => s.value === full.status)?.label }}</span>
+            <select v-else id="panel-stage" :class="field" @change="save({ status: $event.target.value }, { status: $event.target.value })">
               <option v-for="s in TASK_COLUMNS" :key="s.value" :value="s.value" :selected="s.value === full.status">{{ s.label }}</option>
             </select>
           </div>
           <div :class="row">
-            <label for="panel-priority" :class="name">Priority</label>
-            <select id="panel-priority" :class="field" @change="save({ priority: $event.target.value }, { priority: $event.target.value })">
+            <component :is="editable ? 'label' : 'span'" :for="editable ? 'panel-priority' : undefined" :class="name">Priority</component>
+            <span v-if="!editable" class="capitalize">{{ full.priority }}</span>
+            <select v-else id="panel-priority" :class="field" @change="save({ priority: $event.target.value }, { priority: $event.target.value })">
               <option v-for="p in ['low', 'medium', 'high', 'urgent']" :key="p" :value="p" :selected="p === full.priority">{{ p[0].toUpperCase() + p.slice(1) }}</option>
             </select>
           </div>
@@ -198,22 +205,28 @@ const field = 'field-input min-h-11 min-w-0 flex-1 !py-2'
 
           <p v-if="full.description" class="mt-4 whitespace-pre-line leading-relaxed [overflow-wrap:anywhere]">{{ full.description }}</p>
 
-          <TaskChecklist :key="`c${loadCount}`" class="mt-5" :task-id="task.id" :items="full.checklist ?? []" @changed="emit('changed')" />
+          <TaskChecklist v-if="editable || full.checklist?.length" :key="`c${loadCount}`" class="mt-5" :task-id="task.id" :items="full.checklist ?? []" :readonly="!editable" @changed="emit('changed')" />
 
+          <template v-if="editable">
           <button v-if="full.status !== 'done'" type="button" class="btn-primary mt-5 w-full" @click="emit('finish')">Mark done</button>
           <button v-else type="button" class="btn-secondary mt-5 w-full" @click="save({ status: 'todo' }, { status: 'todo' })">Reopen</button>
+          </template>
 
           <div class="mt-7 space-y-6 border-t border-border pt-6">
-            <TaskLabelPicker v-model="labelIds" :project-id="full.project.id" :labels="labels" @created="onLabelCreated" />
-            <TaskAttachments :key="`f${loadCount}`" :task-id="task.id" :attachments="full.attachments ?? []" @changed="emit('changed')" />
-            <TaskComments :key="`m${loadCount}`" :task-id="task.id" @changed="emit('changed')" />
+            <div v-if="!editable && full.labels?.length">
+              <h3 class="field-label mb-1.5">Labels</h3>
+              <TaskLabelChips :labels="full.labels" :max="99" />
+            </div>
+            <TaskLabelPicker v-if="editable" v-model="labelIds" :project-id="full.project.id" :labels="labels" @created="onLabelCreated" />
+            <TaskAttachments v-if="editable || full.attachments?.length" :key="`f${loadCount}`" :task-id="task.id" :attachments="full.attachments ?? []" :readonly="!editable" :disabled="!editable" @changed="emit('changed')" />
+            <TaskComments :key="`m${loadCount}`" :task-id="task.id" :readonly="!editable" @changed="emit('changed')" />
           </div>
 
           <p class="mt-7 border-t border-border pt-4 text-muted">
-            <template v-if="full.reporter">Added by {{ full.reporter.id === user?.id ? 'you' : full.reporter.name }}</template><template v-if="full.created_at">{{ full.reporter ? ' on' : 'Added' }} {{ shortDate(full.created_at) }}</template>
+            <template v-if="full.reporter">Added by {{ full.reporter.id === user?.id ? 'you' : full.reporter.name }}</template><template v-if="full.created_at">{{ full.reporter ? ' on' : 'Added' }} {{ shortDate(full.created_at) }}</template><template v-if="!editable">. You can view this project, not change it.</template>
           </p>
           <div class="-ml-2 flex gap-3">
-            <button type="button" class="link-button" @click="editing = true">Edit details</button>
+            <button v-if="editable" type="button" class="link-button" @click="editing = true">Edit details</button>
             <button v-if="full.can?.delete" type="button" class="link-button !text-danger" @click="emit('delete')">Delete</button>
           </div>
         </template>

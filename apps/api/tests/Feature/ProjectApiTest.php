@@ -46,8 +46,8 @@ class ProjectApiTest extends TestCase
         $this->assertEqualsCanonicalizing(['Mine', 'Shared with me'], array_column($response->json(), 'name'));
         $mineJson = collect($response->json())->firstWhere('name', 'Mine');
         $this->assertSame([4, 1, 25], [$mineJson['tasks_total'], $mineJson['tasks_done'], $mineJson['progress']]);
-        $this->assertSame(['update' => true, 'delete' => true], $mineJson['can']);
-        $this->assertSame(['update' => false, 'delete' => false], collect($response->json())->firstWhere('name', 'Shared with me')['can']);
+        $this->assertSame(['contribute' => true, 'update' => true, 'delete' => true], $mineJson['can']);
+        $this->assertSame(['contribute' => true, 'update' => false, 'delete' => false], collect($response->json())->firstWhere('name', 'Shared with me')['can']);
     }
 
     public function test_creating_a_project_makes_me_the_owner_and_suggests_a_key(): void

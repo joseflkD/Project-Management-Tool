@@ -18,6 +18,7 @@ const underway = computed(() => navProjects.value.filter(p => ['active', 'on_hol
 const reload = () => Promise.all([refresh(), refreshTaskCounts(), refreshProgress()])
 
 const projects = computed(() => data.value?.projects ?? [])
+const addable = computed(() => projects.value.filter(canAddTasks)) // not where you're a viewer
 const allTasks = computed(() => (data.value?.tasks ?? []).filter(t => t.status !== 'done' && !isHidden(t.id)))
 
 // Whose tasks
@@ -167,7 +168,7 @@ async function showAdded() {
                 <option v-for="p in people" :key="p.id" :value="p.id" :selected="who === String(p.id)">{{ p.name }}</option>
                 <option value="none" :selected="who === 'none'">Nobody yet</option>
               </select>
-              <button v-if="!few && !adding" type="button" class="btn-primary max-lg:hidden" @click="adding = true">New task</button>
+              <button v-if="addable.length && !few && !adding" type="button" class="btn-primary max-lg:hidden" @click="adding = true">New task</button>
             </div>
           </div>
 
@@ -175,7 +176,7 @@ async function showAdded() {
 
           <div class="home-columns mt-6">
             <div class="space-y-5">
-              <TaskQuickAdd v-if="few || adding" class="card" :projects="projects" :today="today" :assignee="addFor" :closable="!few" @added="onAdded" @details="addDetails" @close="adding = false" />
+              <TaskQuickAdd v-if="addable.length && (few || adding)" class="card" :projects="addable" :today="today" :assignee="addFor" :closable="!few" @added="onAdded" @details="addDetails" @close="adding = false" />
 
               <div v-if="shownGroups.length" class="task-list space-y-5">
                 <section v-for="g in shownGroups" :key="g.key" :aria-labelledby="`due-${g.key}`" class="card">

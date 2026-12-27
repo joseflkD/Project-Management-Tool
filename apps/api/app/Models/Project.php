@@ -156,6 +156,30 @@ class Project extends Model
         return $this->members()->whereKey($user->getKey())->exists();
     }
 
+    /** "owner", "member" or "viewer", or null when they're not on it. */
+    public function roleOf(User $user): ?string
+    {
+        $member = $this->relationLoaded('members')
+            ? $this->members->find($user->getKey())
+            : $this->members()->find($user->getKey());
+
+        return $member?->pivot->role;
+    }
+
+    /** On the project, and not only to look at it. */
+    public function hasEditor(User $user): bool
+    {
+        return ! in_array($this->roleOf($user), [null, 'viewer'], true);
+    }
+
+    /**
+     * Someone's unfinished tasks here go back to nobody.
+     */
+    public function unassignOpenTasks(User $user): int
+    {
+        return $this->tasks()->where('assignee_id', $user->id)->where('status', '!=', TaskStatus::Done)->update(['assignee_id' => null]);
+    }
+
     /**
      * Adds tasks_count and done_tasks_count.
      *

@@ -14,6 +14,11 @@ class UpdateTaskRequest extends StoreTaskRequest
         return $this->route('task')->project;
     }
 
+    protected function currentAssignee(): ?int
+    {
+        return $this->route('task')->assignee_id;
+    }
+
     /**
      * @return array<string, mixed>
      */

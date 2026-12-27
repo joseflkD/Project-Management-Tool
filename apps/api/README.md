@@ -4,12 +4,13 @@ Laravel 13 API for the Tasklane web app, with Sanctum token auth and a Filament 
 
 ## Endpoints
 
-All under `/api`. Every route except register and login needs an `Authorization: Bearer <token>` header. In the Who column, "member" and "owner" mean of that project; admins (`is_admin`) can do everything.
+All under `/api`. Every route except register and login needs an `Authorization: Bearer <token>` header. In the Who column, "member" and "owner" mean of that project; "editor" is anyone on it except viewers, and admins (`is_admin`) can do everything.
 
 | Method and path | Who | Returns |
 | --- | --- | --- |
 | `POST /auth/register` (name, email, password, password_confirmation) | – | `201 { token, user }` |
 | `POST /auth/login` (email, password) | – | `{ token, user }`, or `422 { message, errors }` |
+| `POST /auth/accept-invitation` (token, email, name, password, password_confirmation) | – | `{ token, user }`: someone an admin invited joins and is logged in; `422` with `errors.token` for a bad, used or expired link (14 days) |
 | `POST /auth/forgot-password` (email) | – | `{ message }`, the same whether or not the account exists; emails a link to the web app's `/reset-password` (60 minutes, works once). Limited to 5 a minute |
 | `POST /auth/reset-password` (token, email, password, password_confirmation) | – | `{ message }`, and logs the account out everywhere; `422` with `errors.token` for a bad, used or expired link |
 | `GET /auth/me` | ✓ | `{ id, name, email, role }` |
@@ -26,28 +27,35 @@ All under `/api`. Every route except register and login needs an `Authorization:
 | `GET /notifications` | ✓ | `{ data, unread }`: the user's latest 30 notifications, newest first, from projects they're still on, and how many are unread in all. Each has `id`, `type` (`task.assigned`, `task.commented`, `task.finished`, `project.added`), `read`, `created_at`, `actor`, `project` and `task`. Nobody is notified about their own actions; read ones are removed after 60 days |
 | `POST /notifications/{id}/read` | own | `204`, marks it as read |
 | `POST /notifications/read-all` (up_to) | ✓ | `204`, marks everything up to that id as read |
+| `GET /users` | admin | `{ users, projects }`: everyone, A–Z, with `role` (`admin`, `member`), `status` (`active`, `invited`, `deactivated`), `last_active_at` and all their `projects`, and the projects people can be added to |
+| `POST /users` (email, role) | admin | `201 { user, emailed }`: invites someone. Their account exists from now on, so they can be put on projects; they can't log in until they accept. If the email didn't go, `url` is their link. Limited to 20 emails a minute, with the next two |
+| `POST /users/{id}/invitation` | admin | Sends the invitation again with a new link; the old one stops working |
+| `POST /users/{id}/password-reset` | admin | `{ emailed }`: emails them a link to choose a new password |
+| `DELETE /users/{id}/invitation` | admin | `204`, cancels an invitation nobody has accepted |
+| `PATCH /users/{id}` (role?, active?) | admin | The updated user. `active: false` logs them out everywhere and keeps their work. Refused for yourself and the last admin |
+| `GET /users/{id}/changes` | admin | The latest 20 changes to their access and who made them |
 | `GET /team` | ✓ | Everyone the user shares a project with (including the user, `is_me`), A–Z, each with the shared `projects` (and their role there) and `open_tasks`, `overdue_tasks` and `done_recently` (last 14 days), counted only in shared projects |
 | `GET /team/{userId}/tasks` | teammate | That person's open tasks in the projects you share, soonest due first; `404` for anyone you don't share a project with |
 | `GET /tasks/my?status=open\|done` | ✓ | Tasks assigned to the user in their projects. `open` (default): not done, soonest due first, undated last, up to 200. `done`: most recently completed first, up to 100. Each has `code`, `title`, `type`, `status`, `priority`, `due_date` (display text), `due_on` (`YYYY-MM-DD`), `completed_at`, `project`, `assignee` |
 | `GET /tasks/my?from=&to=` (`YYYY-MM-DD`) | ✓ | For the calendar: the user's open **and** done tasks due in that range (up to 62 days), by due date, up to 500 |
 | `GET /tasks/my/counts` | ✓ | `{ open, overdue, done }` for those tasks |
-| `POST /projects/{id}/tasks` (title, description?, type?, status?, priority?, assignee_id?, due_date?, story_points?, label_ids?) | member | `201`, the new task at the bottom of its column; the user is its reporter. The assignee must be on the project; `label_ids` must be the project's own labels, up to 10 |
+| `POST /projects/{id}/tasks` (title, description?, type?, status?, priority?, assignee_id?, due_date?, story_points?, label_ids?) | editor | `201`, the new task at the bottom of its column; the user is its reporter. The assignee must be on the project; `label_ids` must be the project's own labels, up to 10 |
 | `GET /tasks/{id}` | member | The task, with `description`, `reporter`, `attachments`, `comments_count` and `can` (`update`, `delete`). Board and My tasks lists give `attachments_count` and `comments_count` |
-| `PATCH /tasks/{id}` (any of the fields above) | member | The updated task. Setting `done` stamps `completed_at`; moving it back clears it. A new status puts it at the bottom of that column. `label_ids` replaces the task's labels. Tasks in lists and in full include `labels` (`id`, `name`, `color`) and `checklist_total`/`checklist_done`; a single task also has its `checklist` |
-| `POST /tasks/{id}/checklist` (body) | member | `201`, the new step at the end of the task's checklist: `id`, `body`, `done`. Up to 300 characters and 50 steps a task |
-| `PATCH /checklist-items/{id}` (body?, done?) | member | The step, renamed or ticked. Ticking the last open step records `task.checklist_completed` |
-| `PUT /tasks/{id}/checklist/order` (ids) | member | The steps in their new order; `ids` must list every step of the task |
-| `DELETE /checklist-items/{id}` | member | `204` |
+| `PATCH /tasks/{id}` (any of the fields above) | editor | The updated task. Setting `done` stamps `completed_at`; moving it back clears it. A new status puts it at the bottom of that column. `label_ids` replaces the task's labels. Tasks in lists and in full include `labels` (`id`, `name`, `color`) and `checklist_total`/`checklist_done`; a single task also has its `checklist` |
+| `POST /tasks/{id}/checklist` (body) | editor | `201`, the new step at the end of the task's checklist: `id`, `body`, `done`. Up to 300 characters and 50 steps a task |
+| `PATCH /checklist-items/{id}` (body?, done?) | editor | The step, renamed or ticked. Ticking the last open step records `task.checklist_completed` |
+| `PUT /tasks/{id}/checklist/order` (ids) | editor | The steps in their new order; `ids` must list every step of the task |
+| `DELETE /checklist-items/{id}` | editor | `204` |
 | `GET /projects/{id}/labels` | member | The project's labels, A–Z: `id`, `name`, `color` |
-| `POST /projects/{id}/labels` (name, color) | member | `201`, the label. Names are up to 30 characters and unique in the project whatever their case; colors are `gray`, `red`, `orange`, `amber`, `green`, `teal`, `blue`, `violet`, `pink`. Up to 50 per project. Limited to 30 a minute |
-| `PATCH /labels/{id}` (name?, color?) | member | The label, renamed or recolored for every task |
+| `POST /projects/{id}/labels` (name, color) | editor | `201`, the label. Names are up to 30 characters and unique in the project whatever their case; colors are `gray`, `red`, `orange`, `amber`, `green`, `teal`, `blue`, `violet`, `pink`. Up to 50 per project. Limited to 30 a minute |
+| `PATCH /labels/{id}` (name?, color?) | editor | The label, renamed or recolored for every task |
 | `DELETE /labels/{id}` | project owner | `204`; the label comes off every task |
 | `DELETE /tasks/{id}` | reporter or project owner | `204` |
-| `POST /tasks/{id}/move` (status, position) | member | Drag and drop: puts the task at `position` (0 = top) in the `status` column and renumbers that column |
-| `POST /tasks/{id}/attachments` (file, multipart) | member | `201`, the file: `id`, `name`, `mime`, `size`, `is_image`, `url`, `download_url`, `user`, `created_at`, `can.delete`. Images (PNG, JPEG, WebP, GIF), PDF, Word, Excel, PowerPoint, text and CSV, up to 4 MB (Vercel caps a request at about 4.5 MB; the web app shrinks bigger photos first), 20 per task. The content and the name must both be an allowed type. Limited to 30 a minute |
+| `POST /tasks/{id}/move` (status, position) | editor | Drag and drop: puts the task at `position` (0 = top) in the `status` column and renumbers that column |
+| `POST /tasks/{id}/attachments` (file, multipart) | editor | `201`, the file: `id`, `name`, `mime`, `size`, `is_image`, `url`, `download_url`, `user`, `created_at`, `can.delete`. Images (PNG, JPEG, WebP, GIF), PDF, Word, Excel, PowerPoint, text and CSV, up to 4 MB (Vercel caps a request at about 4.5 MB; the web app shrinks bigger photos first), 20 per task. The content and the name must both be an allowed type. Limited to 30 a minute |
 | `DELETE /attachments/{id}` | uploader or project owner | `204`, removes the file |
 | `GET /tasks/{id}/comments` | member | The task's comments, oldest first: `id`, `body` (plain text), `user` (`null` once they deleted their account), `created_at`, `edited_at`, `can` (`update`, `delete`). Lists of tasks give `comments_count` |
-| `POST /tasks/{id}/comments` (body) | member | `201`, the comment. Up to 5,000 characters, trimmed. Limited to 30 a minute |
+| `POST /tasks/{id}/comments` (body) | editor | `201`, the comment. Up to 5,000 characters, trimmed. Limited to 30 a minute |
 | `PATCH /comments/{id}` (body) | author | The comment; `edited_at` is set when the text changed |
 | `DELETE /comments/{id}` | author or project owner | `204` |
 | `GET /attachments/{id}?expires=&signature=` | signed link | The file. The `url` and `download_url` above are signed links that work without a token (so they can go in `<img src>`) for 1–2 hours. Images open in the browser; everything else, and `download_url`, downloads. Sent with `nosniff` and a sandboxing CSP |
@@ -58,7 +66,8 @@ All under `/api`. Every route except register and login needs an `Authorization:
 | `DELETE /projects/{id}` | owner | `204`; its tasks are deleted too |
 | `GET /projects/{id}/tasks` | member | The project's tasks in board order: to do, in progress, review, done |
 | `GET /projects/{id}/activity?before=` | member | `{ data, has_more }`: 25 entries, newest first; `before` (an entry id) gives the next page |
-| `POST /projects/{id}/members` (email) | owner | `201`, the project with its members (and, for the owner, its pending `invitations` with their links). Someone with an account joins straight away (`added`); anyone else is emailed an invitation (`invited`: `email`, `emailed`, false when it couldn't be sent). Adding someone twice gives a `422` saying so. Limited to 30 tries a minute |
+| `POST /projects/{id}/members` (email, role?) | owner | `201`, the project with its members (and, for the owner, its pending `invitations` with their links). Someone with an account joins straight away (`added`); anyone else is emailed an invitation (`invited`: `email`, `emailed`, false when it couldn't be sent). Adding someone twice gives a `422` saying so. Limited to 30 tries a minute `role` is `member` (default) or `viewer` |
+| `PATCH /projects/{id}/members/{userId}` (role) | owner | Makes them a `member` or `viewer`: the project, plus `unassigned`, how many open tasks a new viewer gave up |
 | `DELETE /projects/{id}/members/{userId}` | owner, or the member themselves (leaving) | The project, or `204` when you left it. Their tasks in the project become unassigned. The owner can't be removed |
 | `POST /projects/{id}/invitations/{invitationId}/resend` | owner | Emails it again with a new link (the old one stops working) and a new 14-day expiry. Returns the project plus `invited`. Limited to 10 tries a minute |
 | `DELETE /projects/{id}/invitations/{invitationId}` | owner | Cancels it; returns the project |
@@ -74,7 +83,8 @@ Register and login are rate-limited to 10 requests a minute. Emails are stored l
 | Table | Columns that matter |
 | --- | --- |
 | `projects` | `name`, `key` (unique, uppercase, e.g. `TL`), `description`, `status` (active, on_hold, completed, archived), `owner_id`, `start_date`, `due_date`, `task_counter` |
-| `project_user` | Members: `project_id`, `user_id`, `role` (`owner` or `member`). The owner is added automatically. |
+| `access_changes` | Who changed whose access, and how: `user_id`, `actor_id`, `type`, `properties` (see `AccessChange`) |
+| `project_user` | Members: `project_id`, `user_id`, `role` (`owner`, `member` or `viewer`; viewers see everything and change nothing). The owner is added automatically. |
 | `tasks` | `project_id`, `number`, `title`, `description`, `type` (task, bug, feature), `status` (todo, in_progress, review, done), `priority` (low, medium, high, urgent), `story_points`, `assignee_id`, `reporter_id`, `due_date`, `completed_at`, `position` |
 
 - A task's **code** is the project key plus its number, e.g. `TL-12`. Numbers are per project, handed out atomically from `projects.task_counter`, and never reused after a delete.

@@ -48,7 +48,8 @@ const today = useToday()
 const tasksLoaded = useLoadedOnce(tasksPending)
 const openCount = computed(() => tasks.value.filter(t => t.status !== 'done' && !isHidden(t.id)).length)
 // With little to do, the form for adding tasks is open from the start
-const few = computed(() => project.value?.status === 'active' && !filtering.value && tasksLoaded.value && openCount.value < 3)
+const canAdd = computed(() => !!project.value && canAddTasks(project.value))
+const few = computed(() => canAdd.value && project.value?.status === 'active' && !filtering.value && tasksLoaded.value && openCount.value < 3)
 const adding = ref(false)
 const addForm = computed(() => view.value === 'list' && (few.value || adding.value))
 async function onAdded(task) {
@@ -75,7 +76,8 @@ async function showAdded() {
 const addFor = computed(() => {
   const who = filters.value.assignee
   if (who === 'none') return null
-  return project.value.members?.find(m => m.id === (who === 'me' ? user.value?.id : Number(who)))
+  const person = project.value.members?.find(m => m.id === (who === 'me' ? user.value?.id : Number(who)))
+  return person && !canTakeTasks(person) ? null : person
 })
 
 // Labels and filters. Whose tasks is always there; the rest opens from the ⋯
@@ -184,7 +186,7 @@ async function onDialogSaved(task) {
 const menu = computed(() => [
   { label: 'Filter and sort', run: showFilters },
   { label: project.value.can.update ? 'Manage team' : 'View team', run: () => { showMembers.value = true } },
-  { label: 'Labels', run: () => { showLabels.value = true } },
+  ...canAdd.value ? [{ label: 'Labels', run: () => { showLabels.value = true } }] : [],
   ...project.value.can.update ? [{ label: 'Edit project', run: () => { showEdit.value = true } }] : [],
   ...project.value.can.delete ? [{ label: 'Delete project', danger: true, divider: true, run: () => { showDelete.value = true } }] : [],
 ])
@@ -218,7 +220,7 @@ const dropTarget = ref(null)  // { status, index, beforeId } among the column's 
 const reordering = computed(() => !filtering.value)
 
 function onDragStart(event, task) {
-  if (saving.value.has(task.id)) return event.preventDefault()
+  if (!canEditTask(task) || saving.value.has(task.id)) return event.preventDefault()
   dragging.value = task
   event.dataTransfer.effectAllowed = 'move'
   event.dataTransfer.setData('text/plain', task.code)
@@ -360,6 +362,7 @@ async function confirmDelete() {
             <p class="mt-2.5 flex flex-wrap gap-x-5 gap-y-1 text-sm">
               <span class="font-semibold">{{ progress }}</span>
               <span v-if="project.status !== 'active'">{{ status.label }}</span>
+              <span v-if="!canAdd">View only</span>
               <span v-if="project.due_date" :class="overdue && 'font-semibold'">{{ overdue ? 'Late, was due' : 'Finish by' }} {{ formatDate(project.due_date) }}</span>
             </p>
           </header>
@@ -377,7 +380,7 @@ async function confirmDelete() {
                 <option value="none" :selected="filters.assignee === 'none'">Nobody yet</option>
               </select>
               <ActionMenu :label="`More for ${project.name}`" :items="menu" />
-              <button v-if="!addForm" type="button" class="btn-primary ml-auto" @click="addTask">New task</button>
+              <button v-if="canAdd && !addForm" type="button" class="btn-primary ml-auto" @click="addTask">New task</button>
             </div>
 
             <div v-if="moreFilters" class="mt-3 flex flex-wrap items-center gap-2" role="group" aria-label="Filter and sort">
@@ -409,6 +412,7 @@ async function confirmDelete() {
               :saving-ids="saving"
               :loading="tasksPending"
               :undated="undatedShown"
+              :can-create="canAdd"
               @update:month="setMonth"
               @open="open"
               @create="newTask({ dueDate: $event })"
@@ -425,13 +429,13 @@ async function confirmDelete() {
                 <section v-for="c in columns" :key="c.value" :aria-labelledby="`col-${c.value}`" :class="['min-h-[320px] min-w-0 rounded-xl px-1 pb-1 transition-colors', dropTarget?.status === c.value && 'bg-lane-soft']">
                   <div class="flex items-center justify-between py-1.5 pl-1">
                     <h3 :id="`col-${c.value}`" class="text-base font-[650] text-fg">{{ c.label }} <span class="font-normal tabular-nums text-muted">{{ c.tasks.length }}</span></h3>
-                    <button type="button" class="flex size-9 items-center justify-center rounded-lg text-muted hover:bg-surface-2 hover:text-fg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-fg" :aria-label="`New task in ${c.label}`" :title="`New task in ${c.label}`" @click="newTask({ status: c.value })">
+                    <button v-if="canAdd" type="button" class="flex size-9 items-center justify-center rounded-lg text-muted hover:bg-surface-2 hover:text-fg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-fg" :aria-label="`New task in ${c.label}`" :title="`New task in ${c.label}`" @click="newTask({ status: c.value })">
                       <span class="material-symbols-outlined text-[20px]" aria-hidden="true">add</span>
                     </button>
                   </div>
                   <ul class="space-y-2">
                     <li
-                      v-for="t in c.tasks" :key="t.id" draggable="true" :data-task-id="t.id" :data-status="t.status"
+                      v-for="t in c.tasks" :key="t.id" :draggable="canEditTask(t)" :data-task-id="t.id" :data-status="t.status"
                       :class="['relative rounded-xl border bg-bg transition-opacity', openedTask?.id === t.id ? 'border-accent' : 'border-border', (dragging?.id === t.id || saving.has(t.id)) && 'opacity-50', dropTarget?.beforeId === t.id && 'shadow-[0_-3px_0_0_rgb(var(--accent))]']"
                       @dragstart="onDragStart($event, t)" @dragend="onDragEnd"
                     >

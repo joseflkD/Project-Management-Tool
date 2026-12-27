@@ -6,7 +6,8 @@ use App\Models\TaskAttachment;
 use App\Models\User;
 
 /**
- * Anyone on the task's project can add files and see them (TaskPolicy).
+ * Anyone on the task's project can see its files, and everyone but viewers
+ * can add them (TaskPolicy).
  * Removing one is for whoever added it and the project's owner, as long
  * as they're still on the project. Admins can do everything.
  */
@@ -17,6 +18,6 @@ class TaskAttachmentPolicy
         $project = $attachment->task->project;
 
         return $user->is_admin
-            || ($project->hasMember($user) && ($attachment->user_id === $user->id || $project->owner_id === $user->id));
+            || ($project->hasEditor($user) && ($attachment->user_id === $user->id || $project->owner_id === $user->id));
     }
 }

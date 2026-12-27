@@ -18,12 +18,14 @@ use App\Http\Controllers\Api\TaskCommentController;
 use App\Http\Controllers\Api\TaskController;
 use App\Http\Controllers\Api\TeamController;
 use App\Http\Controllers\Api\TimelineController;
+use App\Http\Controllers\Api\UserController;
 use Illuminate\Support\Facades\Route;
 
 Route::prefix('auth')->group(function () {
     Route::middleware('throttle:10,1')->group(function () {
         Route::post('register', [AuthController::class, 'register']);
         Route::post('login', [AuthController::class, 'login']);
+        Route::post('accept-invitation', [AuthController::class, 'acceptInvitation']);
     });
 
     // "Forgot password?": sending emails is limited more tightly
@@ -96,10 +98,25 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::delete('labels/{label}', [LabelController::class, 'destroy'])->whereNumber('label');
     // Adding by email says whether an account exists, so keep it slow to probe
     Route::post('projects/{project}/members', [ProjectMemberController::class, 'store'])->middleware('throttle:30,1');
+    Route::patch('projects/{project}/members/{user}', [ProjectMemberController::class, 'update']);
     Route::delete('projects/{project}/members/{user}', [ProjectMemberController::class, 'destroy']);
     Route::scopeBindings()->group(function () {
         Route::post('projects/{project}/invitations/{invitation}/resend', [ProjectInvitationController::class, 'resend'])->middleware('throttle:10,1');
         Route::delete('projects/{project}/invitations/{invitation}', [ProjectInvitationController::class, 'destroy']);
+    });
+});
+
+// The Users page, for admins
+Route::middleware(['auth:sanctum', 'can:manage-users'])->prefix('users')->group(function () {
+    Route::get('/', [UserController::class, 'index']);
+    Route::patch('{user}', [UserController::class, 'update'])->whereNumber('user');
+    Route::get('{user}/changes', [UserController::class, 'changes'])->whereNumber('user');
+    Route::delete('{user}/invitation', [UserController::class, 'cancelInvitation'])->whereNumber('user');
+    // These send emails
+    Route::middleware('throttle:20,1')->group(function () {
+        Route::post('/', [UserController::class, 'store']);
+        Route::post('{user}/invitation', [UserController::class, 'resendInvitation'])->whereNumber('user');
+        Route::post('{user}/password-reset', [UserController::class, 'sendPasswordReset'])->whereNumber('user');
     });
 });
 

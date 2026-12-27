@@ -58,7 +58,7 @@ class TaskController extends Controller
                 throw ValidationException::withMessages(['to' => 'Pick a range of up to '.self::RANGE_DAYS.' days.']);
             }
 
-            return TaskResource::listWithDeleteAbility($this->assignedTo($request)
+            return TaskResource::listWithAbilities($this->assignedTo($request)
                 ->with(['project', 'assignee', 'labels'])
                 ->withCount(Task::listCounts())
                 ->whereDate('due_date', '>=', $input['from'])
@@ -67,7 +67,7 @@ class TaskController extends Controller
                 ->orderBy('position')
                 ->orderBy('id')
                 ->limit(self::RANGE_LIMIT)
-                ->get());
+                ->get(), $request->user());
         }
 
         $status = $input['status'] ?? 'open';
@@ -89,7 +89,7 @@ class TaskController extends Controller
                 ->limit(self::DONE_LIMIT))
             ->get();
 
-        return TaskResource::listWithDeleteAbility($tasks);
+        return TaskResource::listWithAbilities($tasks, $request->user());
     }
 
     /**

@@ -39,10 +39,12 @@ class ProjectResource extends JsonResource
                 'name' => $member->name,
                 'email' => $member->email,
                 'role' => $member->pivot->role,
+                'active' => ! $member->isDeactivated(),
             ])->values()),
             'invitations' => $this->whenLoaded('invitations', fn () => $this->invitations->map(fn ($invitation) => [
                 'id' => $invitation->id,
                 'email' => $invitation->email,
+                'role' => $invitation->role,
                 'invited_by' => $invitation->invitedBy?->name,
                 'created_at' => $invitation->created_at?->toIso8601String(),
                 'expires_at' => $invitation->expires_at->toIso8601String(),
@@ -53,6 +55,7 @@ class ProjectResource extends JsonResource
             'tasks_done' => $done,
             'progress' => $total > 0 ? (int) round($done / $total * 100) : 0,
             'can' => [
+                'contribute' => (bool) $user?->can('contribute', $this->resource),
                 'update' => (bool) $user?->can('update', $this->resource),
                 'delete' => (bool) $user?->can('delete', $this->resource),
             ],

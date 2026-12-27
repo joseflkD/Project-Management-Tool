@@ -2,6 +2,7 @@
 
 namespace App\Http\Requests\Auth;
 
+use App\Models\User;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rules\Password;
 
@@ -32,5 +33,17 @@ class RegisterRequest extends FormRequest
             'email' => ['required', 'string', 'email', 'max:255', 'unique:users,email'],
             'password' => ['required', 'string', 'confirmed', Password::defaults()],
         ];
+    }
+
+    /**
+     * @return array<string, string>
+     */
+    public function messages(): array
+    {
+        $invited = is_string($this->input('email')) && User::where('email', $this->input('email'))->whereNotNull('invited_at')->exists();
+
+        return $invited ? [
+            'email.unique' => "You've been invited to Tasklane already. Open the link in the invitation email, or use “Forgot password?” to choose a password.",
+        ] : [];
     }
 }

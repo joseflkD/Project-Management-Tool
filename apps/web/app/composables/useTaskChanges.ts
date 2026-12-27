@@ -66,7 +66,7 @@ export function useTaskChanges(reload: () => unknown, list: () => any[]) {
         Object.assign(task, before)
         forgetFinished(task.id)
         error.value = e?.statusCode === 403
-          ? `You're not on the project of “${task.title}” any more, so it can't be changed.`
+          ? `You can't change “${task.title}” any more. Your access to its project has changed.`
           : `Couldn't save “${task.title}”. Please try again.`
         return false
       }

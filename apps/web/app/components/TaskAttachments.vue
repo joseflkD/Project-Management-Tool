@@ -12,6 +12,7 @@ const props = defineProps({
   taskId:      { type: Number, default: null },
   attachments: { type: Array, default: () => [] },
   disabled:    { type: Boolean, default: false },
+  readonly:    { type: Boolean, default: false }, // just the files
 })
 const emit = defineEmits(['changed', 'busy'])
 
@@ -143,7 +144,7 @@ defineExpose({ uploadQueued, hasQueued, uploading })
 
 <template>
   <div role="group" aria-labelledby="task-files-label" class="flex flex-col gap-1.5">
-    <span id="task-files-label" class="field-label">Files <span class="text-muted font-normal">(optional)</span></span>
+    <span id="task-files-label" class="field-label">Files<span v-if="!readonly" class="text-muted font-normal"> (optional)</span></span>
 
     <ul v-if="items.length" class="flex flex-col divide-y divide-border rounded-lg border border-border">
       <li v-for="item in items" :key="item.key" class="flex items-center gap-3 px-3 py-2">
@@ -235,6 +236,7 @@ defineExpose({ uploadQueued, hasQueued, uploading })
 
     <!-- Choose or drop -->
     <div
+      v-if="!readonly"
       :class="[
         'flex flex-col items-center justify-center gap-1 rounded-lg border border-dashed px-4 py-4 text-center transition-colors',
         dragging ? 'border-accent bg-accent/10' : 'border-border',

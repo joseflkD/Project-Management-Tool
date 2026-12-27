@@ -59,7 +59,7 @@ async function add() {
   } catch (e) {
     const problems = validationErrors(e)
     error.value = problems.assignee_id
-      ? `${props.assignee?.name} isn't on ${props.projects.find(p => p.id === projectId.value)?.name}. Pick another project.`
+      ? `${props.assignee?.name} can't be given tasks in ${props.projects.find(p => p.id === projectId.value)?.name}.${props.projects.length > 1 ? ' Pick another project.' : ''}`
       : problems.title ?? "Couldn't add the task. Please try again."
   } finally {
     saving.value = false
