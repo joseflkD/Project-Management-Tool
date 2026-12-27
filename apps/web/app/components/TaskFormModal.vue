@@ -120,10 +120,10 @@ async function load() {
         props.project.members ?? request(`/projects/${props.project.id}`).then(p => p.members),
         request(`/projects/${props.project.id}/labels`),
       ])
-      if (members.value.some(m => m.id === firstAssignee())) form.assignee_id = firstAssignee()
+      if (assignable.value.some(m => m.id === firstAssignee())) form.assignee_id = firstAssignee()
       assignIfAlone()
     } else {
-      projects.value = (await request('/projects')).filter(p => p.status !== 'archived')
+      projects.value = (await request('/projects')).filter(p => p.status !== 'archived' && canAddTasks(p))
       form.project_id = lastProject.pick(projects.value) ?? ''
       form.due_date = props.defaultDueDate
       form.assignee_id = firstAssignee()
@@ -158,7 +158,7 @@ function assignIfAlone() {
 watch(() => form.project_id, async (id) => {
   if (!projects.value.length) return
   members.value = projects.value.find(p => p.id === Number(id))?.members ?? []
-  if (form.assignee_id && !members.value.some(m => m.id === Number(form.assignee_id))) form.assignee_id = ''
+  if (form.assignee_id && !assignable.value.some(m => m.id === Number(form.assignee_id))) form.assignee_id = ''
   assignIfAlone()
   form.label_ids = []
   labels.value = []
@@ -171,7 +171,9 @@ function onLabelCreated(label) {
   extrasChanged.value = true // the board's label filter needs it
 }
 
-const canAssignToMe = computed(() => user.value && members.value.some(m => m.id === user.value.id) && Number(form.assignee_id) !== user.value.id)
+// Whoever has it already stays a choice
+const assignable = computed(() => members.value.filter(m => canTakeTasks(m) || m.id === loaded.value?.assignee?.id))
+const canAssignToMe = computed(() => user.value && assignable.value.some(m => m.id === user.value.id) && Number(form.assignee_id) !== user.value.id)
 const canDelete = computed(() => isEdit.value && loaded.value?.can?.delete)
 
 async function submit() {
@@ -352,7 +354,7 @@ async function remove() {
           </div>
           <select id="task-assignee" v-model="form.assignee_id" class="field-input">
             <option value="">Unassigned</option>
-            <option v-for="m in members" :key="m.id" :value="m.id">{{ m.name }}</option>
+            <option v-for="m in assignable" :key="m.id" :value="m.id">{{ m.name }}</option>
           </select>
           <p v-if="errors.assignee_id" class="text-xs text-danger">{{ errors.assignee_id }}</p>
         </div>

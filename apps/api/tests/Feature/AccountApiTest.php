@@ -148,7 +148,7 @@ class AccountApiTest extends TestCase
         $this->me->forceFill(['is_admin' => true])->save();
 
         $this->send($me, 'DELETE', '/api/account', ['password' => 'old-password'])
-            ->assertJsonPath('errors.password.0', "You're the only admin. Make someone else an admin in the admin panel first.");
+            ->assertJsonPath('errors.password.0', "You're the only admin. Make someone else an admin on the Users page first.");
         $this->assertModelExists($this->me);
     }
 }

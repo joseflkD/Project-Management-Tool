@@ -6,7 +6,8 @@
 -->
 <script setup>
 const props = defineProps({
-  taskId: { type: Number, required: true },
+  taskId:   { type: Number, required: true },
+  readonly: { type: Boolean, default: false }, // reading only
 })
 const emit = defineEmits(['changed'])
 
@@ -129,7 +130,7 @@ function onEditKeydown(e, c) {
     </p>
 
     <template v-else>
-      <p v-if="!comments.length" class="text-sm text-muted">No comments yet. Questions, decisions and updates about this task go here.</p>
+      <p v-if="!comments.length" class="text-sm text-muted">No comments yet.<template v-if="!readonly"> Questions, decisions and updates about this task go here.</template></p>
       <ol v-else ref="list" class="flex flex-col gap-4">
         <li v-for="c in comments" :key="c.id" class="flex gap-3">
           <span
@@ -175,7 +176,7 @@ function onEditKeydown(e, c) {
         </li>
       </ol>
 
-      <form class="flex flex-col gap-2" novalidate @submit.prevent="send">
+      <form v-if="!readonly" class="flex flex-col gap-2" novalidate @submit.prevent="send">
         <label for="task-comment-new" class="sr-only">Write a comment</label>
         <textarea
           id="task-comment-new" v-model="draft" rows="2" :maxlength="MAX"

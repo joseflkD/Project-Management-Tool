@@ -23,6 +23,7 @@ class TeamMemberResource extends JsonResource
             'id' => $this->id,
             'name' => $this->name,
             'email' => $this->email,
+            'active' => ! $this->isDeactivated(),
             'is_me' => $this->id === $request->user()->id,
             'projects' => $this->projects->map(fn ($project) => [
                 'id' => $project->id,

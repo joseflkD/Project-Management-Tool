@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Api;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Auth\ForgotPasswordRequest;
 use App\Http\Requests\Auth\ResetPasswordRequest;
+use App\Models\AccessChange;
 use App\Models\User;
 use Illuminate\Auth\Events\PasswordReset;
 use Illuminate\Http\JsonResponse;
@@ -29,7 +30,8 @@ class PasswordResetController extends Controller
     public function sendLink(ForgotPasswordRequest $request): JsonResponse
     {
         try {
-            Password::sendResetLink(['email' => $request->string('email')->lower()->value()]);
+            // Not for deactivated accounts, which couldn't log in with it
+            Password::sendResetLink(['email' => $request->string('email')->lower()->value(), 'deactivated_at' => null]);
         } catch (Throwable $e) {
             // A mail server that's down; logged so it can be fixed
             report($e);
@@ -51,6 +53,13 @@ class PasswordResetController extends Controller
             function (User $user, string $password) {
                 $user->forceFill(['password' => $password, 'remember_token' => Str::random(60)])->save();
                 $user->tokens()->delete();
+
+                // Invited, but came this way instead: that's joining too
+                if ($user->isInvited()) {
+                    $user->forceFill(['invited_at' => null])->save();
+                    Password::broker('invitations')->deleteToken($user);
+                    AccessChange::record($user, $user, 'joined');
+                }
 
                 event(new PasswordReset($user));
             },

@@ -53,8 +53,9 @@ class ProjectForm
                         if ($record->owner_id) {
                             $ids->push($record->owner_id);
                         }
+                        $viewers = $record->members()->wherePivot('role', 'viewer')->pluck('users.id')->all();
                         $record->members()->sync($ids->unique()->mapWithKeys(fn (int $id) => [
-                            $id => ['role' => $id === $record->owner_id ? 'owner' : 'member'],
+                            $id => ['role' => $id === $record->owner_id ? 'owner' : (in_array($id, $viewers, true) ? 'viewer' : 'member')],
                         ])->all());
                     })
                     ->columnSpanFull(),

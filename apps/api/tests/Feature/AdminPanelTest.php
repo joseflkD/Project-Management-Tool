@@ -63,5 +63,10 @@ class AdminPanelTest extends TestCase
         $this->assertSame('owner', $roles[$project->owner_id]);
         $this->assertSame('member', $roles[$teammate->id]);
         $this->assertCount(2, $roles);
+
+        // Saving the project doesn't turn a viewer into a member
+        $project->members()->updateExistingPivot($teammate->id, ['role' => 'viewer']);
+        Livewire::test(EditProject::class, ['record' => $project->getRouteKey()])->call('save')->assertHasNoFormErrors();
+        $this->assertSame('viewer', $project->members()->pluck('role', 'users.id')[$teammate->id]);
     }
 }

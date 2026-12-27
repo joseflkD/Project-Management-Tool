@@ -23,6 +23,7 @@ use Illuminate\Support\Facades\DB;
  * - task.checklist_completed: steps (how many), when the last open step is ticked
  * - task.commented (the text isn't kept here, so deleting a comment removes it)
  * - member.added, member.removed: member {id, name}
+ * - member.role_changed: member {id, name}, role (member or viewer)
  * - member.joined (accepted an invitation), member.left
  *
  * Task entries also keep task {code, title} as they were, so they still

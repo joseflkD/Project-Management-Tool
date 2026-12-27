@@ -36,6 +36,8 @@ const totals = computed(() => ({
 const tasksFor = ref(null)
 const taskDialog = reactive({ open: false, task: null })
 function openTask(task) {
+  // The dialog is for changing it; viewers get it on its project's page
+  if (!canEditTask(task)) return navigateTo(`/projects/${task.project.id}?task=${task.id}`)
   Object.assign(taskDialog, { open: true, task })
 }
 async function onTaskChanged() {
@@ -105,6 +107,7 @@ async function onTaskChanged() {
             <span :class="['flex size-11 shrink-0 items-center justify-center rounded-full text-sm font-semibold', p.is_me ? 'bg-soft text-accent-fg' : 'bg-surface-2 text-fg']" aria-hidden="true">{{ initials(p.name) }}</span>
             <div class="min-w-0">
               <h2 class="truncate text-lg font-[650] leading-tight text-fg">{{ p.name }}<span v-if="p.is_me" class="font-normal text-muted"> (you)</span></h2>
+              <p v-if="!p.active" class="text-sm text-fg">Deactivated</p>
               <a :href="`mailto:${p.email}`" class="block truncate text-sm text-muted hover:text-fg hover:underline">{{ p.email }}</a>
             </div>
           </div>
@@ -112,7 +115,7 @@ async function onTaskChanged() {
           <ul class="flex min-w-0 flex-1 flex-wrap gap-1.5" aria-label="Projects">
             <li v-for="pr in p.projects" :key="pr.id" class="max-w-full">
               <NuxtLink :to="`/projects/${pr.id}`" :class="['flex min-h-9 items-center truncate rounded-lg bg-lane-soft px-3 text-sm font-medium text-fg hover:underline', laneClass(pr.color)]">
-                {{ pr.name }}<span v-if="pr.role === 'owner'" class="ml-1 font-normal">owner</span>
+                {{ pr.name }}<span v-if="pr.role !== 'member'" class="ml-1 font-normal">{{ pr.role }}</span>
               </NuxtLink>
             </li>
           </ul>

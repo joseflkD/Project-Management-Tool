@@ -119,7 +119,7 @@ function onKeydown(e, submit) {
     <p v-else-if="loadError" class="text-sm text-danger">{{ loadError }}</p>
 
     <div v-else class="flex flex-col gap-4">
-      <p class="-mt-2 text-sm text-muted">Labels group tasks across columns, such as "Design" or "Blocked". Anyone on the project can add or change them.</p>
+      <p class="-mt-2 text-sm text-muted">Labels group tasks across columns, such as "Design" or "Blocked". Everyone on the project except viewers can add or change them.</p>
 
       <ul v-if="labels.length" class="flex flex-col divide-y divide-border rounded-lg border border-border">
         <li v-for="l in labels" :key="l.id" class="px-3 py-2.5">

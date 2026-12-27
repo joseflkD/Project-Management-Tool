@@ -21,6 +21,12 @@ const { data: projects, refresh } = useNavProjects()
 watch(projectId, () => refresh())
 const current = computed(() => projects.value.filter(p => ['active', 'on_hold'].includes(p.status)))
 const pages = to => nav.value.find(i => i.to === to)
+const { user } = useAuth()
+const more = computed(() => [
+  ...['/team', '/reports'].map(pages),
+  // On small screens it's in the account menu
+  ...user.value?.role === 'Admin' ? [{ to: '/users', label: 'Users', icon: 'manage_accounts', active: route.path === '/users' }] : [],
+])
 
 // Minimized to icons, on wide screens. In a cookie, so the server draws it right.
 const compact = useCookie('tasklane-menu-small', { default: () => false, sameSite: 'lax', maxAge: 365 * 86400 })
@@ -106,7 +112,7 @@ watch([() => route.fullPath, compact], hideTip)
 
       <nav aria-label="More" class="mt-5">
         <NuxtLink
-          v-for="item in ['/team', '/reports'].map(pages)" :key="item.to" :to="item.to"
+          v-for="item in more" :key="item.to" :to="item.to"
           :aria-current="item.active ? 'page' : undefined"
           :class="linkClass(item.active)" :data-tip="item.label"
         >

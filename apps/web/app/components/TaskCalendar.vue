@@ -75,11 +75,12 @@ function dayName(day) {
   return `${dayLabel(day)}${day === today.value ? ', today' : ''}, ${n ? `${n} ${n === 1 ? 'task' : 'tasks'}` : 'nothing due'}`
 }
 
-// Drag a task to another day (mouse)
+// Drag a task to another day (mouse), unless you're only a viewer on its project
+const movable = t => props.canMove && canEditTask(t)
 const dragging = ref(null)
 const dropDay = ref(null)
 function onDragStart(e, t) {
-  if (!props.canMove || props.savingIds.has(t.id)) return e.preventDefault()
+  if (!movable(t) || props.savingIds.has(t.id)) return e.preventDefault()
   dragging.value = t
   e.dataTransfer.effectAllowed = 'move'
   e.dataTransfer.setData('text/plain', t.code)
@@ -157,11 +158,11 @@ function onDragEnd() {
             <li v-for="t in shown(day)" :key="t.id" class="min-w-0">
               <button
                 type="button"
-                :draggable="canMove && !savingIds.has(t.id)"
+                :draggable="movable(t) && !savingIds.has(t.id)"
                 :class="[
                   'block w-full min-w-0 rounded-md px-1.5 py-1 text-left text-xs transition-colors',
                   t.project && laneClass(t.project.color), chipClass(t),
-                  canMove && 'cursor-grab active:cursor-grabbing',
+                  movable(t) && 'cursor-grab active:cursor-grabbing',
                   (dragging?.id === t.id || savingIds.has(t.id)) && 'opacity-40',
                 ]"
                 :title="`${t.code} ${t.title}${showProject && t.project ? ` · ${t.project.name}` : ''}`"

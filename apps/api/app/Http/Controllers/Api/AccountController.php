@@ -105,9 +105,9 @@ class AccountController extends Controller
             ]);
         }
 
-        if ($user->is_admin && User::where('is_admin', true)->count() === 1) {
+        if ($user->is_admin && User::activeAdmins()->count() === 1) {
             throw ValidationException::withMessages([
-                'password' => "You're the only admin. Make someone else an admin in the admin panel first.",
+                'password' => "You're the only admin. Make someone else an admin on the Users page first.",
             ]);
         }
 

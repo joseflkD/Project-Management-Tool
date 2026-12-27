@@ -5,6 +5,7 @@ namespace App\Http\Requests\Projects;
 use App\Models\Project;
 use App\Models\User;
 use Illuminate\Foundation\Http\FormRequest;
+use Illuminate\Validation\Rule;
 use Illuminate\Validation\Validator;
 
 class AddMemberRequest extends FormRequest
@@ -28,6 +29,7 @@ class AddMemberRequest extends FormRequest
     {
         return [
             'email' => ['required', 'string', 'email', 'max:255'],
+            'role' => ['sometimes', Rule::in(['member', 'viewer'])],
         ];
     }
 
@@ -50,6 +52,8 @@ class AddMemberRequest extends FormRequest
 
                 if ($user && $project->hasMember($user)) {
                     $validator->errors()->add('email', "{$user->name} is already on this project.");
+                } elseif ($user?->isDeactivated()) {
+                    $validator->errors()->add('email', "{$user->name}'s account is deactivated.");
                 } elseif (! $user && $project->invitations()->where('email', $this->input('email'))->exists()) {
                     $validator->errors()->add('email', "You've already invited {$this->input('email')}. Resend or copy the invitation below.");
                 }

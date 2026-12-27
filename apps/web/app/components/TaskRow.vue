@@ -19,6 +19,7 @@ const emit = defineEmits(['open', 'change', 'delete'])
 
 const { user } = useAuth()
 const done = computed(() => props.task.status === 'done')
+const editable = computed(() => canEditTask(props.task))
 const late = computed(() => isTaskLate(props.task, props.today))
 const who = computed(() => assigneeLabel(props.task, user.value?.id))
 const pressing = computed(() => !done.value && ['high', 'urgent'].includes(props.task.priority))
@@ -34,8 +35,14 @@ function toggle() {
     :data-task-id="task.id" :data-current="current ? '' : undefined"
     :class="['task-row group/row', task.project && laneClass(task.project.color), (current || highlight) && 'bg-soft', saving && 'opacity-60']"
   >
+    <!-- Only looking: how it stands, nothing to press -->
+    <span v-if="!editable" class="flex h-12 w-11 shrink-0 items-center justify-center">
+      <svg v-if="done" class="text-accent-fg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 12.5l4 4 8-9" /></svg>
+      <span v-else class="size-1.5 rounded-full bg-muted" aria-hidden="true"></span>
+      <span v-if="done" class="sr-only">Done</span>
+    </span>
     <button
-      type="button" class="group/tick flex h-12 w-11 shrink-0 items-center justify-center rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-fg"
+      v-else type="button" class="group/tick flex h-12 w-11 shrink-0 items-center justify-center rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-fg"
       :aria-label="done ? `Reopen ${task.title}` : `Mark done: ${task.title}`" :title="done ? 'Reopen' : 'Mark done'"
       @click="toggle"
     >

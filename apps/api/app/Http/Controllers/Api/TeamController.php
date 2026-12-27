@@ -67,7 +67,7 @@ class TeamController extends Controller
             ->limit(200)
             ->get();
 
-        return TaskResource::collection($tasks);
+        return TaskResource::listWithAbilities($tasks, $request->user());
     }
 
     /**

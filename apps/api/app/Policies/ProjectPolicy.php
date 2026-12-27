@@ -6,7 +6,8 @@ use App\Models\Project;
 use App\Models\User;
 
 /**
- * Members can see a project; only its owner (or an admin) can change or
+ * Members can see a project and, unless they're only viewers, work on its
+ * tasks and labels; only its owner (or an admin) can change or
  * delete it, or add and remove people. Any signed-in user can create
  * projects, and members can leave.
  */
@@ -15,6 +16,12 @@ class ProjectPolicy
     public function view(User $user, Project $project): bool
     {
         return $user->is_admin || $project->hasMember($user);
+    }
+
+    /** Add and change its tasks, labels, comments and files. */
+    public function contribute(User $user, Project $project): bool
+    {
+        return $user->is_admin || $project->hasEditor($user);
     }
 
     public function create(User $user): bool

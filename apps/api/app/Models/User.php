@@ -8,6 +8,7 @@ use Filament\Models\Contracts\FilamentUser;
 use Filament\Panel;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Attributes\Hidden;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
@@ -22,6 +23,9 @@ class User extends Authenticatable implements FilamentUser
     /** @use HasFactory<UserFactory> */
     use HasApiTokens, HasFactory, Notifiable;
 
+    /** How long an invitation's link works (config/auth.php has the same in minutes). */
+    public const INVITATION_DAYS = 14;
+
     /**
      * Matches the column default, so new (unsaved or not yet refreshed)
      * models aren't admins either.
@@ -33,11 +37,43 @@ class User extends Authenticatable implements FilamentUser
     ];
 
     /**
-     * Only admins can open the Filament panel at /admin.
+     * Only admins can open the Filament panel at /admin, and not once their
+     * account is turned off.
      */
     public function canAccessPanel(Panel $panel): bool
     {
-        return (bool) $this->is_admin;
+        return $this->is_admin && ! $this->isDeactivated();
+    }
+
+    /** Invited by an admin and hasn't chosen a password yet. */
+    public function isInvited(): bool
+    {
+        return $this->invited_at !== null;
+    }
+
+    public function isDeactivated(): bool
+    {
+        return $this->deactivated_at !== null;
+    }
+
+    /**
+     * Admins who can log in.
+     *
+     * @param  Builder<User>  $query
+     */
+    public function scopeActiveAdmins(Builder $query): void
+    {
+        $query->where('is_admin', true)->whereNull('deactivated_at')->whereNull('invited_at');
+    }
+
+    /**
+     * Projects they can only look at. Admins can change any.
+     *
+     * @return array<int, int>
+     */
+    public function viewOnlyProjectIds(): array
+    {
+        return $this->is_admin ? [] : $this->projects()->wherePivot('role', 'viewer')->pluck('projects.id')->all();
     }
 
     /**
@@ -77,6 +113,9 @@ class User extends Authenticatable implements FilamentUser
             'email_verified_at' => 'datetime',
             'password' => 'hashed',
             'is_admin' => 'boolean',
+            'invited_at' => 'datetime',
+            'deactivated_at' => 'datetime',
+            'last_active_at' => 'datetime',
         ];
     }
 }

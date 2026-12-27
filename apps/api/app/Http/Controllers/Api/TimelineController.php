@@ -44,6 +44,8 @@ class TimelineController extends Controller
             ->limit(self::TASK_LIMIT)
             ->get();
 
+        $viewOnly = $request->user()->viewOnlyProjectIds();
+
         return response()->json([
             'projects' => $projects->map(fn (Project $p) => [
                 'id' => $p->id,
@@ -52,8 +54,9 @@ class TimelineController extends Controller
                 'color' => $p->color,
                 'status' => $p->status->value,
                 'open' => (int) $p->open_count,
+                'can' => ['contribute' => ! in_array($p->id, $viewOnly, true)],
             ])->values(),
-            'tasks' => TaskResource::listWithDeleteAbility($tasks),
+            'tasks' => TaskResource::listWithAbilities($tasks, $request->user()),
         ]);
     }
 }

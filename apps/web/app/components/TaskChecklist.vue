@@ -11,6 +11,7 @@ const props = defineProps({
   taskId:   { type: Number, default: null },
   items:    { type: Array, default: () => [] },
   disabled: { type: Boolean, default: false },
+  readonly: { type: Boolean, default: false }, // just the steps
 })
 const emit = defineEmits(['changed', 'busy'])
 
@@ -200,7 +201,7 @@ defineExpose({ saveQueued, hasQueued })
 <template>
   <div role="group" aria-labelledby="task-checklist-label" class="flex flex-col gap-1.5">
     <div class="flex items-baseline justify-between gap-2">
-      <span id="task-checklist-label" class="field-label">Checklist <span class="text-muted font-normal">(optional)</span></span>
+      <span id="task-checklist-label" class="field-label">Checklist<span v-if="!readonly" class="text-muted font-normal"> (optional)</span></span>
       <span v-if="steps.length" :class="['text-xs tabular-nums', done === steps.length ? 'font-semibold text-success' : 'text-muted']">
         {{ done }}/{{ steps.length }}<span class="sr-only"> done</span>
       </span>
@@ -209,7 +210,13 @@ defineExpose({ saveQueued, hasQueued })
       <div class="h-full rounded-full bg-success transition-[width] duration-200 ease-out" :style="{ width: `${(done / steps.length) * 100}%` }"></div>
     </div>
 
-    <ul v-if="steps.length" class="flex flex-col" @dragover.prevent @drop.prevent="onDrop">
+    <ul v-if="readonly" class="flex flex-col">
+      <li v-for="step in steps" :key="step.key" class="flex items-start gap-2.5 py-1.5">
+        <span class="material-symbols-outlined text-[18px]" :class="step.done ? 'text-success' : 'text-muted'" aria-hidden="true">{{ step.done ? 'check_circle' : 'radio_button_unchecked' }}</span>
+        <span :class="['min-w-0 flex-1 text-sm [overflow-wrap:anywhere]', step.done ? 'text-muted line-through' : 'text-fg']">{{ step.body }}<span v-if="step.done" class="sr-only"> (done)</span></span>
+      </li>
+    </ul>
+    <ul v-else-if="steps.length" class="flex flex-col" @dragover.prevent @drop.prevent="onDrop">
       <li
         v-for="(step, i) in steps" :key="step.key"
         :draggable="!disabled && editingKey !== step.key"
@@ -261,7 +268,7 @@ defineExpose({ saveQueued, hasQueued })
       </li>
     </ul>
 
-    <div v-if="steps.length < MAX_STEPS" class="flex gap-2">
+    <div v-if="!readonly && steps.length < MAX_STEPS" class="flex gap-2">
       <label for="task-checklist-new" class="sr-only">Add a step</label>
       <input
         id="task-checklist-new" v-model="draft" type="text" :maxlength="MAX_LENGTH" :disabled="disabled"

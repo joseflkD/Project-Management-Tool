@@ -2,13 +2,18 @@
 
 namespace App\Providers;
 
+use App\Models\User;
 use Illuminate\Auth\Notifications\ResetPassword;
 use Illuminate\Database\Events\MigrationsEnded;
 use Illuminate\Http\Resources\Json\JsonResource;
 use Illuminate\Notifications\Messages\MailMessage;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Event;
+use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\ServiceProvider;
+use Laravel\Sanctum\Events\TokenAuthenticated;
+use Laravel\Sanctum\PersonalAccessToken;
+use Laravel\Sanctum\Sanctum;
 
 class AppServiceProvider extends ServiceProvider
 {
@@ -30,8 +35,26 @@ class AppServiceProvider extends ServiceProvider
 
         Event::listen(MigrationsEnded::class, fn () => $this->enableRowLevelSecurity());
 
+        // The Users page and its API
+        Gate::define('manage-users', fn (User $user) => $user->is_admin);
+
+        // Turning an account off deletes its tokens; this is for any that
+        // get made another way
+        Sanctum::authenticateAccessTokensUsing(
+            fn (PersonalAccessToken $token, bool $valid) => $valid && ! $token->tokenable?->isDeactivated(),
+        );
+        Event::listen(TokenAuthenticated::class, fn (TokenAuthenticated $event) => $this->noteActivity($event->token->tokenable));
+
         // Password reset emails link to the web app's page, not the API
         ResetPassword::toMailUsing(fn (object $user, string $token) => $this->passwordResetMail($user, $token));
+    }
+
+    /** When someone was last here, to within a few minutes. */
+    private function noteActivity(User $user): void
+    {
+        if (! $user->last_active_at || $user->last_active_at->lt(now()->subMinutes(5))) {
+            DB::table('users')->where('id', $user->id)->update(['last_active_at' => now()]);
+        }
     }
 
     private function passwordResetMail(object $user, string $token): MailMessage

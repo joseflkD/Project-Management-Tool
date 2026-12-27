@@ -30,7 +30,7 @@ class UserForm
                     ->minLength(8),
                 Toggle::make('is_admin')
                     ->label('Admin')
-                    ->helperText('Admins can sign in to this panel.'),
+                    ->helperText('Admins see every project, manage who can do what, and can sign in to this panel.'),
             ]);
     }
 }

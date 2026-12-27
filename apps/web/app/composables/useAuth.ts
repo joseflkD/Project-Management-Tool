@@ -75,6 +75,17 @@ export function useAuth() {
     return data
   }
 
+  // Someone an admin invited: their account is there, waiting for a name and password
+  async function acceptInvitation({ token: invitation, email, name, password }: Record<'token' | 'email' | 'name' | 'password', string>) {
+    const data = await apiFetch('/auth/accept-invitation', {
+      method: 'POST',
+      body: { token: invitation, email, name, password, password_confirmation: password },
+    })
+    setToken(data.token, true)
+    user.value = data.user
+    return data
+  }
+
   // Drop the token and user here, without telling the API
   function forget() {
     setToken(null)
@@ -105,5 +116,5 @@ export function useAuth() {
 
   const isAuthenticated = computed(() => !!token.value && !!user.value)
 
-  return { user, token, isAuthenticated, login, logout, forget, register, fetchUser }
+  return { user, token, isAuthenticated, login, logout, forget, register, acceptInvitation, fetchUser }
 }

@@ -81,7 +81,7 @@ class ProjectInvitationController extends Controller
         $project = $invitation->project;
         DB::transaction(function () use ($invitation, $project, $user) {
             if (! $project->hasMember($user)) {
-                $project->members()->attach($user, ['role' => 'member']);
+                $project->members()->attach($user, ['role' => $invitation->role]);
                 Activity::record($user, $project, 'member.joined');
             }
             $invitation->delete();
