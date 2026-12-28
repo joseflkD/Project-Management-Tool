@@ -12,7 +12,14 @@ export function useOpenTask(tasks: Ref<any[]>) {
     if (now) task.value = now
   })
 
-  const open = (t: any) => { task.value = t }
+  // Unsaved changes to the one that's open come first
+  async function open(t: any) {
+    if (task.value && task.value.id !== t.id) {
+      const may = mayLeave()
+      if (may !== true && !(await may)) return
+    }
+    task.value = t
+  }
   async function close({ refocus = true } = {}) {
     const id = task.value?.id
     task.value = null

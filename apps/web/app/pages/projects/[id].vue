@@ -220,6 +220,7 @@ watch([tasksPending, () => route.query.task], async ([loading, id]) => {
   if (!tasks.value.some(t => t.id === Number(id))) await refreshTasks()
   // Already open: open it afresh, for a comment that's just come in
   if (openedTask.value?.id === Number(id)) {
+    if (!(await mayLeave())) return
     await close({ refocus: false })
     await nextTick()
   }
