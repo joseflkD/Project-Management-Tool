@@ -189,8 +189,10 @@ async function editDetails() {
 }
 
 const labelIds = computed({ get: () => values.value.label_ids, set: ids => set({ label_ids: ids }) })
-function onLabelCreated(label) {
-  labels.value = [...labels.value, label].sort((a, b) => a.name.localeCompare(b.name))
+// New, or renamed or recolored
+function onLabelSaved(label) {
+  labels.value = [...labels.value.filter(l => l.id !== label.id), label].sort((a, b) => a.name.localeCompare(b.name))
+  emit('changed')
 }
 
 // A date counts once it's complete; typing one goes through half-typed years
@@ -305,7 +307,7 @@ const field = 'field-input min-h-11 min-w-0 flex-1 !py-2'
               <h3 class="field-label mb-1.5">Labels</h3>
               <TaskLabelChips :labels="full.labels" :max="99" />
             </div>
-            <TaskLabelPicker v-if="editable" v-model="labelIds" :project-id="full.project.id" :labels="labels" @created="onLabelCreated" />
+            <TaskLabelPicker v-if="editable" v-model="labelIds" :project-id="full.project.id" :labels="labels" @saved="onLabelSaved" />
             <TaskAttachments v-if="editable || full.attachments?.length" :key="`f${loadCount}`" :task-id="task.id" :attachments="full.attachments ?? []" :readonly="!editable" :disabled="!editable" @changed="emit('changed')" />
             <TaskComments :key="`m${loadCount}`" :task-id="task.id" :readonly="!editable" @changed="emit('changed')" />
           </div>
