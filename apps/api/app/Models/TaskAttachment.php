@@ -10,6 +10,9 @@ use Illuminate\Support\Facades\Storage;
  * A file attached to a task. The file is on the `attachments` disk at
  * projects/{project}/tasks/{task}/{uuid}.{ext}, so deleting a task or a
  * project can remove its folder in one go (see Task and Project).
+ *
+ * With a `comment_id` it belongs to that comment instead. Those are uploaded
+ * first, as `pending`, and joined to the comment when it's posted.
  */
 class TaskAttachment extends Model
 {
@@ -20,13 +23,23 @@ class TaskAttachment extends Model
 
     public const MAX_PER_TASK = 20;
 
+    public const MAX_PER_COMMENT = 5;
+
+    /** How long an upload waits for its comment before it's cleared away. */
+    public const PENDING_MINUTES = 60;
+
     /** Allowed file types, checked against the file's content and its name. */
     public const EXTENSIONS = ['png', 'jpg', 'jpeg', 'webp', 'gif', 'pdf', 'doc', 'docx', 'xls', 'xlsx', 'ppt', 'pptx', 'txt', 'csv'];
 
     /** Shown in the browser rather than downloaded: raster images only, never SVG or HTML. */
     public const INLINE_MIMES = ['image/png', 'image/jpeg', 'image/webp', 'image/gif'];
 
-    protected $fillable = ['task_id', 'user_id', 'disk', 'path', 'name', 'mime', 'size'];
+    protected $fillable = ['task_id', 'comment_id', 'pending', 'user_id', 'disk', 'path', 'name', 'mime', 'size'];
+
+    protected function casts(): array
+    {
+        return ['pending' => 'boolean'];
+    }
 
     protected static function booted(): void
     {
@@ -38,6 +51,16 @@ class TaskAttachment extends Model
     public static function folderFor(Task $task): string
     {
         return "projects/{$task->project_id}/tasks/{$task->id}";
+    }
+
+    /**
+     * Remove uploads on a task whose comment was never posted.
+     */
+    public static function clearPending(Task $task): void
+    {
+        static::where('task_id', $task->id)->where('pending', true)
+            ->where('created_at', '<', now()->subMinutes(self::PENDING_MINUTES))
+            ->get()->each->delete();
     }
 
     public function isImage(): bool

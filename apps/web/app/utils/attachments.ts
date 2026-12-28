@@ -7,6 +7,8 @@
 /** Largest file the API takes: Vercel caps a request at about 4.5 MB. */
 export const ATTACHMENT_MAX_BYTES = 4 * 1024 * 1024
 export const ATTACHMENTS_PER_TASK = 20
+export const ATTACHMENTS_PER_COMMENT = 5
+export const INLINE_IMAGES = ['image/png', 'image/jpeg', 'image/webp', 'image/gif']
 export const ATTACHMENT_EXTENSIONS = ['png', 'jpg', 'jpeg', 'webp', 'gif', 'pdf', 'doc', 'docx', 'xls', 'xlsx', 'ppt', 'pptx', 'txt', 'csv']
 export const ATTACHMENT_ACCEPT = ATTACHMENT_EXTENSIONS.map(e => `.${e}`).join(',')
 export const ATTACHMENT_TYPES_TEXT = 'Images, PDFs, Office files, text or CSV'
@@ -90,8 +92,9 @@ export interface UploadHandle {
 /**
  * Send one file to a task. XMLHttpRequest rather than fetch, because only
  * it reports upload progress. Rejects with a message to show.
+ * With `forComment` the file waits for a comment to be posted with it.
  */
-export function uploadAttachment(taskId: number, file: File, onProgress: (fraction: number) => void): UploadHandle {
+export function uploadAttachment(taskId: number, file: File, onProgress: (fraction: number) => void, forComment = false): UploadHandle {
   const config = useRuntimeConfig()
   const token = useCookie('sanctum_token').value
   const xhr = new XMLHttpRequest()
@@ -117,6 +120,7 @@ export function uploadAttachment(taskId: number, file: File, onProgress: (fracti
     xhr.onabort = () => reject(new UploadError('Upload cancelled.', true))
     const form = new FormData()
     form.append('file', file)
+    if (forComment) form.append('for_comment', '1')
     xhr.send(form)
   })
 

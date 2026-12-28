@@ -118,11 +118,13 @@ class Task extends Model
     }
 
     /**
+     * The task's own files. Those on comments come with the comment.
+     *
      * @return HasMany<TaskAttachment, $this>
      */
     public function attachments(): HasMany
     {
-        return $this->hasMany(TaskAttachment::class)->orderBy('id');
+        return $this->hasMany(TaskAttachment::class)->whereNull('comment_id')->where('pending', false)->orderBy('id');
     }
 
     /**

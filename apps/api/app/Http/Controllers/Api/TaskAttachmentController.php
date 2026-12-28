@@ -18,6 +18,8 @@ use Symfony\Component\HttpFoundation\StreamedResponse;
 
 /**
  * Files on a task: add one, remove one, and fetch one through a signed link.
+ * With `for_comment`, the file waits for a comment to be posted with it
+ * (TaskCommentController).
  */
 class TaskAttachmentController extends Controller
 {
@@ -38,7 +40,10 @@ class TaskAttachmentController extends Controller
             'file.extensions' => 'That type of file isn\'t supported. Use images, PDFs, Office documents, text or CSV files.',
         ]);
 
-        if ($task->attachments()->count() >= TaskAttachment::MAX_PER_TASK) {
+        $forComment = $request->boolean('for_comment');
+        if ($forComment) {
+            TaskAttachment::clearPending($task);
+        } elseif ($task->attachments()->count() >= TaskAttachment::MAX_PER_TASK) {
             throw ValidationException::withMessages(['file' => 'A task can have up to '.TaskAttachment::MAX_PER_TASK.' files.']);
         }
 
@@ -46,16 +51,19 @@ class TaskAttachmentController extends Controller
         $extension = $file->guessExtension() ?: strtolower($file->getClientOriginalExtension());
         $path = $file->storeAs(TaskAttachment::folderFor($task), Str::uuid().'.'.$extension, TaskAttachment::DISK);
 
-        $attachment = DB::transaction(function () use ($request, $task, $file, $path) {
+        $attachment = DB::transaction(function () use ($request, $task, $file, $path, $forComment) {
             $attachment = $task->attachments()->create([
                 'user_id' => $request->user()->id,
+                'pending' => $forComment,
                 'disk' => TaskAttachment::DISK,
                 'path' => $path,
                 'name' => $this->cleanName($file->getClientOriginalName()),
                 'mime' => $file->getMimeType() ?: 'application/octet-stream',
                 'size' => $file->getSize(),
             ]);
-            Activity::record($request->user(), $task->project, 'task.attachment_added', $task, ['file' => $attachment->name]);
+            if (! $forComment) {
+                Activity::record($request->user(), $task->project, 'task.attachment_added', $task, ['file' => $attachment->name]);
+            }
 
             return $attachment;
         });
@@ -69,7 +77,9 @@ class TaskAttachmentController extends Controller
 
         $task = $attachment->task;
         DB::transaction(function () use ($request, $attachment, $task) {
-            Activity::record($request->user(), $task->project, 'task.attachment_removed', $task, ['file' => $attachment->name]);
+            if (! $attachment->pending) {
+                Activity::record($request->user(), $task->project, 'task.attachment_removed', $task, ['file' => $attachment->name]);
+            }
             $attachment->delete();
         });
 
