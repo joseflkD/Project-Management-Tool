@@ -32,7 +32,7 @@ All under `/api`. Every route except register and login needs an `Authorization:
 | `POST /users/{id}/invitation` | admin | Sends the invitation again with a new link; the old one stops working |
 | `POST /users/{id}/password-reset` | admin | `{ emailed }`: emails them a link to choose a new password |
 | `DELETE /users/{id}/invitation` | admin | `204`, cancels an invitation nobody has accepted |
-| `PATCH /users/{id}` (role?, active?) | admin | The updated user. `active: false` logs them out everywhere and keeps their work. Refused for yourself and the last admin |
+| `PATCH /users/{id}` (role?, active?, customers?) | admin | The updated user. `customers` is what they can do on the Customers page: `none` (default), `view` or `edit`; admins can always edit. `active: false` logs them out everywhere and keeps their work. Refused for yourself and the last admin |
 | `GET /users/{id}/changes` | admin | The latest 20 changes to their access and who made them |
 | `GET /team` | ✓ | Everyone the user shares a project with (including the user, `is_me`), A–Z, each with the shared `projects` (and their role there) and `open_tasks`, `overdue_tasks` and `done_recently` (last 14 days), counted only in shared projects |
 | `GET /team/{userId}/tasks` | teammate | That person's open tasks in the projects you share, soonest due first; `404` for anyone you don't share a project with |
@@ -59,6 +59,13 @@ All under `/api`. Every route except register and login needs an `Authorization:
 | `PATCH /comments/{id}` (body, attachment_ids?) | author | The comment. `attachment_ids` are the files to keep; the others are removed. `edited_at` is set when something changed |
 | `DELETE /comments/{id}` | author or project owner | `204`, with its files |
 | `GET /attachments/{id}?expires=&signature=` | signed link | The file. The `url` and `download_url` above are signed links that work without a token (so they can go in `<img src>`) for 1–2 hours. Images open in the browser; everything else, and `download_url`, downloads. Sent with `nosniff` and a sandboxing CSP |
+| `GET /customers` | customers: view | Every customer, A–Z: `client_name`, `company_name`, `product`, `line_of_business`, `address`, `tin`, `contact_person`, `contact_number`, `contact_email`, `acquired_on`, `bcs_expires_on`, `files_count` |
+| `POST /customers`, `PATCH /customers/{id}` (any of those) | customers: edit | The customer. Only `client_name` is required |
+| `GET /customers/{id}` | customers: view | One customer, with `files` (as on a task), `created_by` and `created_at` |
+| `DELETE /customers/{id}` | admin | `204`; its files are deleted too |
+| `POST /customers/{id}/files` (file, multipart) | customers: edit | `201`, the file. The same types and size as task files, 20 per customer. Limited to 30 a minute |
+| `DELETE /customer-files/{id}` | customers: edit | `204`, removes the file |
+| `GET /customer-files/{id}?expires=&signature=` | signed link | The file, as for `/attachments/{id}` |
 | `GET /projects` | ✓ | Projects the user is a member of, active first, each with `owner`, `members`, `tasks_total`, `tasks_done`, `progress` and `can` (`update`, `delete`) |
 | `POST /projects` (name, key?, description?, start_date?, due_date?) | ✓ | `201`, the new project; the user becomes its owner. Without a key, one is made from the name's initials (`Mobile App` → `MA`, then `MA2`…) |
 | `GET /projects/{id}` | member | The project, same shape as in the list |
@@ -84,6 +91,7 @@ Register and login are rate-limited to 10 requests a minute. Emails are stored l
 | --- | --- |
 | `projects` | `name`, `key` (unique, uppercase, e.g. `TL`), `description`, `status` (active, on_hold, completed, archived), `owner_id`, `start_date`, `due_date`, `task_counter` |
 | `access_changes` | Who changed whose access, and how: `user_id`, `actor_id`, `type`, `properties` (see `AccessChange`) |
+| `customers`, `customer_files` | The company's customers and the files kept with them. Not tied to projects: `users.customer_access` (`view`, `edit` or empty) says who sees them |
 | `project_user` | Members: `project_id`, `user_id`, `role` (`owner`, `member` or `viewer`; viewers see everything and change nothing). The owner is added automatically. |
 | `tasks` | `project_id`, `number`, `title`, `description`, `type` (task, bug, feature), `status` (todo, in_progress, review, done), `priority` (low, medium, high, urgent), `story_points`, `assignee_id`, `reporter_id`, `due_date`, `completed_at`, `position` |
 

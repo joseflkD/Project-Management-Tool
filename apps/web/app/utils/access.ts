@@ -23,7 +23,7 @@ export const PROJECT_ROLES = [
 export interface AccessChange {
   id: number
   type: string
-  details: { role?: string, project?: string }
+  details: { role?: string, project?: string, access?: string }
   by: string | null
   created_at: string
 }
@@ -35,6 +35,7 @@ export function describeAccessChange({ type, details: d }: AccessChange) {
     case 'invited_again': return 'Invited again'
     case 'joined': return 'Joined'
     case 'role_changed': return d.role === 'admin' ? 'Made an admin' : 'Made a member, no longer an admin'
+    case 'customers_changed': return d.access === 'none' ? 'Access to customers removed' : `Allowed to ${d.access === 'edit' ? 'view and edit' : 'view'} customers`
     case 'deactivated': return 'Deactivated'
     case 'reactivated': return 'Reactivated'
     case 'password_reset_sent': return 'Sent a password reset'

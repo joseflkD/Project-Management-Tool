@@ -1,26 +1,31 @@
 <!--
-  A task's files: the ones it has, and adding more by choosing, dropping or
-  pasting them.
-  - With `taskId`, new files upload straight away.
+  The files on a task or a customer (`kind`): the ones it has, and adding
+  more by choosing, dropping or pasting them.
+  - With `ownerId`, new files upload straight away.
   - Without one (a task not created yet), they wait until the parent calls
-    `uploadQueued(taskId)` after creating the task.
+    `uploadQueued(id)` after creating it.
   Emits `changed` when a file was added or removed, and `busy` while
   uploading.
 -->
 <script setup>
 const props = defineProps({
-  taskId:      { type: Number, default: null },
-  attachments: { type: Array, default: () => [] },
-  disabled:    { type: Boolean, default: false },
-  readonly:    { type: Boolean, default: false }, // just the files
+  ownerId:  { type: Number, default: null },
+  kind:     { type: String, default: 'task' }, // or 'customer'
+  title:    { type: String, default: 'Files' },
+  files:    { type: Array, default: () => [] },
+  disabled: { type: Boolean, default: false },
+  readonly: { type: Boolean, default: false }, // just the files
 })
 const emit = defineEmits(['changed', 'busy'])
 
 const { request } = useApi()
+const paths = props.kind === 'customer'
+  ? { upload: id => `/customers/${id}/files`, file: id => `/customer-files/${id}` }
+  : { upload: id => `/tasks/${id}/attachments`, file: id => `/attachments/${id}` }
 
 let nextKey = 0
 const fromApi = a => ({ ...a, key: `a${a.id}`, status: 'done' })
-const items = ref(props.attachments.map(fromApi))
+const items = ref(props.files.map(fromApi))
 const input = ref(null)
 const dragging = ref(false)
 const confirmingKey = ref(null)
@@ -35,8 +40,8 @@ watch(uploading, busy => emit('busy', busy))
 async function add(fileList) {
   notice.value = ''
   for (const original of Array.from(fileList ?? [])) {
-    if (kept.value.length >= ATTACHMENTS_PER_TASK) {
-      notice.value = `A task can have up to ${ATTACHMENTS_PER_TASK} files.`
+    if (kept.value.length >= MAX_FILES) {
+      notice.value = `A ${props.kind} can have up to ${MAX_FILES} files.`
       break
     }
     const key = `n${nextKey++}`
@@ -54,26 +59,26 @@ async function add(fileList) {
       error: problem,
     })
   }
-  if (props.taskId) uploadQueued(props.taskId)
+  if (props.ownerId) uploadQueued(props.ownerId)
 }
 
 let running = null
 /** Upload every waiting file, one at a time. Resolves to how many didn't make it. */
-function uploadQueued(taskId) {
+function uploadQueued(id) {
   running ??= (async () => {
     let item
-    while ((item = items.value.find(i => i.status === 'queued'))) await upload(item, taskId)
+    while ((item = items.value.find(i => i.status === 'queued'))) await upload(item, id)
     running = null
   })()
   return running.then(() => items.value.filter(i => i.tried && i.status !== 'done').length)
 }
 
-async function upload(item, taskId) {
+async function upload(item, id) {
   item.status = 'uploading'
   item.progress = 0
   item.error = null
   item.tried = true
-  const handle = uploadAttachment(taskId, item.file, f => { item.progress = f })
+  const handle = uploadFile(paths.upload(id), item.file, f => { item.progress = f })
   item.abort = handle.abort
   try {
     const saved = await handle.done
@@ -89,7 +94,7 @@ async function upload(item, taskId) {
 function retry(item) {
   item.status = 'queued'
   item.error = null
-  if (props.taskId) uploadQueued(props.taskId)
+  if (props.ownerId) uploadQueued(props.ownerId)
 }
 
 function drop(item) {
@@ -102,7 +107,7 @@ async function remove(item) {
   removingKey.value = item.key
   notice.value = ''
   try {
-    await request(`/attachments/${item.id}`, { method: 'DELETE' })
+    await request(paths.file(item.id), { method: 'DELETE' })
     drop(item)
     emit('changed')
   } catch (e) {
@@ -143,8 +148,8 @@ defineExpose({ uploadQueued, hasQueued, uploading })
 </script>
 
 <template>
-  <div role="group" aria-labelledby="task-files-label" class="flex flex-col gap-1.5">
-    <span id="task-files-label" class="field-label">Files<span v-if="!readonly" class="text-muted font-normal"> (optional)</span></span>
+  <div role="group" aria-labelledby="files-label" class="relative flex flex-col gap-1.5">
+    <span id="files-label" class="field-label">{{ title }}<span v-if="!readonly" class="text-muted font-normal"> (optional)</span></span>
 
     <ul v-if="items.length" class="flex flex-col divide-y divide-border rounded-lg border border-border">
       <li v-for="item in items" :key="item.key" class="flex items-center gap-3 px-3 py-2">
@@ -192,7 +197,7 @@ defineExpose({ uploadQueued, hasQueued, uploading })
           </div>
           <p v-else-if="item.error" class="text-xs text-danger">{{ item.error }}</p>
           <p v-else-if="item.status === 'preparing'" class="text-xs text-muted">Getting it ready…</p>
-          <p v-else-if="item.status === 'queued'" class="text-xs text-muted">{{ formatBytes(item.size) }} · {{ taskId ? 'Waiting…' : 'Uploads when you create the task' }}</p>
+          <p v-else-if="item.status === 'queued'" class="text-xs text-muted">{{ formatBytes(item.size) }} · {{ ownerId ? 'Waiting…' : `Uploads when you add the ${kind}` }}</p>
           <p v-else class="text-xs text-muted">{{ meta(item) }}</p>
         </div>
 
@@ -220,7 +225,7 @@ defineExpose({ uploadQueued, hasQueued, uploading })
               </button>
             </template>
           </template>
-          <button v-else-if="item.status === 'failed' && taskId" type="button" class="rounded-md px-2 py-1 font-medium text-accent-fg hover:bg-accent/10" @click="retry(item)">Retry</button>
+          <button v-else-if="item.status === 'failed' && ownerId" type="button" class="rounded-md px-2 py-1 font-medium text-accent-fg hover:bg-accent/10" @click="retry(item)">Retry</button>
           <button
             v-if="item.status !== 'done'" type="button"
             class="flex size-10 items-center justify-center rounded-md text-muted hover:bg-surface-2 hover:text-fg"

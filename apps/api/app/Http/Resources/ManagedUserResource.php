@@ -23,6 +23,7 @@ class ManagedUserResource extends JsonResource
             'name' => $this->name,
             'email' => $this->email,
             'role' => $this->is_admin ? 'admin' : 'member',
+            'customers' => $this->customerAccess(),
             'is_me' => $this->id === $request->user()->id,
             'status' => match (true) {
                 $this->isInvited() => 'invited',
