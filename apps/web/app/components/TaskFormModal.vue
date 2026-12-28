@@ -166,8 +166,9 @@ watch(() => form.project_id, async (id) => {
 })
 // "label_ids" itself, or one of them ("label_ids.0")
 const labelError = computed(() => Object.entries(errors.value).find(([k]) => k.startsWith('label_ids'))?.[1])
-function onLabelCreated(label) {
-  labels.value = [...labels.value, label].sort((a, b) => a.name.localeCompare(b.name))
+// New, or renamed or recolored
+function onLabelSaved(label) {
+  labels.value = [...labels.value.filter(l => l.id !== label.id), label].sort((a, b) => a.name.localeCompare(b.name))
   extrasChanged.value = true // the board's label filter needs it
 }
 
@@ -311,7 +312,7 @@ async function remove() {
         :project-id="Number(form.project_id) || null"
         :labels="labels"
         :disabled="busy"
-        @created="onLabelCreated"
+        @saved="onLabelSaved"
       />
       <p v-if="labelError" class="-mt-2 text-xs text-danger">{{ labelError }}</p>
 
