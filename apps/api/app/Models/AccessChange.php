@@ -11,6 +11,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
  * Types and their properties:
  * - invited, invited_again, joined
  * - role_changed: role ("admin" or "member")
+ * - customers_changed: access ("none", "view" or "edit")
  * - deactivated, reactivated
  * - password_reset_sent
  * - project_added, project_role_changed: project (its name), role

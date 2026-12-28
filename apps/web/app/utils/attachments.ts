@@ -1,12 +1,12 @@
 /**
- * Task attachments: what can be attached, shrinking big photos before they
+ * Files on tasks, comments and customers: what can be attached, shrinking big photos before they
  * go up, and the upload itself. The API checks all of this again
  * (TaskAttachment and TaskAttachmentController).
  */
 
 /** Largest file the API takes: Vercel caps a request at about 4.5 MB. */
 export const ATTACHMENT_MAX_BYTES = 4 * 1024 * 1024
-export const ATTACHMENTS_PER_TASK = 20
+export const MAX_FILES = 20 // on a task or a customer
 export const ATTACHMENTS_PER_COMMENT = 5
 export const INLINE_IMAGES = ['image/png', 'image/jpeg', 'image/webp', 'image/gif']
 export const ATTACHMENT_EXTENSIONS = ['png', 'jpg', 'jpeg', 'webp', 'gif', 'pdf', 'doc', 'docx', 'xls', 'xlsx', 'ppt', 'pptx', 'txt', 'csv']
@@ -90,17 +90,17 @@ export interface UploadHandle {
 }
 
 /**
- * Send one file to a task. XMLHttpRequest rather than fetch, because only
+ * Send one file to an API path. XMLHttpRequest rather than fetch, because only
  * it reports upload progress. Rejects with a message to show.
  * With `forComment` the file waits for a comment to be posted with it.
  */
-export function uploadAttachment(taskId: number, file: File, onProgress: (fraction: number) => void, forComment = false): UploadHandle {
+export function uploadFile(path: string, file: File, onProgress: (fraction: number) => void, forComment = false): UploadHandle {
   const config = useRuntimeConfig()
   const token = useCookie('sanctum_token').value
   const xhr = new XMLHttpRequest()
 
   const done = new Promise((resolve, reject) => {
-    xhr.open('POST', `${config.public.apiBase}/tasks/${taskId}/attachments`)
+    xhr.open('POST', `${config.public.apiBase}${path}`)
     xhr.setRequestHeader('Accept', 'application/json')
     if (token) xhr.setRequestHeader('Authorization', `Bearer ${token}`)
     xhr.upload.onprogress = (e) => { if (e.lengthComputable) onProgress(e.loaded / e.total) }
@@ -111,8 +111,8 @@ export function uploadAttachment(taskId: number, file: File, onProgress: (fracti
       // Refused for good: trying again won't help
       if (xhr.status === 422) return reject(new UploadError(body?.errors?.file?.[0] ?? body?.message ?? "This file couldn't be added."))
       if (xhr.status === 413) return reject(new UploadError('Files can be up to 4 MB.'))
-      if (xhr.status === 403) return reject(new UploadError("You can't add files to this task."))
-      if (xhr.status === 404) return reject(new UploadError('This task no longer exists.'))
+      if (xhr.status === 403) return reject(new UploadError("You can't add files here."))
+      if (xhr.status === 404) return reject(new UploadError("What you're adding it to no longer exists."))
       if (xhr.status === 429) return reject(new UploadError('Too many uploads at once. Wait a minute and retry.', true))
       reject(new UploadError("Couldn't upload. Please retry.", true))
     }

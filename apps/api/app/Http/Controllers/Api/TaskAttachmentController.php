@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Api;
 
+use App\Http\Controllers\Concerns\HandlesFiles;
 use App\Http\Controllers\Controller;
 use App\Http\Resources\TaskAttachmentResource;
 use App\Models\Activity;
@@ -11,8 +12,6 @@ use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
-use Illuminate\Support\Facades\Storage;
-use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 
@@ -23,22 +22,13 @@ use Symfony\Component\HttpFoundation\StreamedResponse;
  */
 class TaskAttachmentController extends Controller
 {
+    use HandlesFiles;
+
     public function store(Request $request, Task $task): TaskAttachmentResource
     {
         Gate::authorize('update', $task);
 
-        $request->validate([
-            'file' => [
-                'required', 'file', 'max:'.TaskAttachment::MAX_KB,
-                // Both the content and the name must be an allowed type
-                'mimes:'.implode(',', TaskAttachment::EXTENSIONS),
-                'extensions:'.implode(',', TaskAttachment::EXTENSIONS),
-            ],
-        ], [
-            'file.max' => 'Files can be up to '.(TaskAttachment::MAX_KB / 1024).' MB.',
-            'file.mimes' => 'That type of file isn\'t supported. Use images, PDFs, Office documents, text or CSV files.',
-            'file.extensions' => 'That type of file isn\'t supported. Use images, PDFs, Office documents, text or CSV files.',
-        ]);
+        $file = $this->validFile($request);
 
         $forComment = $request->boolean('for_comment');
         if ($forComment) {
@@ -47,19 +37,13 @@ class TaskAttachmentController extends Controller
             throw ValidationException::withMessages(['file' => 'A task can have up to '.TaskAttachment::MAX_PER_TASK.' files.']);
         }
 
-        $file = $request->file('file');
-        $extension = $file->guessExtension() ?: strtolower($file->getClientOriginalExtension());
-        $path = $file->storeAs(TaskAttachment::folderFor($task), Str::uuid().'.'.$extension, TaskAttachment::DISK);
+        $stored = $this->storeFile($file, TaskAttachment::folderFor($task));
 
-        $attachment = DB::transaction(function () use ($request, $task, $file, $path, $forComment) {
+        $attachment = DB::transaction(function () use ($request, $task, $stored, $forComment) {
             $attachment = $task->attachments()->create([
                 'user_id' => $request->user()->id,
                 'pending' => $forComment,
-                'disk' => TaskAttachment::DISK,
-                'path' => $path,
-                'name' => $this->cleanName($file->getClientOriginalName()),
-                'mime' => $file->getMimeType() ?: 'application/octet-stream',
-                'size' => $file->getSize(),
+                ...$stored,
             ]);
             if (! $forComment) {
                 Activity::record($request->user(), $task->project, 'task.attachment_added', $task, ['file' => $attachment->name]);
@@ -86,30 +70,9 @@ class TaskAttachmentController extends Controller
         return response()->noContent();
     }
 
-    /**
-     * The file itself. Reached through a signed link (see
-     * TaskAttachmentResource), so it needs no token. Images open in the
-     * browser; everything else downloads.
-     */
+    /** Reached through a signed link (see TaskAttachmentResource). */
     public function show(Request $request, TaskAttachment $attachment): StreamedResponse
     {
-        $inline = $attachment->isImage() && ! $request->boolean('download');
-
-        return Storage::disk($attachment->disk)->response($attachment->path, $attachment->name, [
-            'Content-Type' => $attachment->mime,
-            'X-Content-Type-Options' => 'nosniff',
-            'Content-Security-Policy' => "default-src 'none'; sandbox",
-            'Cache-Control' => 'private, max-age=3600',
-        ], $inline ? 'inline' : 'attachment');
-    }
-
-    /**
-     * The name as uploaded, without folders or control characters.
-     */
-    private function cleanName(string $name): string
-    {
-        $name = trim(preg_replace('/[\x00-\x1F\x7F]/u', '', basename(str_replace('\\', '/', $name))) ?? '');
-
-        return Str::limit($name !== '' ? $name : 'file', 180, '');
+        return $this->sendFile($request, $attachment);
     }
 }

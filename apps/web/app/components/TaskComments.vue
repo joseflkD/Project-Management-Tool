@@ -103,7 +103,7 @@ function onDrop(e) {
   dragging.value = false
   addFiles(e.dataTransfer?.files)
 }
-// Stopped here, or the task's own files would take it (TaskAttachments)
+// Stopped here, or the task's own files would take it (FileList)
 function onPaste(e) {
   if (!e.clipboardData?.files.length) return
   e.preventDefault()
@@ -121,7 +121,7 @@ async function uploadFiles() {
     item.uploading = true
     item.progress = 0
     try {
-      const upload = uploadAttachment(props.taskId, item.file, (f) => { item.progress = f }, true)
+      const upload = uploadFile(`/tasks/${props.taskId}/attachments`, item.file, (f) => { item.progress = f }, true)
       abort = upload.abort
       item.id = (await upload.done).id
     } catch (e) {

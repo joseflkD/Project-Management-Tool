@@ -20,6 +20,7 @@ class UserResource extends JsonResource
             'name' => $this->name,
             'email' => $this->email,
             'role' => $this->is_admin ? 'Admin' : 'Member',
+            'customers' => $this->customerAccess(),
         ];
     }
 }

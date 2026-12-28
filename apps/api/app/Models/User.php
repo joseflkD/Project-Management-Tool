@@ -45,6 +45,15 @@ class User extends Authenticatable implements FilamentUser
         return $this->is_admin && ! $this->isDeactivated();
     }
 
+    /**
+     * What they can do with customers: "none", "view" or "edit". Admins set
+     * it on the Users page, and can always edit themselves.
+     */
+    public function customerAccess(): string
+    {
+        return $this->is_admin ? 'edit' : ($this->customer_access ?? 'none');
+    }
+
     /** Invited by an admin and hasn't chosen a password yet. */
     public function isInvited(): bool
     {

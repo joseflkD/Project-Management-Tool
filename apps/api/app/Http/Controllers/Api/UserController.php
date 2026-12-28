@@ -85,13 +85,15 @@ class UserController extends Controller
     }
 
     /**
-     * Change someone's account role, or turn their account off or on.
+     * Change someone's account role or what they can do with customers, or
+     * turn their account off or on.
      */
     public function update(Request $request, User $user): ManagedUserResource
     {
         $data = $request->validate([
             'role' => ['sometimes', Rule::in(['admin', 'member'])],
             'active' => ['sometimes', 'boolean'],
+            'customers' => ['sometimes', Rule::in(['none', 'view', 'edit'])],
         ]);
 
         DB::transaction(function () use ($data, $request, $user) {
@@ -106,6 +108,14 @@ class UserController extends Controller
                 }
                 $user->forceFill(['is_admin' => $data['role'] === 'admin'])->save();
                 AccessChange::record($request->user(), $user, 'role_changed', ['role' => $data['role']]);
+            }
+
+            if (isset($data['customers']) && $data['customers'] !== $user->customerAccess()) {
+                if ($user->is_admin) {
+                    throw ValidationException::withMessages(['customers' => 'Admins can always edit customers.']);
+                }
+                $user->forceFill(['customer_access' => $data['customers'] === 'none' ? null : $data['customers']])->save();
+                AccessChange::record($request->user(), $user, 'customers_changed', ['access' => $data['customers']]);
             }
 
             if (isset($data['active']) && (bool) $data['active'] === $user->isDeactivated()) {

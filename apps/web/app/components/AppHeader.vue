@@ -24,8 +24,9 @@ const current = computed(() => projects.value.filter(p => ['active', 'on_hold'].
 const pages = to => nav.value.find(i => i.to === to)
 const { user } = useAuth()
 const more = computed(() => [
+  // On small screens these two are in the account menu
+  ...canSeeCustomers(user.value) ? [{ to: '/customers', label: 'Customers', icon: 'handshake', active: /^\/customers(\/|$)/.test(route.path) }] : [],
   ...['/team', '/reports'].map(pages),
-  // On small screens it's in the account menu
   ...user.value?.role === 'Admin' ? [{ to: '/users', label: 'Users', icon: 'manage_accounts', active: route.path === '/users' }] : [],
 ])
 

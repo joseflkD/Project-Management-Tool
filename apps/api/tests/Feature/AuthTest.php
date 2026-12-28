@@ -88,6 +88,7 @@ class AuthTest extends TestCase
                 'name' => $user->name,
                 'email' => $user->email,
                 'role' => 'Member',
+                'customers' => 'none',
             ]);
     }
 

@@ -60,7 +60,7 @@ const uploading = ref(false)
 const savingSteps = ref(false)   // a new task's checklist being saved
 const busy = computed(() => saving.value || deleting.value || uploading.value || savingSteps.value)
 const checklist = ref(null)      // the TaskChecklist component
-const files = ref(null)          // the TaskAttachments component
+const files = ref(null)          // the FileList component
 const created = ref(null)        // a new task whose files didn't all upload: the dialog now edits it
 const extrasChanged = ref(false) // files or comments changed: the page behind needs refreshing
 const openCount = ref(0)         // a fresh file list each time the dialog opens
@@ -300,7 +300,7 @@ async function remove() {
       <TaskChecklist
         ref="checklist"
         :key="openCount"
-        :task-id="taskId"
+        :owner-id="taskId"
         :items="loaded?.checklist ?? []"
         :disabled="saving || deleting || savingSteps"
         @busy="savingSteps = $event"
@@ -316,11 +316,11 @@ async function remove() {
       />
       <p v-if="labelError" class="-mt-2 text-xs text-danger">{{ labelError }}</p>
 
-      <TaskAttachments
+      <FileList
         ref="files"
         :key="openCount"
-        :task-id="taskId"
-        :attachments="loaded?.attachments ?? []"
+        :owner-id="taskId"
+        :files="loaded?.attachments ?? []"
         :disabled="saving || deleting"
         @busy="uploading = $event"
         @changed="extrasChanged = true"

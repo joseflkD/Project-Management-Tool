@@ -12,6 +12,10 @@ use Illuminate\Support\Facades\URL;
  */
 class TaskAttachmentResource extends JsonResource
 {
+    protected string $route = 'attachments.show';
+
+    protected string $parameter = 'attachment';
+
     /**
      * @return array<string, mixed>
      */
@@ -21,7 +25,7 @@ class TaskAttachmentResource extends JsonResource
         // download links) and run out after 1–2 hours. They stay the same
         // within the hour, so the browser can cache the images.
         $expires = now()->addHours(2)->startOfHour();
-        $link = fn (array $extra = []) => URL::temporarySignedRoute('attachments.show', $expires, ['attachment' => $this->id, ...$extra]);
+        $link = fn (array $extra = []) => URL::temporarySignedRoute($this->route, $expires, [$this->parameter => $this->id, ...$extra]);
 
         return [
             'id' => $this->id,
@@ -33,7 +37,12 @@ class TaskAttachmentResource extends JsonResource
             'download_url' => $link(['download' => 1]),
             'user' => $this->whenLoaded('user', fn () => $this->user ? ['id' => $this->user->id, 'name' => $this->user->name] : null),
             'created_at' => $this->created_at?->toIso8601String(),
-            'can' => ['delete' => (bool) $request->user()?->can('delete', $this->resource)],
+            'can' => ['delete' => $this->canDelete($request)],
         ];
+    }
+
+    protected function canDelete(Request $request): bool
+    {
+        return (bool) $request->user()?->can('delete', $this->resource);
     }
 }

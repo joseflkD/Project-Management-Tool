@@ -4,6 +4,8 @@ use App\Http\Controllers\Api\AccountController;
 use App\Http\Controllers\Api\ActivityController;
 use App\Http\Controllers\Api\AuthController;
 use App\Http\Controllers\Api\ChecklistItemController;
+use App\Http\Controllers\Api\CustomerController;
+use App\Http\Controllers\Api\CustomerFileController;
 use App\Http\Controllers\Api\DashboardController;
 use App\Http\Controllers\Api\LabelController;
 use App\Http\Controllers\Api\NotificationController;
@@ -106,6 +108,13 @@ Route::middleware('auth:sanctum')->group(function () {
     });
 });
 
+// Customers, for admins and whoever they give access (CustomerPolicy)
+Route::middleware('auth:sanctum')->group(function () {
+    Route::apiResource('customers', CustomerController::class)->whereNumber('customer');
+    Route::post('customers/{customer}/files', [CustomerFileController::class, 'store'])->whereNumber('customer')->middleware('throttle:30,1');
+    Route::delete('customer-files/{file}', [CustomerFileController::class, 'destroy'])->whereNumber('file');
+});
+
 // The Users page, for admins
 Route::middleware(['auth:sanctum', 'can:manage-users'])->prefix('users')->group(function () {
     Route::get('/', [UserController::class, 'index']);
@@ -126,3 +135,9 @@ Route::get('attachments/{attachment}', [TaskAttachmentController::class, 'show']
     ->whereNumber('attachment')
     ->middleware(['signed', 'throttle:120,1'])
     ->name('attachments.show');
+
+// A customer's file, the same way
+Route::get('customer-files/{file}', [CustomerFileController::class, 'show'])
+    ->whereNumber('file')
+    ->middleware(['signed', 'throttle:120,1'])
+    ->name('customer-files.show');

@@ -28,6 +28,7 @@ async function handleLogout() {
         <p class="truncate font-semibold text-fg">{{ user?.name ?? 'User' }}</p>
         <p class="truncate text-xs text-muted">{{ user?.role ?? 'Member' }}</p>
       </div>
+      <NuxtLink v-if="canSeeCustomers(user)" to="/customers" class="flex min-h-11 items-center rounded-xl px-3 text-sm font-medium text-fg hover:bg-surface-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-fg lg:hidden">Customers</NuxtLink>
       <NuxtLink v-if="user?.role === 'Admin'" to="/users" class="flex min-h-11 items-center rounded-xl px-3 text-sm font-medium text-fg hover:bg-surface-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-fg lg:hidden">Users</NuxtLink>
       <NuxtLink to="/settings" class="flex min-h-11 items-center rounded-xl px-3 text-sm font-medium text-fg hover:bg-surface-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-fg">Settings</NuxtLink>
       <ThemeToggle labelled />

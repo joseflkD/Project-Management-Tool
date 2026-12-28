@@ -1,6 +1,6 @@
 <!--
   Someone's access, under their row on the Users page: account role,
-  projects, password reset, and turning their account off. Changes save
+  customers, projects, password reset, and turning their account off. Changes save
   straight away; ones that give a lot of access, or take something with them,
   ask first.
   Emits `updated` with the person, `removed` once an invitation is
@@ -81,6 +81,11 @@ function changeRole(role) {
     }, "Couldn't change the role. Please try again."),
   })
 }
+
+const setCustomers = customers => act(async () => {
+  emit('updated', await updateAccount({ customers }))
+  emit('say', `${props.person.name} ${{ none: "can't see customers any more", view: 'can now view customers', edit: 'can now view and edit customers' }[customers]}.`)
+}, "Couldn't change their access to customers. Please try again.")
 
 const setActive = active => act(async () => {
   emit('updated', await updateAccount({ active }))
@@ -182,6 +187,18 @@ function toggleChanges() {
         </select>
         <p :id="`role-help-${person.id}`" class="text-muted">
           {{ onlyAdmin ? "The only admin, so this can't change" : person.role === 'admin' ? 'Opens every project and this page' : "Sees the projects they're on" }}
+        </p>
+      </div>
+    </div>
+
+    <div>
+      <label :for="`customers-${person.id}`" class="field-label mb-1.5 block">Customers</label>
+      <div class="flex flex-wrap items-center gap-x-3 gap-y-1">
+        <select :id="`customers-${person.id}`" :key="redraw" class="field-input filter" :disabled="person.role === 'admin' || busy" :aria-describedby="`customers-help-${person.id}`" @change="setCustomers($event.target.value)">
+          <option v-for="(label, value) in { none: 'No access', view: 'Can view', edit: 'Can view and edit' }" :key="value" :value="value" :selected="person.customers === value">{{ label }}</option>
+        </select>
+        <p :id="`customers-help-${person.id}`" class="text-muted">
+          {{ person.role === 'admin' ? 'Admins can always edit customers' : person.customers === 'none' ? "Doesn't see the Customers page" : 'Includes TINs, contact details and files' }}
         </p>
       </div>
     </div>
