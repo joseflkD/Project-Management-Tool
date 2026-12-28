@@ -19,6 +19,7 @@ class TaskCommentResource extends JsonResource
         return [
             'id' => $this->id,
             'body' => $this->body,
+            'attachments' => TaskAttachmentResource::collection($this->attachments),
             'user' => $this->user ? ['id' => $this->user->id, 'name' => $this->user->name] : null,
             'created_at' => $this->created_at?->toIso8601String(),
             'edited_at' => $this->edited_at?->toIso8601String(),

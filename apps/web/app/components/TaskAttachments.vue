@@ -46,7 +46,7 @@ async function add(fileList) {
     const item = items.value.find(i => i.key === key)
     if (!item) continue // removed meanwhile
     const problem = attachmentProblem(file)
-    const isImage = ['image/png', 'image/jpeg', 'image/webp', 'image/gif'].includes(file.type)
+    const isImage = INLINE_IMAGES.includes(file.type)
     Object.assign(item, {
       file, name: file.name, size: file.size, is_image: isImage,
       preview: isImage && !problem ? URL.createObjectURL(file) : null,

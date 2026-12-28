@@ -52,12 +52,12 @@ All under `/api`. Every route except register and login needs an `Authorization:
 | `DELETE /labels/{id}` | project owner | `204`; the label comes off every task |
 | `DELETE /tasks/{id}` | reporter or project owner | `204` |
 | `POST /tasks/{id}/move` (status, position) | editor | Drag and drop: puts the task at `position` (0 = top) in the `status` column and renumbers that column |
-| `POST /tasks/{id}/attachments` (file, multipart) | editor | `201`, the file: `id`, `name`, `mime`, `size`, `is_image`, `url`, `download_url`, `user`, `created_at`, `can.delete`. Images (PNG, JPEG, WebP, GIF), PDF, Word, Excel, PowerPoint, text and CSV, up to 4 MB (Vercel caps a request at about 4.5 MB; the web app shrinks bigger photos first), 20 per task. The content and the name must both be an allowed type. Limited to 30 a minute |
+| `POST /tasks/{id}/attachments` (file, for_comment?, multipart) | editor | `201`, the file: `id`, `name`, `mime`, `size`, `is_image`, `url`, `download_url`, `user`, `created_at`, `can.delete`. Images (PNG, JPEG, WebP, GIF), PDF, Word, Excel, PowerPoint, text and CSV, up to 4 MB (Vercel caps a request at about 4.5 MB; the web app shrinks bigger photos first), 20 per task. With `for_comment` it isn't added to the task but waits for a comment to name it, for an hour. The content and the name must both be an allowed type. Limited to 30 a minute |
 | `DELETE /attachments/{id}` | uploader or project owner | `204`, removes the file |
-| `GET /tasks/{id}/comments` | member | The task's comments, oldest first: `id`, `body` (plain text), `user` (`null` once they deleted their account), `created_at`, `edited_at`, `can` (`update`, `delete`). Lists of tasks give `comments_count` |
-| `POST /tasks/{id}/comments` (body) | editor | `201`, the comment. Up to 5,000 characters, trimmed. Limited to 30 a minute |
-| `PATCH /comments/{id}` (body) | author | The comment; `edited_at` is set when the text changed |
-| `DELETE /comments/{id}` | author or project owner | `204` |
+| `GET /tasks/{id}/comments` | member | The task's comments, oldest first: `id`, `body` (plain text, empty when it's only files), `attachments` (as on a task), `user` (`null` once they deleted their account), `created_at`, `edited_at`, `can` (`update`, `delete`). Lists of tasks give `comments_count` |
+| `POST /tasks/{id}/comments` (body, attachment_ids?) | editor | `201`, the comment. Up to 5,000 characters, trimmed. `attachment_ids` are up to 5 files you uploaded with `for_comment`; with files, `body` can be empty. Limited to 30 a minute |
+| `PATCH /comments/{id}` (body, attachment_ids?) | author | The comment. `attachment_ids` are the files to keep; the others are removed. `edited_at` is set when something changed |
+| `DELETE /comments/{id}` | author or project owner | `204`, with its files |
 | `GET /attachments/{id}?expires=&signature=` | signed link | The file. The `url` and `download_url` above are signed links that work without a token (so they can go in `<img src>`) for 1–2 hours. Images open in the browser; everything else, and `download_url`, downloads. Sent with `nosniff` and a sandboxing CSP |
 | `GET /projects` | ✓ | Projects the user is a member of, active first, each with `owner`, `members`, `tasks_total`, `tasks_done`, `progress` and `can` (`update`, `delete`) |
 | `POST /projects` (name, key?, description?, start_date?, due_date?) | ✓ | `201`, the new project; the user becomes its owner. Without a key, one is made from the name's initials (`Mobile App` → `MA`, then `MA2`…) |
